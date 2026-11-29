@@ -147,7 +147,7 @@ public enum WebDownloadEngine {
             let status = needsResize ? "Fitting video to the selected size…" : "Converting video for QuickTime…"
             progress(OperationProgress.indeterminate,status)
             var options=OperationOptions();options.outputDirectory=directory
-            if needsResize,let maximumHeight { options.videoMaxHeight=maximumHeight }
+            if needsResize || needsVideoTranscode,let maximumHeight { options.videoMaxHeight=maximumHeight }
             let replacement:URL
             if needsResize || needsVideoTranscode {
                 let converted=try MediaEngine.convert(file,to:"mp4",options:options,token:token,progress:{ value,_ in progress(value,status) })
@@ -162,7 +162,7 @@ public enum WebDownloadEngine {
             let audioCompatible=outputMedia.audio.map { quickTimeAudioCodecs.contains($0.codec.lowercased()) } ?? true
             guard let outputVideo=outputMedia.video,let outputHeight=outputVideo.height,
                   quickTimeVideoCodecs.contains(outputVideo.codec.lowercased()),audioCompatible,
-                  maximumHeight.map({ !needsResize || outputHeight <= $0 }) ?? true else {
+                  maximumHeight.map({ outputHeight <= $0 }) ?? true else {
                 throw NashiError.failed(needsResize ? "The selected video size could not be applied." : "The downloaded video could not be converted for QuickTime.")
             }
             try token.check()

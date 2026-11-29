@@ -171,8 +171,8 @@ final class WebDownloadTests:XCTestCase {
         let modeFile=root.appendingPathComponent("mode")
         let tools=[
             "yt-dlp":"out=\"\";prev=\"\"\nfor a in \"$@\"; do [ \"$prev\" = --output ] && out=\"$a\";prev=\"$a\"; done\nstage=$(dirname \"$out\")\nmode=$(cat '\(modeFile.path)')\nprintf '%s' \"$mode\" > \"$stage/reel.mp4\"\necho NASHI_FILE:\\\"$stage/reel.mp4\\\"\n",
-            "ffprobe":"for f; do :; done\ncontent=$(cat \"$f\")\ncase \"$content\" in\n  VP9_DATA) vc=vp9; ac=aac ;;\n  OPUS_DATA) vc=h264; ac=opus ;;\n  *) vc=h264; ac=aac ;;\nesac\nprintf '{\"format\":{\"duration\":\"3\"},\"streams\":[{\"index\":0,\"codec_type\":\"video\",\"codec_name\":\"%s\",\"width\":720,\"height\":1280},{\"index\":1,\"codec_type\":\"audio\",\"codec_name\":\"%s\",\"channels\":2}]}' $vc $ac\n",
-            "ffmpeg":"echo \"$*\" >> '\(ffmpegLog.path)'\nfor o; do :; done\nprintf H264_AAC > \"$o\"\n",
+            "ffprobe":"for f; do :; done\ncontent=$(cat \"$f\")\ncase \"$content\" in\n  VP9_DATA) vc=vp9; ac=aac; h=1280 ;;\n  VP9_ODD_DATA) vc=vp9; ac=aac; h=719 ;;\n  H264_718) vc=h264; ac=aac; h=718 ;;\n  OPUS_DATA) vc=h264; ac=opus; h=1280 ;;\n  *) vc=h264; ac=aac; h=1280 ;;\nesac\nprintf '{\"format\":{\"duration\":\"3\"},\"streams\":[{\"index\":0,\"codec_type\":\"video\",\"codec_name\":\"%s\",\"width\":720,\"height\":%s},{\"index\":1,\"codec_type\":\"audio\",\"codec_name\":\"%s\",\"channels\":2}]}' $vc $h $ac\n",
+            "ffmpeg":"echo \"$*\" >> '\(ffmpegLog.path)'\nfor o; do :; done\ncase \"$*\" in\n  *'min(719,ih)'*) printf H264_718 > \"$o\" ;;\n  *) printf H264_AAC > \"$o\" ;;\nesac\n",
             "deno":"exit 0\n"
         ]
         for (name,body) in tools {
@@ -207,6 +207,14 @@ final class WebDownloadTests:XCTestCase {
         XCTAssertEqual(try String(contentsOf:fastFiles[0],encoding:.utf8),"H264_ORIG")
         calls=try String(contentsOf:ffmpegLog,encoding:.utf8).split(separator:"\n").map(String.init)
         XCTAssertEqual(calls.count,2)
+
+        // 4. VP9 transcode at an odd height equal to maximumHeight still applies videoMaxHeight so even-padding does not exceed the limit.
+        try Data("VP9_ODD_DATA".utf8).write(to:modeFile)
+        let oddFiles=try await WebDownloadEngine.download(info,mode:.video,maximumHeight:719,destination:root.appendingPathComponent("DownloadsOdd",isDirectory:true)) { _,_ in }
+        XCTAssertEqual(try String(contentsOf:oddFiles[0],encoding:.utf8),"H264_718")
+        calls=try String(contentsOf:ffmpegLog,encoding:.utf8).split(separator:"\n").map(String.init)
+        XCTAssertEqual(calls.count,3)
+        XCTAssertTrue(calls[2].contains("trunc(min(719,ih)/2)*2"))
     }
     // F3510: presigned storage links are signed for GET only and some servers refuse HEAD; the photo went to yt-dlp.
     func testDirectImageWhoseServerRefusesHEADStaysAPhoto() async throws {
