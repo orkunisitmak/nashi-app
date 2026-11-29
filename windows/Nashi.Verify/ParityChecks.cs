@@ -390,6 +390,8 @@ internal static class ParityChecks
         var decodedSrt=SubtitleCodec.Convert(encodedVtt,"srt");
         check(decodedSrt.Contains("Tom & Jerry",StringComparison.Ordinal)&&!decodedSrt.Contains("&amp;",StringComparison.Ordinal),"WebVTT character references leaked into SRT output");
         try{SubtitleCodec.Parse("00:00:02.000 --> 00:00:01.000\ninvalid");throw new Exception("Reversed subtitle accepted");}catch(InvalidDataException){check(true,"Subtitle validation");}
+        const string spacedCue = "WEBVTT\n\n00:01.000 --> 00:02.000\nHello\n \t\nGoodbye\n\nnext\n00:03.000 --> 00:04.000\nSee you\n";
+        check(SubtitleCodec.Convert(spacedCue, "txt") == "Hello\n \t\nGoodbye\n\nSee you\n", "WebVTT lost dialogue after a whitespace-only line");
         // Like the Mac, a timing line starts the next cue even without a blank line before it, and the SRT cue number just above it is dropped.
         foreach(var packedCues in new[]{"1\n00:00:01,000 --> 00:00:02,000\nHello\n2\n00:00:03,000 --> 00:00:04,000\nWorld\n","1\r\n00:00:01,000 --> 00:00:02,000\r\nHello\r\n2\r\n00:00:03,000 --> 00:00:04,000\r\nWorld\r\n","WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHello\n00:00:03.000 --> 00:00:04.000\nWorld\n"})
             check(SubtitleCodec.Parse(packedCues).Select(c=>c.Text).SequenceEqual(new[]{"Hello","World"})&&SubtitleCodec.Convert(packedCues,"txt")=="Hello\n\nWorld\n","Subtitle cues without a blank line between them were merged into one cue");
