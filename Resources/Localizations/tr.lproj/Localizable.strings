@@ -808,6 +808,10 @@
 "Copy path" = "Yolu kopyala";
 "Corner radius" = "Köşe yuvarlaklığı";
 "Corners" = "Köşeler";
+"Could not add page %@ of %@." = "%@ dosyasının %@. sayfası eklenemedi.";
+"Could not add page %@ of %lld." = "%lld dosyasının %@. sayfası eklenemedi.";
+"Could not add page %lld of %@." = "%@ dosyasının %lld. sayfası eklenemedi.";
+"Could not add page %lld of %lld." = "%lld dosyasının %lld. sayfası eklenemedi.";
 "Could not copy the QR code." = "QR kodu kopyalanamadı.";
 "Could not copy the QR codes." = "QR kodları kopyalanamadı.";
 "Could not copy the selected file paths." = "Seçili dosya yolları kopyalanamadı.";

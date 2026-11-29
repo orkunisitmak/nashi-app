@@ -953,6 +953,7 @@
   "This PDF requires a valid password.": "Ce PDF nécessite un mot de passe valide.",
   "Could not read this PDF.": "Impossible de lire ce PDF.",
   "Could not render PDF page {0}.": "Impossible de rendre la page {0} du PDF.",
+  "Could not add page {0} of {1}.": "Impossible d’ajouter la page {0} de {1}.",
   "This image could not be decoded.": "Impossible de décoder cette image.",
   "Choose an image or PDF.": "Choisissez une image ou un PDF.",
   "A QR code was found, but the content is not text.": "Un code QR a été trouvé, mais son contenu n’est pas du texte.",

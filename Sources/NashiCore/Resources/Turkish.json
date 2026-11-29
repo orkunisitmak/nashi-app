@@ -957,6 +957,7 @@
   "This PDF requires a valid password.": "Bu PDF için geçerli bir parola gerekiyor.",
   "Could not read this PDF.": "Bu PDF okunamadı.",
   "Could not render PDF page {0}.": "PDF'nin {0}. sayfası işlenemedi.",
+  "Could not add page {0} of {1}.": "{1} dosyasının {0}. sayfası eklenemedi.",
   "This image could not be decoded.": "Bu görselin kodu çözülemedi.",
   "Choose an image or PDF.": "Bir görsel veya PDF seç.",
   "A QR code was found, but the content is not text.": "Bir QR kodu bulundu ama içeriği metin değil.",
