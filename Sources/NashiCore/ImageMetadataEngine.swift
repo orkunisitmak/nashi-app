@@ -82,6 +82,8 @@ public enum ImageMetadataEngine {
             containerChanges=true
             arguments.append("-\(try tagName(key))=")
         }
+        let updatedTags=try changes.updates.keys.map{try tagName($0).lowercased()}
+        var source:[String:Any]?
         for (key,value) in changes.updates.sorted(by:{$0.key<$1.key}) {
             guard isWritable(key) else { throw NashiError.invalidInput("\(key) is structural or read-only metadata.") }
             if XMPPacketEditor.isXMP(key) { xmpUpdates[key]=value;continue }
@@ -89,7 +91,18 @@ public enum ImageMetadataEngine {
             let tag=try tagName(key)
             if ["GPS:GPSLatitude","GPS:GPSLongitude"].contains(tag),let coordinate=Double(value) {
                 arguments.append("-\(tag)=\(abs(coordinate))")
-                arguments.append("-\(tag)Ref=\(tag.hasSuffix("Latitude") ? (coordinate<0 ? "S":"N"):(coordinate<0 ? "W":"E"))")
+                // A reference row edited alongside is the user's choice and is written as-is.
+                guard !updatedTags.contains((tag+"Ref").lowercased()) else { continue }
+                let hemispheres=tag.hasSuffix("Latitude") ? ["N","S"]:["E","W"]
+                var reference=hemispheres[coordinate<0 ? 1:0]
+                // The latitude/longitude aliases are signed. The listed GPS fields are
+                // unsigned next to their own reference row, so keep the source's
+                // reference, and write it out because "Remove all" deletes it first.
+                if coordinate>=0,!["latitude","longitude"].contains(key.lowercased()) {
+                    if source==nil { source=try read(input,token:token) }
+                    if let existing=(source?[tag+"Ref"] as? String)?.uppercased(),hemispheres.contains(existing) { reference=existing }
+                }
+                arguments.append("-\(tag)Ref=\(reference)")
             } else { arguments.append("-\(tag)=\(value)") }
         }
         if containerChanges {
