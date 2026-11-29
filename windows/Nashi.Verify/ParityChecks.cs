@@ -318,6 +318,14 @@ internal static class ParityChecks
         // Word stores a non-breaking hyphen as its own w:noBreakHyphen element; like the Mac, it is U+2011 in the Pages text.
         using(var hyphenModel=System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(OfficeDocuments.ReadDocx(Nested("Non-breaking hyphen.docx","<w:p><w:r><w:t>555</w:t><w:noBreakHyphen/><w:t>0100</w:t></w:r></w:p>")))))
             check(string.Concat(hyphenModel.RootElement.GetProperty("blocks")[0].GetProperty("runs").EnumerateArray().Select(r=>r.GetProperty("text").GetString()))=="555\u20110100","Pages interchange dropped a Word non-breaking hyphen");
+        const string softHyphenWord = "<w:p><w:r><w:t>co</w:t><w:softHyphen/><w:t>operate</w:t></w:r></w:p>";
+        var softHyphenDoc = Nested("Optional hyphen.docx", softHyphenWord + "<w:tbl><w:tr><w:tc>" + softHyphenWord + "</w:tc></w:tr></w:tbl>", softHyphenWord);
+        var softHyphenModel = System.Text.Json.JsonSerializer.SerializeToElement(OfficeDocuments.ReadDocx(softHyphenDoc));
+        var softHyphenBlocks = softHyphenModel.GetProperty("blocks");
+        const string expectedWord = "co\u00ADoperate";
+        check(string.Concat(softHyphenBlocks[0].GetProperty("runs").EnumerateArray().Select(r => r.GetProperty("text").GetString())) == expectedWord
+            && softHyphenBlocks[1].GetProperty("rows")[0][0].GetProperty("text").GetString() == expectedWord
+            && softHyphenModel.GetProperty("header").GetString() == expectedWord, "Pages interchange lost a Word optional hyphen");
         var controls=Path.Combine(root,"Controls.docx");using(var archive=ZipFile.Open(controls,ZipArchiveMode.Create)){using var writer=new StreamWriter(archive.CreateEntry("word/document.xml").Open(),new UTF8Encoding(false));writer.Write("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body><w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val=\"Table of Contents\"/></w:docPartObj></w:sdtPr><w:sdtContent><w:p><w:r><w:t>Contents entry</w:t></w:r></w:p></w:sdtContent></w:sdt><w:customXml><w:p><w:r><w:t>Custom block</w:t></w:r></w:p></w:customXml><w:tbl><w:tr><w:tc><w:sdt><w:sdtContent><w:p><w:r><w:t>Cell choice</w:t></w:r></w:p></w:sdtContent></w:sdt></w:tc></w:tr></w:tbl></w:body></w:document>");}
         var controlled=System.Text.Json.JsonSerializer.Serialize(OfficeDocuments.ReadDocx(controls));check(controlled.Contains("Contents entry")&&controlled.Contains("Custom block")&&controlled.Contains("Cell choice"),"Pages interchange dropped text inside Word content controls");
         // Like the Mac, runs inside simple fields, custom XML, tracked moves and direction wrappers are text; deleted and moved-away text is not.
