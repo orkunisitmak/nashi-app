@@ -44,6 +44,13 @@ enum PDFOfficeCodec {
         return data
     }
 
+    /// Stamps (approval marks, pasted signatures) and ink (handwriting) are
+    /// pictures a viewer shows that live in annotations rather than page content.
+    static func picturedAnnotations(_ page: PDFPage) -> [PDFAnnotation] {
+        // Hidden (2) and NoView (32) annotations are not shown on the page.
+        page.annotations.filter { ["Stamp", "Ink"].contains($0.type) && ((($0.value(forAnnotationKey: .flags) as? NSNumber)?.intValue ?? 0) & 34) == 0 }
+    }
+
     static func prepare(_ input: URL, to format: String, at work: URL, options: OperationOptions, token: CancellationToken) throws -> URL {
         guard let pdf = PDFDocument(url: input) else { throw NashiError.invalidInput("This PDF could not be opened.") }
         if pdf.isLocked && !pdf.unlock(withPassword: options.password) { throw NashiError.invalidInput("The PDF password is incorrect or missing.") }
