@@ -48,11 +48,11 @@ enum PDFDocumentReconstruction {
         var fontSize: CGFloat { cells.map(\.fontSize).max() ?? 12 }
     }
     private enum Block {
-        case paragraph([Row]), table([Row]), image(CGRect, source: CGRect)
+        case paragraph([Row]), table([Row]), image(CGRect, source: CGRect), annotation(CGRect, PDFAnnotation)
         var bounds: CGRect {
             switch self {
             case .paragraph(let rows), .table(let rows): return rows.dropFirst().reduce(rows.first?.bounds ?? .zero) { $0.union($1.bounds) }
-            case .image(let rect, _): return rect
+            case .image(let rect, _), .annotation(let rect, _): return rect
             }
         }
     }
@@ -158,6 +158,11 @@ enum PDFDocumentReconstruction {
                 if !nativeText && !rows.isEmpty && rect.width * rect.height > box.width * box.height * 0.8 { continue }
                 blocks.append(.image(rect, source: source))
             }
+            let crop = page.bounds(for: .cropBox)
+            for annotation in PDFOfficeCodec.picturedAnnotations(page) {
+                let rect = annotation.bounds.intersection(crop).applying(toVisual).standardized
+                if !rect.isNull, rect.width > 1, rect.height > 1 { blocks.append(.annotation(rect, annotation)) }
+            }
             blocks.sort { abs($0.bounds.maxY - $1.bounds.maxY) > 2 ? $0.bounds.maxY > $1.bounds.maxY : $0.bounds.minX < $1.bounds.minX }
             pageLayouts += "<style:page-layout style:name=\"PageLayout\(index)\"><style:page-layout-properties fo:page-width=\"\(box.width)pt\" fo:page-height=\"\(box.height)pt\" fo:margin=\"\(margin)pt\"/></style:page-layout>"
             masters += "<style:master-page style:name=\"PageMaster\(index)\" style:page-layout-name=\"PageLayout\(index)\"/>"
@@ -172,6 +177,9 @@ enum PDFDocumentReconstruction {
                 case .table(let rows): body += writer.table(rows, page: box, margin: margin, gap: gap)
                 case .image(let rect, let source):
                     let png = try visualPNG(page, source: source, rect: rect, toVisual: toVisual, dpi: options.dpi, token: token)
+                    body += writer.image(rect, png: png, page: box, margin: margin, gap: gap)
+                case .annotation(let rect, let annotation):
+                    let png = try annotationPNG(page, annotation, rect: rect, toVisual: toVisual, dpi: options.dpi, token: token)
                     body += writer.image(rect, png: png, page: box, margin: margin, gap: gap)
                 }
                 previousBottom = min(previousBottom, block.bounds.minY)
@@ -205,6 +213,28 @@ enum PDFDocumentReconstruction {
         context.draw(image, in: source)
         try token.check()
         guard let turned = context.makeImage(), let data = NSBitmapImageRep(cgImage: turned).representation(using: .png, properties: [:]) else { throw NashiError.failed("The PDF page image could not be written.") }
+        return data
+    }
+
+    /// Draws only the annotation's appearance on a transparent background: the
+    /// page content beneath it is already editable text or its own image.
+    private static func annotationPNG(_ page: PDFPage, _ annotation: PDFAnnotation, rect: CGRect, toVisual: CGAffineTransform, dpi: Int, token: CancellationToken) throws -> Data {
+        try token.check()
+        let scale = CGFloat(max(36, min(600, dpi))) / 72
+        let w = ceil(rect.width * scale), h = ceil(rect.height * scale)
+        guard w.isFinite, h.isFinite, w <= 32000, h <= 32000,
+              let context = CGContext(data: nil, width: max(1, Int(w)), height: max(1, Int(h)), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+            throw NashiError.failed("The PDF page is too large to render at this resolution.")
+        }
+        context.scaleBy(x: scale, y: scale)
+        context.translateBy(x: -rect.minX, y: -rect.minY)
+        context.concatenate(toVisual)
+        // Annotations draw in the displayed MediaBox frame (origin moved, page
+        // rotation applied); undo that to draw them in unrotated page space.
+        context.concatenate(page.transform(for: .mediaBox).inverted())
+        annotation.draw(with: .mediaBox, in: context)
+        try token.check()
+        guard let image = context.makeImage(), let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { throw NashiError.failed("The PDF page image could not be written.") }
         return data
     }
 
