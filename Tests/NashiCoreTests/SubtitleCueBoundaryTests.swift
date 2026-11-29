@@ -19,6 +19,15 @@ final class SubtitleCueBoundaryTests: XCTestCase {
         }
     }
 
+    func testWhitespaceOnlyLinesInsideWebVTTCuesKeepFollowingText() throws {
+        let root = try OutputFiles.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let input = root.appendingPathComponent("Dialogue.vtt")
+        let source = "WEBVTT\n\n00:01.000 --> 00:02.000\nHello\n \t\nGoodbye\n\nnext\n00:03.000 --> 00:04.000\nSee you\n"
+        try source.write(to: input, atomically: true, encoding: .utf8)
+        XCTAssertEqual(try SubtitleCodec.convert(input, to: "txt", token: .init()), "Hello\n \t\nGoodbye\n\nSee you\n")
+    }
+
     func testCueTextEndsAtTheNextTimingLine() throws {
         let srt = try SubtitleCodec.parse("1\n00:00:01,000 --> 00:00:02,000\nHello\n2\n00:00:03,000 --> 00:00:04,000\nWorld\n")
         XCTAssertEqual(srt.map(\.text), ["Hello", "World"])
