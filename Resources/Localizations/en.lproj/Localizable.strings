@@ -808,6 +808,10 @@
 "Copy path" = "Copy path";
 "Corner radius" = "Corner radius";
 "Corners" = "Corners";
+"Could not add page %@ of %@." = "Could not add page %@ of %@.";
+"Could not add page %@ of %lld." = "Could not add page %@ of %lld.";
+"Could not add page %lld of %@." = "Could not add page %lld of %@.";
+"Could not add page %lld of %lld." = "Could not add page %lld of %lld.";
 "Could not copy the QR code." = "Could not copy the QR code.";
 "Could not copy the QR codes." = "Could not copy the QR codes.";
 "Could not copy the selected file paths." = "Could not copy the selected file paths.";

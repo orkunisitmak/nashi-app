@@ -9,8 +9,8 @@ public enum PDFEngine {
         guard pdf.pageCount>0 else { throw NashiError.invalidInput("The PDF contains no pages.") };return pdf
     }
     /// One pixel is one point, unless the file states a square resolution: a 300 DPI A4 scan becomes an A4 page, as in Preview.
-    static func pageSize(of url: URL, pixelWidth: Int, pixelHeight: Int) -> NSSize {
-        let properties = CGImageSourceCreateWithURL(url as CFURL, nil).flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) } as? [CFString:Any]
+    static func pageSize(of url: URL, page: Int, pixelWidth: Int, pixelHeight: Int) -> NSSize {
+        let properties = CGImageSourceCreateWithURL(url as CFURL, nil).flatMap { CGImageSourceCopyPropertiesAtIndex($0, page, nil) } as? [CFString:Any]
         guard let dpi = properties?[kCGImagePropertyDPIWidth] as? Double, dpi.isFinite, dpi > 0, dpi == properties?[kCGImagePropertyDPIHeight] as? Double else { return NSSize(width:pixelWidth,height:pixelHeight) }
         let size = NSSize(width:Double(pixelWidth)*72/dpi,height:Double(pixelHeight)*72/dpi)
         // A stored resolution that gives a page under 3 pt or over Acrobat's 14,400 pt limit is wrong metadata, not a real scan.
@@ -18,11 +18,22 @@ public enum PDFEngine {
         return size
     }
     public static func create(inputs: [URL], options: OperationOptions, token: CancellationToken, progress: ProgressHandler = {_,_ in}) throws -> [URL] {
+        try create(inputs:inputs,options:options,token:token,progress:progress,makePage:PDFPage.init(image:))
+    }
+    /// `makePage` lets tests stand in for PDFKit refusing a frame; a page that cannot be added fails the export instead of leaving it out.
+    static func create(inputs: [URL], options: OperationOptions, token: CancellationToken, progress: ProgressHandler = {_,_ in}, makePage: (NSImage) -> PDFPage?) throws -> [URL] {
         guard let first=inputs.first else { throw NashiError.invalidInput("Choose images to create a PDF.") }
         let pdf=PDFDocument()
-        for (index,input) in inputs.enumerated() { progress(Double(index)/Double(inputs.count),"Adding image \(index+1) of \(inputs.count)…");try token.check(); let cg=try ImageEngine.load(input); if let page=PDFPage(image:NSImage(cgImage:cg,size:pageSize(of:input,pixelWidth:cg.width,pixelHeight:cg.height))) { pdf.insert(page,at:pdf.pageCount) } }
+        for (index,input) in inputs.enumerated() { progress(Double(index)/Double(inputs.count),"Adding image \(index+1) of \(inputs.count)…");try token.check()
+            for frame in 0..<ImageEngine.pageCount(input) {
+                try token.check(); let cg=try ImageEngine.load(input,page:frame)
+                guard let page=makePage(NSImage(cgImage:cg,size:pageSize(of:input,page:frame,pixelWidth:cg.width,pixelHeight:cg.height))) else { throw NashiError.failed("Could not add page \(frame+1) of \(input.lastPathComponent).") }
+                pdf.insert(page,at:pdf.pageCount)
+            }
+        }
         let output=OutputFiles.unique(for:first,extension:"pdf",directory:options.outputDirectory)
         progress(OperationProgress.indeterminate,"Writing PDF…")
+        try token.check()
         guard pdf.write(to:output) else { throw NashiError.failed("Could not create PDF.") };return [output]
     }
     public static func render(_ input: URL, to format:String, options:OperationOptions, token:CancellationToken, progress: ProgressHandler = {_,_ in}) throws -> [URL] {
