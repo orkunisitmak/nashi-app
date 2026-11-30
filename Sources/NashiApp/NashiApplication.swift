@@ -189,6 +189,7 @@ enum StatusMenuItem:String,CaseIterable,Identifiable {
         appMenu.delegate=self
         L10n.localize(mainMenu);L10n.localize(menu)
         NotificationCenter.default.publisher(for:.nashiLanguageChanged).sink { _ in L10n.localize(NSApp.mainMenu);L10n.localize(menu);L10n.updateWindowTitles() }.store(in:&updateObservations)
+        NashiArtwork.keepMenuIconTranslated(statusItem.button) { [weak self] in self?.updater.availableVersion != nil }.store(in:&updateObservations)
         state.$working.sink { [weak self] working in guard let self else{return};self.updater.setBusy(working || self.toolSetupWorking) }.store(in:&updateObservations)
         // The value is published before it is stored, so look again once the job has really stopped.
         state.$working.filter { !$0 }.receive(on:DispatchQueue.main).sink { [weak self] _ in self?.terminateIfWorkStopped() }.store(in:&updateObservations)
