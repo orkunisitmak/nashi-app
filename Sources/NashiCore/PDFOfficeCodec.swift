@@ -15,11 +15,21 @@ enum PDFOfficeCodec {
         return CGRect(origin: .zero, size: rotated ? CGSize(width: box.height, height: box.width) : box.size)
     }
 
+    /// The page as displayed and the map into it from unrotated page space,
+    /// where PDFKit reports glyph, selection and image geometry. A page with
+    /// /Rotate maps through its crop box onto `visualBounds`; an unrotated
+    /// page keeps crop-box coordinates.
+    static func displayed(_ page: PDFPage) -> (bounds: CGRect, transform: CGAffineTransform) {
+        page.rotation % 360 == 0 ? (page.bounds(for: .cropBox), .identity) : (visualBounds(page), page.transform(for: .cropBox))
+    }
+
     static func rasterPNG(_ page: PDFPage, rect crop: CGRect? = nil, dpi: Int = 144, token: CancellationToken) throws -> Data {
         try token.check()
         let bounds = crop ?? visualBounds(page)
         let scale = CGFloat(max(36, min(600, dpi))) / 72
-        let width = max(1, Int(ceil(bounds.width * scale))), height = max(1, Int(ceil(bounds.height * scale)))
+        // Check the size before Int conversion: a huge or non-finite page box traps there.
+        let w = ceil(bounds.width * scale), h = ceil(bounds.height * scale)
+        let width = w.isFinite && w <= 32000 ? max(1, Int(w)) : .max, height = h.isFinite && h <= 32000 ? max(1, Int(h)) : .max
         guard width <= 32000, height <= 32000, let cgPage = page.pageRef,
               let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
             throw NashiError.failed("The PDF page is too large to render at this resolution.")
@@ -32,6 +42,13 @@ enum PDFOfficeCodec {
         try token.check()
         guard let image = context.makeImage(), let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { throw NashiError.failed("The PDF page image could not be written.") }
         return data
+    }
+
+    /// Stamps (approval marks, pasted signatures) and ink (handwriting) are
+    /// pictures a viewer shows that live in annotations rather than page content.
+    static func picturedAnnotations(_ page: PDFPage) -> [PDFAnnotation] {
+        // Hidden (2) and NoView (32) annotations are not shown on the page.
+        page.annotations.filter { ["Stamp", "Ink"].contains($0.type) && ((($0.value(forAnnotationKey: .flags) as? NSNumber)?.intValue ?? 0) & 34) == 0 }
     }
 
     static func prepare(_ input: URL, to format: String, at work: URL, options: OperationOptions, token: CancellationToken) throws -> URL {
@@ -52,8 +69,10 @@ enum PDFOfficeCodec {
                 pages.append(format == "md" ? markdown(value) : value)
             }
             let output = work.appendingPathComponent("Extracted text").appendingPathExtension(format)
+            guard pages.contains(where: { $0.rangeOfCharacter(from: CharacterSet.whitespacesAndNewlines.inverted) != nil }) else {
+                throw NashiError.failed("No text could be extracted or recognized in this PDF.")
+            }
             let content = pages.joined(separator: format == "md" ? "\n\n---\n\n" : "\n\n\u{0c}\n\n")
-            guard !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw NashiError.failed("No text could be extracted or recognized in this PDF.") }
             try content.write(to: output, atomically: true, encoding: .utf8)
             return output
         }
@@ -61,8 +80,133 @@ enum PDFOfficeCodec {
     }
 
     static func text(_ page: PDFPage, token: CancellationToken) throws -> String {
-        if let text = page.string, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return text }
-        return try recognizedCells(page, token: token).sorted { $0.rect.midY > $1.rect.midY }.map(\.text).joined(separator: "\n")
+        if let text = page.string, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return withAnnotationText(text, page: page) }
+        // Vision returns words on one printed line as separate boxes whose midY
+        // differs slightly; group them into lines and read each left to right.
+        // A line is anchored on its shortest cell, so a tall cell cannot chain
+        // the printed line above or below into it.
+        var lines: [[TextCell]] = []
+        for cell in try recognizedCells(page, token: token).sorted(by: { $0.rect.midY > $1.rect.midY }) {
+            if let anchor = lines.last?.min(by: { $0.rect.height < $1.rect.height })?.rect, (anchor.minY...anchor.maxY).contains(cell.rect.midY) || (cell.rect.minY...cell.rect.maxY).contains(anchor.midY) { lines[lines.count - 1].append(cell) }
+            else { lines.append([cell]) }
+        }
+        return lines.map { $0.sorted { $0.rect.minX < $1.rect.minX }.map(\.text).joined(separator: " ") }.joined(separator: "\n")
+    }
+
+    /// Text a viewer shows from annotations rather than the page content: filled
+    /// form fields, check boxes and FreeText notes. PDFKit's page text leaves it
+    /// out, while OCR of a page picture (used when there is no text layer) keeps it.
+    /// `transform` maps annotation bounds from unrotated page space into the
+    /// frame the caller reads rows in.
+    static func annotationCells(_ page: PDFPage, transform: CGAffineTransform = .identity) -> [TextCell] {
+        let fields = widgetFields(page)
+        return page.annotations.compactMap { annotation in
+            // Hidden (2) and NoView (32) annotations are not shown on the page.
+            guard ((annotation.value(forAnnotationKey: .flags) as? NSNumber)?.intValue ?? 0) & 34 == 0 else { return nil }
+            let text: String, topAligned: Bool
+            switch annotation.type {
+            case "Widget":
+                // A widget whose field cannot be resolved may be a password field.
+                let matches = fields.filter { abs($0.rect.minX - annotation.bounds.minX) < 0.5 && abs($0.rect.minY - annotation.bounds.minY) < 0.5 && abs($0.rect.maxX - annotation.bounds.maxX) < 0.5 && abs($0.rect.maxY - annotation.bounds.maxY) < 0.5 }
+                guard let field = matches.first?.field, matches.allSatisfy({ $0.field == field }) else { return nil }
+                switch field.type {
+                // A password field (8192) shows its value masked.
+                case "Tx" where field.flags & 8192 == 0: text = annotation.widgetStringValue ?? ""; topAligned = field.flags & 4096 != 0
+                case "Ch": text = annotation.widgetStringValue ?? ""; topAligned = false
+                case "Btn" where annotation.widgetControlType == .checkBoxControl: text = annotation.buttonWidgetState == .onState ? "☒" : "☐"; topAligned = false
+                case "Btn" where annotation.widgetControlType == .radioButtonControl: text = annotation.buttonWidgetState == .onState ? "◉" : "○"; topAligned = false
+                default: return nil
+                }
+            case "FreeText": text = annotation.contents ?? ""; topAligned = true
+            default: return nil
+            }
+            let bounds = annotation.bounds.applying(transform).standardized
+            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, bounds.width > 0, bounds.height > 0, !bounds.isInfinite, !bounds.isNull else { return nil }
+            let size = annotation.font.map { $0.pointSize > 0 ? $0.pointSize : 12 } ?? 12
+            let height = min(bounds.height, size * 1.25)
+            return TextCell(text: text, rect: CGRect(x: bounds.minX, y: topAligned ? bounds.maxY - height : bounds.midY - height / 2, width: bounds.width, height: height))
+        }
+    }
+
+    private struct WidgetField: Equatable { var type: String; var flags: Int }
+
+    /// Every widget in the page's /Annots with its field's effective /FT and
+    /// /Ff. Both are inherited through /Parent, the nearest value winning;
+    /// PDFKit resolves only one level, so a password flag on a grandparent
+    /// reads as a plain text field there. A malformed, cyclic or over-deep
+    /// /Parent chain resolves to nil.
+    private static func widgetFields(_ page: PDFPage) -> [(rect: CGRect, field: WidgetField?)] {
+        guard let page = page.pageRef?.dictionary else { return [] }
+        var annots: CGPDFArrayRef?
+        guard CGPDFDictionaryGetArray(page, "Annots", &annots), let annots else { return [] }
+        var result: [(rect: CGRect, field: WidgetField?)] = []
+        for index in 0..<CGPDFArrayGetCount(annots) {
+            var annotation: CGPDFDictionaryRef?
+            var subtype: UnsafePointer<CChar>?
+            guard CGPDFArrayGetDictionary(annots, index, &annotation), let annotation,
+                  CGPDFDictionaryGetName(annotation, "Subtype", &subtype), let subtype, String(cString: subtype) == "Widget" else { continue }
+            var array: CGPDFArrayRef?, corners = [CGPDFReal](repeating: 0, count: 4)
+            guard CGPDFDictionaryGetArray(annotation, "Rect", &array), let array, CGPDFArrayGetCount(array) == 4,
+                  (0..<4).allSatisfy({ CGPDFArrayGetNumber(array, $0, &corners[$0]) }) else { continue }
+            let rect = CGRect(x: corners[0], y: corners[1], width: corners[2] - corners[0], height: corners[3] - corners[1]).standardized
+            result.append((rect, field(annotation)))
+        }
+        return result
+    }
+
+    private static func field(_ widget: CGPDFDictionaryRef) -> WidgetField? {
+        var type: String?, flags: Int?
+        var node: CGPDFDictionaryRef? = widget, visited = Set<CGPDFDictionaryRef>()
+        for _ in 0..<32 {
+            guard let current = node else { break }
+            guard visited.insert(current).inserted else { return nil }
+            var object: CGPDFObjectRef?
+            if type == nil, CGPDFDictionaryGetObject(current, "FT", &object) {
+                var name: UnsafePointer<CChar>?
+                guard CGPDFDictionaryGetName(current, "FT", &name), let name else { return nil }
+                type = String(cString: name)
+            }
+            if flags == nil, CGPDFDictionaryGetObject(current, "Ff", &object) {
+                var value: CGPDFInteger = 0
+                guard CGPDFDictionaryGetInteger(current, "Ff", &value) else { return nil }
+                flags = value
+            }
+            guard CGPDFDictionaryGetObject(current, "Parent", &object) else { node = nil; break }
+            var parent: CGPDFDictionaryRef?
+            guard CGPDFDictionaryGetDictionary(current, "Parent", &parent), let parent else { return nil }
+            node = parent
+        }
+        guard node == nil, let type else { return nil }
+        return WidgetField(type: type, flags: flags ?? 0)
+    }
+
+    /// Puts annotation text beside the page-text line it sits on, or on its own
+    /// line in top-to-bottom order.
+    private static func withAnnotationText(_ text: String, page: PDFPage) -> String {
+        let cells = annotationCells(page)
+        guard !cells.isEmpty else { return text }
+        let ns = text as NSString
+        var lines: [(text: String, rect: CGRect?, before: [TextCell], after: [TextCell])] = []
+        ns.enumerateSubstrings(in: NSRange(location: 0, length: ns.length), options: [.byLines, .substringNotRequired]) { _, range, _, _ in
+            let rect = range.length > 0 ? page.selection(for: range)?.bounds(for: page) : nil
+            lines.append((ns.substring(with: range), rect.flatMap { $0.isNull || $0.isInfinite || $0.height <= 0 ? nil : $0 }, [], []))
+        }
+        for cell in cells.sorted(by: { abs($0.rect.midY - $1.rect.midY) > 3 ? $0.rect.midY > $1.rect.midY : $0.rect.minX < $1.rect.minX }) {
+            let beside = lines.indices.filter { index in
+                guard let rect = lines[index].rect else { return false }
+                return abs(rect.midY - cell.rect.midY) < max(3, min(rect.height, cell.rect.height) * 0.45)
+            }.min { abs(lines[$0].rect!.midY - cell.rect.midY) < abs(lines[$1].rect!.midY - cell.rect.midY) }
+            if let index = beside {
+                if cell.rect.maxX <= lines[index].rect!.minX + 2 { lines[index].before.append(cell) } else { lines[index].after.append(cell) }
+            } else {
+                let below = lines.firstIndex { $0.rect.map { $0.midY < cell.rect.midY } ?? false } ?? lines.endIndex
+                lines.insert(("", cell.rect, [], [cell]), at: below)
+            }
+        }
+        return lines.map { line in
+            (line.before.sorted { $0.rect.minX < $1.rect.minX }.map(\.text) + [line.text] + line.after.sorted { $0.rect.minX < $1.rect.minX }.map(\.text))
+                .filter { !$0.isEmpty }.joined(separator: " ")
+        }.joined(separator: "\n")
     }
 
     /// PDF text is literal. Without escapes Markdown reads "*", "_", "[", "<",
@@ -75,7 +219,10 @@ enum PDFOfficeCodec {
 
     static func recognizedCells(_ page: PDFPage, token: CancellationToken) throws -> [TextCell] {
         try token.check()
-        let bounds = page.bounds(for: .cropBox)
+        // The thumbnail is drawn upright (with /Rotate applied). Size it and
+        // scale Vision's boxes by the displayed page, so a rotated page is
+        // neither shrunk to fit an unrotated canvas nor read in the wrong frame.
+        let bounds = displayed(page).bounds
         let size = NSSize(width: max(1, bounds.width * 2), height: max(1, bounds.height * 2))
         let image = page.thumbnail(of: size, for: .cropBox)
         var rect = CGRect(origin: .zero, size: size)
@@ -217,6 +364,6 @@ enum PDFOfficeCodec {
             }
             if let cell = current, !cell.text.trimmingCharacters(in: .whitespaces).isEmpty { cells.append(.init(text: cell.text.trimmingCharacters(in: .whitespaces), rect: cell.rect)) }
         }
-        return cells
+        return cells + annotationCells(page, transform: displayed)
     }
 }

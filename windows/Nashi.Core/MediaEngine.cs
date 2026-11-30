@@ -197,17 +197,24 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
         {
             case "muteVideo": RequireVideo(info);args.AddRange(["-map","0:v:0","-c:v","copy","-an"]);break;
             case "removeMetadata":
+                HashSet<int> removedStreams=[];
                 if(options.RemoveAllMetadata)
                 {
-                    args.AddRange(["-map","0","-map","-0:d?","-c","copy","-map_metadata","-1","-map_metadata:s","-1","-map_chapters","-1","-fflags","+bitexact"]);
+                    args.AddRange(["-map","0","-map","-0:d?","-map","-0:t?","-c","copy","-map_metadata","-1","-map_metadata:s","-1","-map_chapters","-1","-fflags","+bitexact"]);
                     foreach(var stream in info.Streams.Where(s=>s.AttachedPicture))args.AddRange(["-map","-0:"+stream.Index]);
+                    removedStreams=info.Streams.Where(s=>s.Kind is "data" or "attachment"||s.AttachedPicture).Select(s=>s.Index).ToHashSet();
                 }
                 else args.AddRange(["-map","0","-c","copy","-map_metadata","0","-map_chapters","0"]);
                 foreach(var pair in options.Metadata)
                 {
                     if(string.IsNullOrWhiteSpace(pair.Key)||pair.Key.Contains('=')||pair.Key.Contains('\0')||pair.Value.Contains('\0'))throw new ArgumentException("Invalid metadata field.");
+                    if(options.RemoveAllMetadata&&pair.Value.Length==0)continue;
                     var key=pair.Key;var option="-metadata";var parts=key.Split(':');if(parts.Length==3&&parts[0] is "stream" or "chapter")
-                    {if(!int.TryParse(parts[1],out var number)||number<0||number>10000||parts[0]=="stream"&&!info.Streams.Any(s=>s.Index==number))throw new ArgumentException("Invalid metadata stream/chapter.");option+=parts[0]=="stream"?":s:"+number:":c:"+number;key=parts[2];if(key is not ("title" or "language" or "handler_name" or "comment"))throw new ArgumentException("Unsupported stream/chapter tag.");}
+                    {
+                        if(!int.TryParse(parts[1],out var number)||number<0||number>10000||(parts[0]=="stream"&&(!info.Streams.Any(s=>s.Index==number)||removedStreams.Contains(number)))||(parts[0]=="chapter"&&options.RemoveAllMetadata))throw new ArgumentException("Invalid metadata stream/chapter.");
+                        var target=parts[0]=="stream"?number-removedStreams.Count(r=>r<number):number;
+                        option+=parts[0]=="stream"?":s:"+target:":c:"+target;key=parts[2];if(key is not ("title" or "language" or "handler_name" or "comment"))throw new ArgumentException("Unsupported stream/chapter tag.");
+                    }
                     args.AddRange([option,key+"="+pair.Value]);if(option=="-metadata"&&ext is "ogg" or "opus")args.AddRange(["-metadata:s:a:0",key+"="+pair.Value]);
                 }
                 break;
@@ -222,7 +229,7 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
                     if(options.TrimSilence){args.AddRange(["-af","silenceremove=start_periods=1:start_duration=0.02:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_duration=0.02:start_threshold=-50dB,areverse"]);duration=null;}
                     args.AddRange(AudioEncoding(ext,options));
                 }
-                else args.AddRange(["-map","0:v:0","-map","0:a:0?",..VideoEncoding(ext,options)]);
+                else args.AddRange(["-map","0:v:0","-map","0:a:0?","-vf",EvenSizeFor(ext),..VideoEncoding(ext,options)]);
                 break;
             case "cropVideo":
                 RequireVideo(info);if(options.Regions.Length!=1)throw new ArgumentException("Select one crop rectangle.");
@@ -230,7 +237,7 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
                 args.AddRange(["-map","0:v:0","-map","0:a:0?","-vf",$"crop={crop.Width}:{crop.Height}:{crop.X}:{crop.Y}:exact=1,pad=ceil(iw/2)*2:ceil(ih/2)*2",..VideoEncoding(ext,options)]);break;
             case "changeVideoSpeed":
                 RequireVideo(info);duration=info.Duration/options.Speed;
-                args.AddRange(["-map","0:v:0","-map","0:a:0?","-vf","setpts=(PTS-STARTPTS)/"+Number(options.Speed)]);
+                args.AddRange(["-map","0:v:0","-map","0:a:0?","-vf","setpts=(PTS-STARTPTS)/"+Number(options.Speed)+","+EvenSizeFor(ext)]);
                 if(info.HasAudio)args.AddRange(["-af",Tempo(options.Speed)]);
                 args.AddRange(VideoEncoding(ext,options));break;
             case "audioChannels":
@@ -301,7 +308,8 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
                     }
                     previous=next;
                 }
-                args.AddRange(["-filter_complex",string.Join(';',graph),"-map","["+previous+"]","-map","0:a:0?",..VideoEncoding(ext,options)]);break;
+                graph.Add($"[{previous}]{EvenSizeFor(ext)}[even]");
+                args.AddRange(["-filter_complex",string.Join(';',graph),"-map","[even]","-map","0:a:0?",..VideoEncoding(ext,options)]);break;
             default:throw new ArgumentException("Unsupported media tool.");
         }
         args.AddRange(WmaChannels(Path.GetExtension(output).TrimStart('.').ToLowerInvariant(),options));await RenderAsync(args,output,duration,progress,token);return [output];
@@ -349,7 +357,7 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
             if(video)
             {
                 var log=Path.Combine(directory,"pass-"+Guid.NewGuid().ToString("N"));
-                args.AddRange(["-map","0:v:0","-map","0:a:0?","-c:v","libx264","-preset","medium","-b:v",((long)Math.Max(1000,total-audioRate)).ToString(CultureInfo.InvariantCulture),"-pix_fmt","yuv420p"]);
+                args.AddRange(["-map","0:v:0","-map","0:a:0?","-vf",EvenSize,"-c:v","libx264","-preset","medium","-b:v",((long)Math.Max(1000,total-audioRate)).ToString(CultureInfo.InvariantCulture),"-pix_fmt","yuv420p"]);
                 var first=new FFmpegProgress(info.Duration,p=>progress(p with{Fraction=p.Fraction*.5,Label=$"Compression {attempt+1} · analyzing"}),"Analyzing");
                 await ProcessRunner.RunAsync(ffmpeg,["-hide_banner","-nostdin","-v","error","-y","-nostats","-progress","pipe:1",..args,"-an","-pass","1","-passlogfile",log,"-f","null",OperatingSystem.IsWindows()?"NUL":"/dev/null"],token,first.ReadLine);
                 args.AddRange(["-pass","2","-passlogfile",log,"-c:a","aac","-b:a",((int)audioRate).ToString(CultureInfo.InvariantCulture),"-movflags","+faststart"]);
@@ -462,6 +470,10 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
     private static void RequireVideo(MediaInfo info){if(info.Video is null)throw new ArgumentException("This file has no video stream.");}
     private static void RequireAudio(MediaInfo info){if(!info.HasAudio)throw new ArgumentException("This file has no audio stream.");}
     private static string Number(double value)=>double.IsFinite(value)?value.ToString("0.########",CultureInfo.InvariantCulture):throw new ArgumentException("Enter a finite number.");
+    // H.264 4:2:0 needs even dimensions; screen recordings of a selected area are often odd (641x361).
+    private const string EvenSize="pad=ceil(iw/2)*2:ceil(ih/2)*2";
+    // libx264 (yuv420p) and wmv2 reject odd sizes; VP9 and MPEG-4 keep them, so leave those untouched.
+    private static string EvenSizeFor(string ext)=>ext is "webm" or "avi"?"null":EvenSize;
     private static string GetString(JsonElement element,string property)=>element.TryGetProperty(property,out var value)?value.ToString():"";
     private static int? GetInt(JsonElement element,string property)=>element.TryGetProperty(property,out var value)&&int.TryParse(value.ToString(),NumberStyles.Integer,CultureInfo.InvariantCulture,out var number)?number:null;
     // ffprobe writes "32:27", or "0:1"/"N/A" when the file does not say; anything unusable counts as square.

@@ -19,6 +19,22 @@ internal static class ParityChecks
             foreach(var index in new[]{0,1}){var character=runs[index].GetProperty("character");var color=character.GetProperty("backgroundColor");check(color.GetProperty("r").GetDouble()==0&&color.GetProperty("g").GetDouble()==1&&color.GetProperty("b").GetDouble()==1&&character.GetProperty("fontSize").GetDouble()==22,"A character style reapplied document defaults over paragraph formatting");}
             check(runs[0].GetProperty("character").GetProperty("italic").GetBoolean()&&runs[2].GetProperty("character").GetProperty("backgroundColor").GetProperty("b").GetDouble()==0,"Character style inheritance or direct highlighting was lost");
         }
+        foreach(var (flag,expected) in new[]{("0",1),("false",1),("off",1),("1",0),("true",0),("on",0),("",0)})
+        {
+            var styleStrike=Path.Combine(root,"Style strike "+flag+".docx");using(var archive=ZipFile.Open(styleStrike,ZipArchiveMode.Create))
+            {
+                void Part(string name,string text){using var writer=new StreamWriter(archive.CreateEntry(name).Open(),new UTF8Encoding(false));writer.Write(text);}
+                var strike="<w:strike"+(flag.Length==0?"":" w:val=\""+flag+"\"")+"/>";
+                Part("word/styles.xml","<w:styles xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:style w:styleId=\"Parent\"><w:rPr><w:strike/></w:rPr></w:style><w:style w:styleId=\"Child\"><w:basedOn w:val=\"Parent\"/><w:rPr>"+strike+"</w:rPr></w:style><w:style w:type=\"character\" w:styleId=\"RunToggle\"><w:rPr>"+strike+"</w:rPr></w:style></w:styles>");
+                Part("word/document.xml","<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body><w:p><w:pPr><w:pStyle w:val=\"Child\"/></w:pPr><w:r><w:t>Style toggle</w:t></w:r><w:r><w:rPr><w:strike w:val=\"false\"/></w:rPr><w:t>Direct off</w:t></w:r><w:r><w:rPr><w:strike/></w:rPr><w:t>Direct on</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val=\"Parent\"/></w:pPr><w:r><w:rPr><w:rStyle w:val=\"RunToggle\"/></w:rPr><w:t>Character toggle</w:t></w:r></w:p></w:body></w:document>");
+            }
+            using var model=System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(OfficeDocuments.ReadDocx(styleStrike)));var runs=model.RootElement.GetProperty("blocks")[0].GetProperty("runs");
+            check(runs[0].GetProperty("character").GetProperty("strikethru").GetInt32()==expected,"Word style strikethrough toggle '"+flag+"' lost its inherited state");
+            check(runs[1].GetProperty("character").GetProperty("strikethru").GetInt32()==0&&runs[2].GetProperty("character").GetProperty("strikethru").GetInt32()==1,"Direct strikethrough did not override style formatting");
+            check(model.RootElement.GetProperty("blocks")[1].GetProperty("runs")[0].GetProperty("character").GetProperty("strikethru").GetInt32()==expected,"Character style strikethrough did not toggle the paragraph's state");
+            var paragraph=System.Xml.Linq.XDocument.Parse(OfficeDocuments.ModelHtml(model.RootElement)).Descendants("p").First();var spans=paragraph.Elements("span").ToArray();
+            check(!paragraph.Attribute("style")!.Value.Contains("text-decoration:")&&!spans[1].Attribute("style")!.Value.Contains("line-through")&&spans[2].Attribute("style")!.Value.Contains("line-through"),"Paragraph-level text decoration prevented a run from clearing inherited strikethrough");
+        }
         check(FeatureCatalog.Conversions.Count-FeatureCatalog.WindowsOnlyFormats.Length==46&&FeatureCatalog.ToolNames.Count==27,"Mac/Windows catalog count diverged");
         if (OperatingSystem.IsWindows())
         {
@@ -77,6 +93,11 @@ internal static class ParityChecks
             check(opensWithoutPassword==(userPassword.Length==0)&&reopened.SecurityHandler.Elements.ContainsKey("/Filter")&&reopened.PageCount==1,"Compressing a protected PDF saved a copy without its password or permissions");
         }
         using(var cleaned=PdfSharp.Pdf.IO.PdfReader.Open(DocumentEngine.Pdf("removeMetadata",[titledPdf],root)[0],PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import))check(cleaned.Info is {Title:"",Author:"",Subject:"",Keywords:""},"Remove Metadata kept the title, author, subject or keywords");
+        // Like the Mac, Remove All drops page-level XMP /Metadata streams in addition to document Info/catalog XMP.
+        var pageMetadataPdf=Pdf("Page metadata.pdf","BT /F1 24 Tf 72 700 Td (Public) Tj ET",pdf=>{var xmp=new PdfSharp.Pdf.PdfDictionary(pdf);xmp.Elements.SetName("/Type","/Metadata");xmp.Elements.SetName("/Subtype","/XML");xmp.CreateStream(Encoding.UTF8.GetBytes("<?xpacket begin=''?><dc:creator>SECRET_PAGE_AUTHOR</dc:creator><?xpacket end='w'?>"));pdf.Internals.AddObject(xmp);pdf.Pages[0].Elements.SetReference("/Metadata",xmp);});
+        check(Encoding.Latin1.GetString(File.ReadAllBytes(pageMetadataPdf)).Contains("SECRET_PAGE_AUTHOR",StringComparison.Ordinal),"Page metadata fixture did not store uncompressed XMP");
+        var cleanedPageMetadataPath=DocumentEngine.Pdf("removeMetadata",[pageMetadataPdf],root)[0];
+        using(var cleanedPageMetadata=PdfSharp.Pdf.IO.PdfReader.Open(cleanedPageMetadataPath,PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import))check(!cleanedPageMetadata.Pages[0].Elements.ContainsKey("/Metadata")&&!Encoding.Latin1.GetString(File.ReadAllBytes(cleanedPageMetadataPath)).Contains("SECRET_PAGE_AUTHOR",StringComparison.Ordinal),"Remove Metadata kept a page-level XMP /Metadata stream");
         // Like the Mac, Remove All drops each review annotation's author (/T) and its dates, of every type, and keeps the note text.
         var reviewedPdf=Pdf("Reviewed.pdf","BT /F1 24 Tf 72 700 Td (Draft) Tj ET",pdf=>{var reviewAnnots=new PdfSharp.Pdf.PdfArray(pdf);pdf.Pages[0].Elements["/Annots"]=reviewAnnots;foreach(var reviewType in new[]{"/Text","/Highlight","/Caret","/Squiggly","/Polygon","/PolyLine","/FreeText","/Ink"}){var reviewNote=new PdfSharp.Pdf.PdfDictionary(pdf);reviewNote.Elements.SetName("/Type","/Annot");reviewNote.Elements.SetName("/Subtype",reviewType);reviewNote.Elements["/Rect"]=new PdfSharp.Pdf.PdfArray(pdf,new PdfSharp.Pdf.PdfInteger(72),new PdfSharp.Pdf.PdfInteger(72),new PdfSharp.Pdf.PdfInteger(144),new PdfSharp.Pdf.PdfInteger(144));reviewNote.Elements.SetString("/T","Ayşe Yılmaz");reviewNote.Elements.SetString("/M","D:20260101120000Z");reviewNote.Elements.SetString("/CreationDate","D:20260101120000Z");reviewNote.Elements.SetString("/Contents","Check "+reviewType);pdf.Internals.AddObject(reviewNote);reviewAnnots.Elements.Add(reviewNote.Reference!);}});
         var reviewedBefore=File.ReadAllBytes(reviewedPdf);
@@ -127,11 +148,39 @@ internal static class ParityChecks
         var attachmentPdf=Pdf("Attachment.pdf","BT /F1 24 Tf 72 700 Td (Files) Tj ET",pdf=>{var names=new PdfSharp.Pdf.PdfDictionary(pdf);names.Elements["/EmbeddedFiles"]=new PdfSharp.Pdf.PdfDictionary(pdf);Catalog(pdf,"/Names",names);});
         var taggedPdf=Pdf("Tagged.pdf","BT /F1 24 Tf 72 700 Td (Tags) Tj ET",pdf=>Catalog(pdf,"/StructTreeRoot",new PdfSharp.Pdf.PdfDictionary(pdf)));
         bool Refused(Func<IReadOnlyList<string>> run){try{run();return false;}catch(InvalidDataException error){return error.Message.EndsWith("No copy was exported.",StringComparison.Ordinal);}}
+        // A signed PDF is refused by name, as on macOS: a signature field with its value, and a certification signature reached only through /Perms.
+        PdfSharp.Pdf.PdfDictionary Signature(PdfSharp.Pdf.PdfDocument pdf,bool indirect=true,bool typed=true){var signature=new PdfSharp.Pdf.PdfDictionary(pdf);if(typed)signature.Elements.SetName("/Type","/Sig");signature.Elements["/ByteRange"]=new PdfSharp.Pdf.PdfArray(pdf,new PdfSharp.Pdf.PdfInteger(0),new PdfSharp.Pdf.PdfInteger(10),new PdfSharp.Pdf.PdfInteger(20),new PdfSharp.Pdf.PdfInteger(30));if(indirect)pdf.Internals.AddObject(signature);return signature;}
+        var signedPdf=Pdf("Signed.pdf","BT /F1 24 Tf 72 700 Td (Signed) Tj ET",pdf=>{var form=Form(pdf,true);var field=(PdfSharp.Pdf.PdfDictionary)((PdfSharp.Pdf.Advanced.PdfReference)form.Elements.GetArray("/Fields")!.Elements[0]).Value;field.Elements.SetName("/FT","/Sig");field.Elements.SetReference("/V",Signature(pdf));pdf.Internals.Catalog.Elements.SetReference("/AcroForm",form);});
+        var certifiedPdf=Pdf("Certified.pdf","BT /F1 24 Tf 72 700 Td (Certified) Tj ET",pdf=>{var perms=new PdfSharp.Pdf.PdfDictionary(pdf);perms.Elements.SetReference("/DocMDP",Signature(pdf));Catalog(pdf,"/Perms",perms);});
+        // The same certification signature written in place inside /Perms rather than as its own object.
+        var directCertifiedPdf=Pdf("Certified in place.pdf","BT /F1 24 Tf 72 700 Td (Certified) Tj ET",pdf=>{var perms=new PdfSharp.Pdf.PdfDictionary(pdf);perms.Elements["/DocMDP"]=Signature(pdf,false);Catalog(pdf,"/Perms",perms);});
+        // /Type is optional in a signature dictionary; /ByteRange alone must be enough.
+        var untypedCertifiedPdf=Pdf("Certified untyped.pdf","BT /F1 24 Tf 72 700 Td (Certified) Tj ET",pdf=>{var perms=new PdfSharp.Pdf.PdfDictionary(pdf);perms.Elements.SetReference("/DocMDP",Signature(pdf,typed:false));Catalog(pdf,"/Perms",perms);});
+        // A signature field nobody has signed yet is a form field, not a signature.
+        var unsignedFieldPdf=Pdf("Unsigned field.pdf","BT /F1 24 Tf 72 700 Td (Sign here) Tj ET",pdf=>{var form=Form(pdf,true);((PdfSharp.Pdf.PdfDictionary)((PdfSharp.Pdf.Advanced.PdfReference)form.Elements.GetArray("/Fields")!.Elements[0]).Value).Elements.SetName("/FT","/Sig");pdf.Internals.Catalog.Elements.SetReference("/AcroForm",form);});
+        // An incremental update that removed a signature leaves its dictionary in the file, unreachable from the catalog.
+        var unsignedLaterPdf=Path.Combine(root,"Signature removed later.pdf");
+        {
+            var original=File.ReadAllBytes(textPdf);var text=Encoding.Latin1.GetString(original);
+            var root0=System.Text.RegularExpressions.Regex.Match(text,@"/Root\s+(\d+\s+\d+)\s+R").Groups[1].Value;var size=int.Parse(System.Text.RegularExpressions.Regex.Matches(text,@"/Size\s+(\d+)").Last().Groups[1].Value);
+            var previous=System.Text.RegularExpressions.Regex.Matches(text,@"startxref\s+(\d+)").Last().Groups[1].Value;
+            var objectAt=original.Length;var update=$"\n{size} 0 obj\n<< /Type /Sig /ByteRange [0 10 20 30] >>\nendobj\n";var xrefAt=objectAt+update.Length;
+            update+=$"xref\n{size} 1\n{(objectAt+1).ToString("D10")} 00000 n \ntrailer\n<< /Size {size+1} /Root {root0} R /Prev {previous} >>\nstartxref\n{xrefAt}\n%%EOF\n";
+            File.WriteAllBytes(unsignedLaterPdf,[..original,..Encoding.Latin1.GetBytes(update)]);
+        }
+        const string signedMessage="This PDF contains digital signatures. This page operation cannot safely preserve that feature. No copy was exported.";
+        const string signedMetadataMessage="This PDF contains digital signatures. Metadata cleanup cannot safely preserve those features. No copy was exported.";
+        bool RefusedSigned(Func<IReadOnlyList<string>> run){try{run();return false;}catch(InvalidDataException error){return error.Message==signedMessage;}}
+        bool RefusedSignedMetadata(Func<IReadOnlyList<string>> run){try{run();return false;}catch(InvalidDataException error){return error.Message==signedMetadataMessage;}}
+        check(Refused(()=>DocumentEngine.Pdf("mergePDFs",[textPdf,unsignedFieldPdf],root))&&!RefusedSigned(()=>DocumentEngine.Pdf("mergePDFs",[textPdf,unsignedFieldPdf],root)),"An unsigned signature field was not refused as a form field");
+        check(DocumentEngine.Pdf("mergePDFs",[textPdf,unsignedLaterPdf],root).Count==1&&DocumentEngine.Pdf("splitPDF",[unsignedLaterPdf],root).Count==1&&DocumentEngine.Pdf("removeMetadata",[unsignedLaterPdf],root).Count==1,"A signature an incremental update left unreachable still refused the PDF");
+        check(new[]{signedPdf,certifiedPdf,directCertifiedPdf,untypedCertifiedPdf}.All(pdf=>RefusedSigned(()=>DocumentEngine.Pdf("mergePDFs",[textPdf,pdf],root))&&RefusedSigned(()=>DocumentEngine.Pdf("splitPDF",[pdf],root))&&RefusedSigned(()=>DocumentEngine.Pdf("organizePDF",[pdf],root,[1]))),"A signed PDF was not refused by name when merging, splitting or reordering pages");
+        check(new[]{signedPdf,certifiedPdf,directCertifiedPdf,untypedCertifiedPdf}.All(pdf=>RefusedSignedMetadata(()=>DocumentEngine.Pdf("removeMetadata",[pdf],root)))&&!RefusedSigned(()=>DocumentEngine.Pdf("mergePDFs",[textPdf,formPdf],root))&&AppLocalization.Text(signedMessage,"tr")!=signedMessage&&AppLocalization.Text(signedMetadataMessage,"tr")!=signedMetadataMessage,"The signature refusal did not protect metadata cleanup, changed unsigned forms, or has no Turkish copy");
         check(new[]{formPdf,attachmentPdf}.All(pdf=>Refused(()=>DocumentEngine.Pdf("splitPDF",[pdf],root))&&Refused(()=>DocumentEngine.Pdf("organizePDF",[pdf],root,[1]))&&Refused(()=>DocumentEngine.Pdf("removeMetadata",[pdf],root))&&Refused(()=>DocumentEngine.Pdf("mergePDFs",[textPdf,pdf],root))),"Rebuilding a PDF silently dropped its form fields or attachments");
         check(DocumentEngine.Pdf("splitPDF",[taggedPdf],root).Count==1&&DocumentEngine.Pdf("mergePDFs",[textPdf,vectorPdf],root).Count==1&&DocumentEngine.Pdf("removeMetadata",[taggedPdf],root).Count==1,"Tagged PDFs without forms or attachments were refused");
         var outlinePdf=Pdf("Outline.pdf","BT /F1 24 Tf 72 700 Td (Chapter 1) Tj ET",pdf=>{var page=pdf.AddPage();page.Size=PdfSharp.PageSize.A4;pdf.Outlines.Add("Bölüm 2",page).Top=500;pdf.Info.Title="Private title";});
         using(var cleaned=PdfSharp.Pdf.IO.PdfReader.Open(DocumentEngine.Pdf("removeMetadata",[outlinePdf],root)[0],PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import))check(cleaned.Info.Title==""&&cleaned.Outlines.Count==1&&cleaned.Outlines[0] is {Title:"Bölüm 2",Top:500} chapter&&chapter.DestinationPage==cleaned.Pages[1],"Metadata cleanup dropped the PDF's bookmarks");
-        // Page labels (i, ii, Ön-5…) number pages by position and cleanup keeps every page in order, so they survive it; the Mac refuses such files.
+        // Page labels (i, ii, Ön-5…) number pages by position and cleanup keeps every page in order, so they survive it, as on the Mac.
         PdfSharp.Pdf.PdfDictionary LabelNode(PdfSharp.Pdf.PdfDocument pdf,string key,PdfSharp.Pdf.PdfArray value){var node=new PdfSharp.Pdf.PdfDictionary(pdf);pdf.Internals.AddObject(node);node.Elements[key]=value;return node;}
         var labelledPdf=Pdf("Page labels.pdf","BT /F1 24 Tf 72 700 Td (Preface) Tj ET",pdf=>
         {
@@ -292,6 +341,14 @@ internal static class ParityChecks
         // Word stores a non-breaking hyphen as its own w:noBreakHyphen element; like the Mac, it is U+2011 in the Pages text.
         using(var hyphenModel=System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(OfficeDocuments.ReadDocx(Nested("Non-breaking hyphen.docx","<w:p><w:r><w:t>555</w:t><w:noBreakHyphen/><w:t>0100</w:t></w:r></w:p>")))))
             check(string.Concat(hyphenModel.RootElement.GetProperty("blocks")[0].GetProperty("runs").EnumerateArray().Select(r=>r.GetProperty("text").GetString()))=="555\u20110100","Pages interchange dropped a Word non-breaking hyphen");
+        const string softHyphenWord = "<w:p><w:r><w:t>co</w:t><w:softHyphen/><w:t>operate</w:t></w:r></w:p>";
+        var softHyphenDoc = Nested("Optional hyphen.docx", softHyphenWord + "<w:tbl><w:tr><w:tc>" + softHyphenWord + "</w:tc></w:tr></w:tbl>", softHyphenWord);
+        var softHyphenModel = System.Text.Json.JsonSerializer.SerializeToElement(OfficeDocuments.ReadDocx(softHyphenDoc));
+        var softHyphenBlocks = softHyphenModel.GetProperty("blocks");
+        const string expectedWord = "co\u00ADoperate";
+        check(string.Concat(softHyphenBlocks[0].GetProperty("runs").EnumerateArray().Select(r => r.GetProperty("text").GetString())) == expectedWord
+            && softHyphenBlocks[1].GetProperty("rows")[0][0].GetProperty("text").GetString() == expectedWord
+            && softHyphenModel.GetProperty("header").GetString() == expectedWord, "Pages interchange lost a Word optional hyphen");
         var controls=Path.Combine(root,"Controls.docx");using(var archive=ZipFile.Open(controls,ZipArchiveMode.Create)){using var writer=new StreamWriter(archive.CreateEntry("word/document.xml").Open(),new UTF8Encoding(false));writer.Write("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body><w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val=\"Table of Contents\"/></w:docPartObj></w:sdtPr><w:sdtContent><w:p><w:r><w:t>Contents entry</w:t></w:r></w:p></w:sdtContent></w:sdt><w:customXml><w:p><w:r><w:t>Custom block</w:t></w:r></w:p></w:customXml><w:tbl><w:tr><w:tc><w:sdt><w:sdtContent><w:p><w:r><w:t>Cell choice</w:t></w:r></w:p></w:sdtContent></w:sdt></w:tc></w:tr></w:tbl></w:body></w:document>");}
         var controlled=System.Text.Json.JsonSerializer.Serialize(OfficeDocuments.ReadDocx(controls));check(controlled.Contains("Contents entry")&&controlled.Contains("Custom block")&&controlled.Contains("Cell choice"),"Pages interchange dropped text inside Word content controls");
         // Like the Mac, runs inside simple fields, custom XML, tracked moves and direction wrappers are text; deleted and moved-away text is not.
@@ -350,6 +407,18 @@ internal static class ParityChecks
             (new[]{MergeCell("A","<w:hMerge w:val=\"restart\"/>")+MergeCell("B",vRestart+"<w:hMerge/>")},"A,B;"),
         })check(MergedTable("Merged table",mergeRows) is var mergeActual&&mergeActual==mergeExpected,"Word table merges differ from the Mac: "+mergeActual+" instead of "+mergeExpected);
         try{MergedTable("Wide gridBefore","<w:trPr><w:gridBefore w:val=\"1024\"/></w:trPr>"+MergeCell("A"));throw new Exception("A row past 1,024 grid columns was accepted");}catch(InvalidDataException){check(true,"w:gridBefore column limit");}
+        foreach(var (value,enabled) in new[]{("false",false),("off",false),("0",false),("true",true),("on",true),("1",true),("",true)})
+        {
+            var strikeDocx=Path.Combine(root,"Strike flag "+(value.Length==0?"implicit":value)+".docx");
+            using(var archive=ZipFile.Open(strikeDocx,ZipArchiveMode.Create))
+            {
+                using var writer=new StreamWriter(archive.CreateEntry("word/document.xml").Open(),new UTF8Encoding(false));
+                writer.Write("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body><w:p><w:r><w:rPr><w:strike"+(value.Length==0?"":" w:val=\""+value+"\"")+"/></w:rPr><w:t>Retained text</w:t></w:r></w:p></w:body></w:document>");
+            }
+            using var model=System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(OfficeDocuments.ReadDocx(strikeDocx)));
+            var html=OfficeDocuments.ModelHtml(model.RootElement);
+            check(html.Contains("Retained text")&&html.Contains("line-through")==enabled,"Word strikethrough flag '"+value+"' changed the exported text's formatting");
+        }
         var srt="1\r\n00:00:01,005 --> 00:00:02,230\r\n<b>Türkçe 🍐</b>\r\n\r\n2\r\n00:00:03,000 --> 00:00:04,000\r\nSecond line\r\n";
         var vtt=SubtitleCodec.Convert(srt,"vtt");check(vtt.StartsWith("WEBVTT",StringComparison.Ordinal)&&vtt.Contains("00:00:01.005"),"SRT/VTT timestamps changed");check(SubtitleCodec.Parse(SubtitleCodec.Convert(vtt,"srt")).Length==2,"Subtitle round trip lost cues");check(SubtitleCodec.Convert(vtt,"txt").Contains("Türkçe 🍐")&&!SubtitleCodec.Convert(vtt,"txt").Contains("<b>"),"Subtitle plain text failed");
         foreach(var header in new[]{"WEBVTT","\uFEFFWEBVTT captions"})foreach(var newline in new[]{"\n","\r\n"})foreach(var payload in new[]{"42","Year\n1999"})
@@ -371,6 +440,29 @@ internal static class ParityChecks
         // WebVTT needs cues in start-time order; editors write them in any order. Cues that start together keep their file order (as fixed on macOS).
         var shuffledCues="1\n00:00:05,000 --> 00:00:06,000\nThird\n\n2\n00:00:01,000 --> 00:00:09,000\nFirst\n\n3\n00:00:01,000 --> 00:00:02,000 align:start\nSecond\n";
         check(SubtitleCodec.Convert(shuffledCues,"vtt")=="WEBVTT\n\n00:00:01.000 --> 00:00:09.000\nFirst\n\n00:00:01.000 --> 00:00:02.000 align:start\nSecond\n\n00:00:05.000 --> 00:00:06.000\nThird\n"&&SubtitleCodec.Convert(shuffledCues,"srt").StartsWith("1\n00:00:01,000 --> 00:00:09,000\nFirst\n\n2\n00:00:01,000 --> 00:00:02,000\nSecond\n\n3\n00:00:05,000",StringComparison.Ordinal)&&SubtitleCodec.Convert(shuffledCues,"txt")=="First\n\nSecond\n\nThird\n","Subtitle cues were not written in start-time order");
+        // As on the Mac, only real cue tags are markup: text that merely looks like a tag survives WebVTT and plain text export.
+        var looksLikeMarkup="1\n00:00:01,000 --> 00:00:02,000\nI <3 you & him <i>really</i>\n\n2\n00:00:03,000 --> 00:00:04,000\n5 < 6 and 7 > 3\n";
+        var escapedVtt=SubtitleCodec.Convert(looksLikeMarkup,"vtt");
+        check(escapedVtt.Contains("I &lt;3 you &amp; him <i>really</i>")&&escapedVtt.Contains("5 &lt; 6 and 7 > 3"),"SRT to VTT left a bare < or & that WebVTT reads as markup");
+        check(SubtitleCodec.Convert("WEBVTT\n\n00:01.000 --> 00:02.000\nTom &amp; Jerry &lt;3 <c.red>hi</c> <00:01.500>late\n","vtt")=="WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nTom &amp; Jerry &lt;3 <c.red>hi</c> <00:01.500>late\n","VTT to VTT re-escaped entities or cue tags");
+        check(SubtitleCodec.Convert(looksLikeMarkup,"txt")=="I <3 you & him really\n\n5 < 6 and 7 > 3\n","TXT export stripped text that only looks like a tag");
+        var edgeTags="1\n100:00:01,000 --> 100:00:03,000\n<I>Hello</I> <i love you <100:00:02.000>late\n";
+        check(SubtitleCodec.Convert(edgeTags,"vtt").Contains("<i>Hello</i> &lt;i love you <100:00:02.000>late"),"VTT escaping mishandled an uppercase tag, an unterminated tag start or a three-digit hour timestamp");
+        check(SubtitleCodec.Convert(edgeTags,"txt")=="Hello <i love you late\n","TXT export mishandled an uppercase tag, an unterminated tag start or a three-digit hour timestamp");
+        var mathText="1\n00:00:01,000 --> 00:00:02,000\nx <b + 1 and y > 3 <v Ann Lee>hi</v> <c.red.big>ok</c>\n";
+        check(SubtitleCodec.Convert(mathText,"vtt").Contains("x &lt;b + 1 and y > 3 <v Ann Lee>hi</v> <c.red.big>ok</c>"),"VTT escaping treated text after a tag name as an annotation or broke voice/class tags");
+        check(SubtitleCodec.Convert(mathText,"txt")=="x <b + 1 and y > 3 hi ok\n","TXT export removed text that only starts like a tag");
+        var tabbedTags="1\n00:00:01,000 --> 00:00:02,000\n<font\tcolor=\"red\">Hi</font> <v\tAnn>yo</v>\n";
+        check(SubtitleCodec.Convert(tabbedTags,"vtt").Contains("<font\tcolor=\"red\">Hi</font> <v\tAnn>yo</v>")&&SubtitleCodec.Convert(tabbedTags,"txt")=="Hi yo\n","Tab-separated tag attributes were not treated as markup");
+        check(SubtitleCodec.Convert("WEBVTT\n\n00:01.000 --> 00:02.000\n<v\tAnn>Tom</v> <V Bob>Al</V> <c.red>x</c>\n","srt").Contains("Tom Al x"),"SRT export kept a WebVTT-only tag separated by a tab or written in upper case");
+        check(SubtitleCodec.Convert("1\n00:00:01,000 --> 00:00:02,000\nx <c + 1 and y > 3\n<v Ann\nnext line> ok\n","srt").Contains("x <c + 1 and y > 3\n<v Ann\nnext line> ok"),"SRT export removed text that only starts like a WebVTT tag or crossed a line break");
+        check(SubtitleCodec.Convert(looksLikeMarkup,"srt").Contains("5 < 6 and 7 > 3")&&SubtitleCodec.Convert("WEBVTT\n\n00:01.000 --> 00:02.000\n<v Ann>Tom &amp; <b>Jerry</b></v>\n","srt").Contains("Tom & <b>Jerry</b>"),"SRT export changed plain comparison text or SRT formatting tags");
+        // Class-qualified WebVTT tags go for SRT, and <b.x>/<i.x>/<u.x> lose only the class.
+        var classedVtt="WEBVTT\n\n00:01.000 --> 00:02.000\n<c.red>Red</c> <v.loud Ann>Hi</v> <lang.x en>yo</lang> <ruby.a>base<rt.b>top</rt></ruby>\n<b.big>Bold</b> <i.x>it</i> <u.y.z>un</u> <b>plain</b>\n";
+        check(SubtitleCodec.Convert(classedVtt,"srt")=="1\n00:00:01,000 --> 00:00:02,000\nRed Hi yo basetop\n<b>Bold</b> <i>it</i> <u>un</u> <b>plain</b>\n"&&SubtitleCodec.Convert(classedVtt,"txt")=="Red Hi yo basetop\nBold it un plain\n","Class-qualified WebVTT tags leaked into SRT or TXT output");
+        var tagNoise="1\n00:00:01,000 --> 00:00:02,000\n"+new string('<',200_000)+string.Concat(Enumerable.Repeat("<I>",50_000))+string.Concat(Enumerable.Repeat("&a",100_000))+string.Concat(Enumerable.Repeat("<v ",50_000))+"\n";
+        var noiseClock=System.Diagnostics.Stopwatch.StartNew();
+        check(SubtitleCodec.Convert(tagNoise,"vtt").Contains("&lt;<i><i>")&&SubtitleCodec.Convert(tagNoise,"txt").StartsWith("<<<",StringComparison.Ordinal)&&SubtitleCodec.Convert(tagNoise,"srt").Contains("<<<<I>")&&noiseClock.Elapsed<TimeSpan.FromSeconds(5),"Long runs of tag starts and ampersands were mangled or took too long to convert");
         var input=Path.Combine(root,"Archive source.txt");File.WriteAllText(input,"Türkçe 🍐 retained");var zip=DocumentEngine.Zip([input],root);
         foreach(var format in new[]{"tar","gz","zip"})
         {
@@ -390,6 +482,24 @@ internal static class ParityChecks
         try{ArchiveEngine.Extract(attack,root);throw new Exception("Traversal archive accepted");}catch(InvalidDataException){check(true,"New archive traversal protection");}
         var svg=Path.Combine(root,"Static.svg");File.WriteAllText(svg,"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"64\"><rect width=\"96\" height=\"64\" fill=\"#E5BC59\"/></svg>");
         var png=PhotoCodec.Png(svg);using(var image=new MagickImage(png))check(image.Width==96&&image.Height==64,"SVG native rasterization failed");
+        using(var grey=new ImageMagick.MagickImage(Enumerable.Range(0,30).Select(n=>(byte)(n*8)).ToArray(),new ImageMagick.MagickReadSettings{Width=6,Height=5,Format=ImageMagick.MagickFormat.Gray,Depth=8})){var greySource=grey.ToByteArray(ImageMagick.MagickFormat.Png);var adjusted=Nashi.Core.PhotoCodec.Adjust(greySource,new(){Contrast=1,Saturation=1.5});using var result=new ImageMagick.MagickImage(adjusted);var greyKept=result.Width==6&&result.Height==5;foreach(var pixel in result.GetPixels()){var c=pixel.ToColor()!;greyKept&=Math.Abs(c.R-(pixel.X+6*pixel.Y)*8)<=2&&c.R==c.G&&c.G==c.B;}check(greyKept,"Saturation adjustment leaves a grey photo's pixels unchanged");}
+        using(var grey=new ImageMagick.MagickImage(Enumerable.Range(0,30).Select(n=>(byte)(n*8)).ToArray(),new ImageMagick.MagickReadSettings{Width=6,Height=5,Format=ImageMagick.MagickFormat.Gray,Depth=8})){var warm=Nashi.Core.PhotoCodec.Adjust(grey.ToByteArray(ImageMagick.MagickFormat.Png),new(){Temperature=.5});using var result=new ImageMagick.MagickImage(warm);var c=result.GetPixels().GetPixel(4,2).ToColor()!;check(c.R>c.B,"Warmth colours a grey photo");}
+        using(var greyAlpha=new ImageMagick.MagickImage(Enumerable.Range(0,30).Select(n=>(byte)(n*8)).ToArray(),new ImageMagick.MagickReadSettings{Width=6,Height=5,Format=ImageMagick.MagickFormat.Gray,Depth=8})){greyAlpha.HasAlpha=true;greyAlpha.Evaluate(ImageMagick.Channels.Alpha,ImageMagick.EvaluateOperator.Set,128);var adjusted=Nashi.Core.PhotoCodec.Adjust(greyAlpha.ToByteArray(ImageMagick.MagickFormat.Png),new(){Contrast=1,Saturation=1.5});using var result=new ImageMagick.MagickImage(adjusted);var kept=result.Width==6&&result.Height==5&&result.HasAlpha;foreach(var pixel in result.GetPixels()){var c=pixel.ToColor()!;kept&=c.A==128&&Math.Abs(c.R-(pixel.X+6*pixel.Y)*8)<=2&&c.R==c.G&&c.G==c.B;}check(kept,"Saturation adjustment keeps a grey photo's alpha and pixels");}
+        // PNGs written by the optimizer must stay readable by PdfSharp (Image to PDF) whatever the pixel content.
+        foreach(var kind in new[]{"grey","two colours","photo","translucent"})
+        {
+            var optBgra=new byte[32*32*4];var random=new Random(7);
+            for(var n=0;n<32*32;n++)
+            {
+                var v=(byte)(kind=="grey"?n%256:kind=="two colours"?(n%2==0?20:230):random.Next(256));
+                optBgra[n*4]=v;optBgra[n*4+1]=kind=="grey"||kind=="two colours"?v:(byte)random.Next(256);optBgra[n*4+2]=kind=="grey"||kind=="two colours"?v:(byte)random.Next(256);optBgra[n*4+3]=kind=="translucent"?(byte)(n%200+20):(byte)255;
+            }
+            var file=Path.Combine(root,"Optimized "+kind+".png");PhotoCodec.OptimizePngPixels(optBgra,32,32,file);
+            var header=File.ReadAllBytes(file);check(header[24]==8&&header[25]==(kind=="translucent"?6:2),"Optimized PNG is not 8-bit RGB"+(kind=="translucent"?"A":"")+": "+kind+" (bit depth "+header[24]+", colour type "+header[25]+")");
+            if(kind=="grey"){var before=File.ReadAllBytes(file);try{PhotoCodec.OptimizePngPixels(optBgra,32,32,file);check(false,"Optimized PNG overwrote an existing file");}catch(IOException){check(File.ReadAllBytes(file).SequenceEqual(before),"Optimized PNG keeps an existing file untouched");}}
+            using var stream=File.OpenRead(file);try{using var image=PdfSharp.Drawing.XImage.FromStream(stream);check(image.PixelWidth==32&&image.PixelHeight==32,"Optimized PNG changed size: "+kind);}catch(InvalidOperationException error){check(false,"PdfSharp cannot read the optimized PNG ("+kind+"): "+error.Message);}
+        }
+        try{PhotoCodec.BlurRegion(png,double.NaN);check(false,"BlurRegion accepted a non-finite sigma");}catch(ArgumentOutOfRangeException){check(true,"BlurRegion rejects a non-finite sigma");}
         var external=Path.Combine(root,"External.svg");File.WriteAllText(external,"<svg xmlns=\"http://www.w3.org/2000/svg\"><image href=\"file:///private/example.png\"/></svg>");try{PhotoCodec.Png(external);throw new Exception("External SVG resource accepted");}catch(InvalidDataException){check(true,"SVG resource isolation");}
         foreach(var format in new[]{"png","jpg","webp","heic","avif","tiff","bmp"})
         {if(format=="heic"&&Environment.GetEnvironmentVariable("NASHI_VERIFY_FFMPEG") is null)continue;var output=Path.Combine(root,"Image codec."+format);PhotoCodec.EncodePng(png,output,format,encoder:Environment.GetEnvironmentVariable("NASHI_VERIFY_FFMPEG"));using var decoded=PhotoCodec.Read(output);check(decoded.Width==96&&decoded.Height==64,"Image codec round trip failed: "+format);}
@@ -397,7 +507,7 @@ internal static class ParityChecks
         // 16 px quadrants (blue | red over half-transparent green | grey) survive AVIF/WebP chroma subsampling.
         var bgra=new byte[32*32*4];for(var y=0;y<32;y++)for(var x=0;x<32;x++){var i=(y*32+x)*4;byte[] c=y<16?(x<16?[255,0,0,255]:[0,0,255,255]):(x<16?[0,255,0,128]:[90,90,90,255]);c.CopyTo(bgra,i);}
         foreach(var format in new[]{"png","webp","avif"})
-        {var output=Path.Combine(root,"Raw pixels."+format);PhotoCodec.EncodePixels(bgra,32,32,output,format,100);using var decoded=new MagickImage(output);check(decoded.Width==32&&decoded.Height==32,"Raw pixel encode changed size: "+format);
+        {var output=Path.Combine(root,"Raw pixels."+format);if(format=="png")PhotoCodec.OptimizePngPixels(bgra,32,32,output);else PhotoCodec.EncodePixels(bgra,32,32,output,format,100);using var decoded=new MagickImage(output);check(decoded.Width==32&&decoded.Height==32,"Raw pixel encode changed size: "+format);
             using var pixels=decoded.GetPixels();var blue=pixels.GetPixel(8,8).ToColor()!;var red=pixels.GetPixel(24,8).ToColor()!;check(blue.B>200&&blue.R<55&&red.R>200&&red.B<55,"Raw pixel encode swapped colour channels: "+format);
             if(format=="png")check(pixels.GetPixel(8,24).ToColor()!.A==128,"Raw pixel encode lost alpha");}
         if(Environment.GetEnvironmentVariable("NASHI_VERIFY_FFMPEG") is {} encoder){using var oddImage=new MagickImage(MagickColors.Gold,97,65);var odd=Path.Combine(root,"Odd.heic");PhotoCodec.EncodePng(oddImage.ToByteArray(MagickFormat.Png),odd,"heic",encoder:encoder);using var decodedOdd=PhotoCodec.Read(odd);check(decodedOdd.Width==97&&decodedOdd.Height==65,"HEIC odd dimensions changed");}
@@ -433,6 +543,18 @@ internal static class ParityChecks
         // Only the centre is measured: edge pixels are clamped, so border stripes cannot fully average out.
         using(var stripes=new MagickImage(MagickColors.White,200,80)){for(var x=0;x<200;x+=8)new ImageMagick.Drawing.Drawables().FillColor(MagickColors.Black).Rectangle(x,0,x+3,79).Draw(stripes);
             using var blurred=new MagickImage(PhotoCodec.Adjust(stripes.ToByteArray(MagickFormat.Png),new(){Blur=24}));using var centre=blurred.CloneArea(new MagickGeometry(50,20,100,40));var spread=centre.Statistics().GetChannel(PixelChannel.Red)!.StandardDeviation/Quantum.Max;check(spread<.02,$"Redaction blur left stripe detail visible (spread {spread:0.000})");}
+        // Vignette darkens the edges like macOS CIVignette and keeps transparency. Expected values are the Mac's
+        // for a 200 × 100 grey (128) photo at Vignette 1; a PNG without bKGD reads with a white background.
+        using(var grey=new MagickImage(new MagickColor(128,128,128,128),200,100)){grey.BackgroundColor=MagickColors.White;using var vignetted=new MagickImage(PhotoCodec.Adjust(grey.ToByteArray(MagickFormat.Png),new(){Vignette=1}));using var pixels=vignetted.GetPixels();
+            foreach(var (x,y,expected) in new[]{(0,0,0),(10,50,23),(50,50,98),(25,25,50),(100,50,128)}){var colour=pixels.GetPixel(x,y).ToColor()!;check(Math.Abs(colour.R-expected)<=2&&colour.G==colour.R&&colour.B==colour.R&&colour.A==128,$"Vignette differs from macOS at {x},{y}: {colour}, expected grey {expected} at alpha 128");}}
+        // A greyscale JPEG reaches Adjust as a Gray PNG, with or without alpha; Vignette must darken only the colour and keep alpha.
+        foreach(var vignetteAlpha in new[]{false,true})
+        {
+            using var vignetteGrey=new MagickImage(new MagickColor(128,128,128,(byte)(vignetteAlpha?128:255)),200,100);vignetteGrey.HasAlpha=vignetteAlpha;vignetteGrey.Settings.SetDefine(MagickFormat.Png,"color-type",vignetteAlpha?"4":"0");var vignetteSource=vignetteGrey.ToByteArray(MagickFormat.Png);
+            using(var read=new MagickImage(vignetteSource))check(read.ColorSpace==ColorSpace.Gray&&read.HasAlpha==vignetteAlpha,$"Greyscale Vignette fixture reads as {read.ColorSpace} with alpha {read.HasAlpha}");
+            using var vignetteResult=new MagickImage(PhotoCodec.Adjust(vignetteSource,new(){Vignette=1}));using var vignettePixels=vignetteResult.GetPixels();var corner=vignettePixels.GetPixel(0,0).ToColor()!;var centre=vignettePixels.GetPixel(100,50).ToColor()!;
+            check(corner.R<=2&&Math.Abs(centre.R-128)<=2&&corner.A==(vignetteAlpha?128:255)&&centre.A==corner.A,$"Vignette on a greyscale PNG {(vignetteAlpha?"with":"without")} alpha gave corner {corner} and centre {centre}");
+        }
         // A killed tool can still hold a staged file when the user cancels.
         Exception? outcome=null;var hidden=false;FileStream? held=null;string? staging=null;var cleanup=new System.Diagnostics.Stopwatch();
         try{using var tx=new ExportTransaction(Path.Combine(root,"Held export"));staging=tx.StagingDirectory;hidden=File.GetAttributes(staging).HasFlag(FileAttributes.Hidden);held=File.Create(Path.Combine(staging,"partial.mp4"));cleanup.Start();throw new OperationCanceledException();}
@@ -440,6 +562,7 @@ internal static class ParityChecks
         check(hidden&&outcome is OperationCanceledException&&cleanup.ElapsedMilliseconds<300,"Staging cleanup replaced a cancellation with "+outcome?.GetType().Name+", blocked for "+cleanup.ElapsedMilliseconds+" ms, or staging was visible");
         var released=System.Diagnostics.Stopwatch.StartNew();while(Directory.Exists(staging)&&released.Elapsed.TotalSeconds<5)Thread.Sleep(50);
         check(!Directory.Exists(staging),"A staging folder was left behind after its file was released");
+        check(!OfficeDocuments.HasDelimitedContent("", "csv")&&!OfficeDocuments.HasDelimitedContent(",,,\r\n,,,\r\n", "csv")&&!OfficeDocuments.HasDelimitedContent("\t\t\n", "tsv")&&OfficeDocuments.HasDelimitedContent(",a,\n", "csv")&&OfficeDocuments.HasDelimitedContent("\t1\n", "tsv"),"Delimited emptiness check misclassified separator-only or populated sheet");
     }
     private static void StoredRar(string output)
     {

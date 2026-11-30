@@ -11,7 +11,7 @@ import ApplicationServices
 @main
 enum NashiApplication {
     @MainActor static func main() {
-        if CommandLine.arguments.count>1,["convert","tool","inspect","catalog","dependencies"].contains(CommandLine.arguments[1]) { exit(NashiCommandLine.run()) }
+        if CommandLine.arguments.count>1,["convert","tool","inspect","catalog","dependencies","hash"].contains(CommandLine.arguments[1]) { exit(NashiCommandLine.run()) }
         let app=NSApplication.shared
         if CommandLine.arguments.contains("--ui-audit") {
             do {
@@ -97,6 +97,14 @@ enum NashiApplication {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool { true }
 }
 
+/// Status menu rows the user can hide. Raw values are the English menu titles.
+enum StatusMenuItem:String,CaseIterable,Identifiable {
+    case home="Nashi",chooseFiles="Choose Files…",downloadLink="Download Link…",enable="Enable Nashi",welcome="Welcome…",recent="Recent Conversions",updates="Check for Updates…",updateConnection="Update Connection…"
+    var id:String { rawValue }
+    var label:String { self == .home ? "Open Nashi":rawValue }
+    static let defaultsKey="hiddenStatusMenuItems"
+    static var hidden:Set<String> { Set((UserDefaults.standard.string(forKey:defaultsKey) ?? "").split(separator:"\n").map(String.init)) }
+}
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let state=AppState()
     let updater=AppUpdater()
@@ -119,6 +127,28 @@ enum NashiApplication {
     var monitor:DragMonitor!
     var wheel:WheelController!
     var windowManagement:WindowManagementController!
+    private var toolSetupModel:ToolSetupModel?
+    private var terminationSignal:DispatchSourceSignal?
+
+    func applicationWillFinishLaunching(_ notification:Notification) {
+        // kill, launchctl and the shutdown command send SIGTERM. Its default action would end Nashi mid-job,
+        // leaving the job's tools running and its hidden staging folder in the output folder.
+        let source=DispatchSource.makeSignalSource(signal:SIGTERM,queue:.main)
+        source.setEventHandler { [weak self] in self?.terminateAfterStoppingWork() }
+        // An empty handler, not SIG_IGN: tools inherit an ignored SIGTERM and Cancel could no longer stop them.
+        source.resume();signal(SIGTERM) { _ in };terminationSignal=source
+    }
+    private func terminateAfterStoppingWork() {
+        // A cancelled job stops its tools and removes its staging folder before it stops working.
+        // The request stays pending meanwhile, and no new job or tool setup starts while it does.
+        if state.termination.request(working:state.working || toolSetupWorking,cancel:{ if state.working { state.token.cancel() };toolSetupModel?.cancel() }) { terminateIfWorkStopped() }
+    }
+    private func terminateIfWorkStopped() {
+        guard state.termination.canTerminate(working:state.working || toolSetupWorking) else { return }
+        NSApp.terminate(nil)
+        // Only reached when the quit was refused. SIGTERM must still end Nashi, so take its default action.
+        ProcessRunner.terminateAll();signal(SIGTERM,SIG_DFL);raise(SIGTERM)
+    }
 
     func applicationDidFinishLaunching(_ notification:Notification) {
         NashiAppearance.apply()
@@ -152,14 +182,17 @@ enum NashiApplication {
         menu.addItem(withTitle:"Update Connection…",action:#selector(showUpdateConnection),keyEquivalent:"")
         menu.addItem(NSMenuItem.separator())
         menu.addItem(withTitle:"Quit Nashi",action:#selector(quit),keyEquivalent:"q")
-        for item in menu.items { item.target=self }
+        for item in menu.items { item.target=self;if let row=StatusMenuItem(rawValue:item.title) { item.identifier=NSUserInterfaceItemIdentifier(row.rawValue) } }
         statusItem=NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
         statusItem.button?.image=NashiArtwork.menuIcon()
         statusItem.menu=menu;menu.delegate=self
         appMenu.delegate=self
         L10n.localize(mainMenu);L10n.localize(menu)
         NotificationCenter.default.publisher(for:.nashiLanguageChanged).sink { _ in L10n.localize(NSApp.mainMenu);L10n.localize(menu);L10n.updateWindowTitles() }.store(in:&updateObservations)
+        NashiArtwork.keepMenuIconTranslated(statusItem.button) { [weak self] in self?.updater.availableVersion != nil }.store(in:&updateObservations)
         state.$working.sink { [weak self] working in guard let self else{return};self.updater.setBusy(working || self.toolSetupWorking) }.store(in:&updateObservations)
+        // The value is published before it is stored, so look again once the job has really stopped.
+        state.$working.filter { !$0 }.receive(on:DispatchQueue.main).sink { [weak self] _ in self?.terminateIfWorkStopped() }.store(in:&updateObservations)
         updater.$availableVersion.sink { [weak self] version in
             guard let self else { return }
             let title=version.map { "Update to \($0)…" } ?? "Check for Updates…"
@@ -219,8 +252,9 @@ enum NashiApplication {
     @objc func showToolSetup() {
         toolSetupOffered=true
         if toolSetupWindow == nil {
-            let model=ToolSetupModel()
-            model.onWorkingChange={ [weak self] working in guard let self else{return};self.toolSetupWorking=working;self.toolSetupWindow?.standardWindowButton(.closeButton)?.isEnabled = !working;self.updater.setBusy(working || self.state.working) }
+            let model=ToolSetupModel();toolSetupModel=model
+            model.canStart={ [weak self] in self?.state.termination.allowsNewWork ?? true }
+            model.onWorkingChange={ [weak self] working in guard let self else{return};self.toolSetupWorking=working;self.toolSetupWindow?.standardWindowButton(.closeButton)?.isEnabled = !working;self.updater.setBusy(working || self.state.working);if !working { DispatchQueue.main.async { [weak self] in self?.terminateIfWorkStopped() } } }
             toolSetupWindow=makeWindow(title:"Set up Nashi tools",size:NSSize(width:646,height:690),view:ToolSetupView(model:model,onDone:{ [weak self] in
                 guard ExternalToolSetup.status.ready else{return}
                 UserDefaults.standard.set(true,forKey:"hasCompletedWelcome");self?.toolSetupWindow?.close();self?.showHome()
@@ -301,7 +335,14 @@ enum NashiApplication {
         updateConnection?.contentMinSize=NSSize(width:560,height:570)
         updateConnection?.makeKeyAndOrderFront(nil);NSApp.activate(ignoringOtherApps:true)
     }
-    func menuNeedsUpdate(_ menu:NSMenu) { menu.items.first(where:{$0.action == #selector(toggleEnabled)})?.state=UserDefaults.standard.bool(forKey:"enabled") ? .on:.off }
+    func menuNeedsUpdate(_ menu:NSMenu) {
+        menu.items.first(where:{$0.action == #selector(toggleEnabled)})?.state=UserDefaults.standard.bool(forKey:"enabled") ? .on:.off
+        guard menu === statusItem.menu else { return }
+        let hidden=StatusMenuItem.hidden
+        for item in menu.items { if let id=item.identifier?.rawValue { item.isHidden=hidden.contains(id) } }
+        // The separator under the Nashi row goes with it.
+        menu.items.first(where:{$0.isSeparatorItem})?.isHidden=hidden.contains(StatusMenuItem.home.rawValue)
+    }
     @objc func quit() { NSApp.terminate(nil) }
     func showProgress() {
         guard state.working else { return }

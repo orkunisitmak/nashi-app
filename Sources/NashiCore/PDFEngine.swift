@@ -9,8 +9,8 @@ public enum PDFEngine {
         guard pdf.pageCount>0 else { throw NashiError.invalidInput("The PDF contains no pages.") };return pdf
     }
     /// One pixel is one point, unless the file states a square resolution: a 300 DPI A4 scan becomes an A4 page, as in Preview.
-    static func pageSize(of url: URL, pixelWidth: Int, pixelHeight: Int) -> NSSize {
-        let properties = CGImageSourceCreateWithURL(url as CFURL, nil).flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) } as? [CFString:Any]
+    static func pageSize(of url: URL, page: Int, pixelWidth: Int, pixelHeight: Int) -> NSSize {
+        let properties = CGImageSourceCreateWithURL(url as CFURL, nil).flatMap { CGImageSourceCopyPropertiesAtIndex($0, page, nil) } as? [CFString:Any]
         guard let dpi = properties?[kCGImagePropertyDPIWidth] as? Double, dpi.isFinite, dpi > 0, dpi == properties?[kCGImagePropertyDPIHeight] as? Double else { return NSSize(width:pixelWidth,height:pixelHeight) }
         let size = NSSize(width:Double(pixelWidth)*72/dpi,height:Double(pixelHeight)*72/dpi)
         // A stored resolution that gives a page under 3 pt or over Acrobat's 14,400 pt limit is wrong metadata, not a real scan.
@@ -18,11 +18,22 @@ public enum PDFEngine {
         return size
     }
     public static func create(inputs: [URL], options: OperationOptions, token: CancellationToken, progress: ProgressHandler = {_,_ in}) throws -> [URL] {
+        try create(inputs:inputs,options:options,token:token,progress:progress,makePage:PDFPage.init(image:))
+    }
+    /// `makePage` lets tests stand in for PDFKit refusing a frame; a page that cannot be added fails the export instead of leaving it out.
+    static func create(inputs: [URL], options: OperationOptions, token: CancellationToken, progress: ProgressHandler = {_,_ in}, makePage: (NSImage) -> PDFPage?) throws -> [URL] {
         guard let first=inputs.first else { throw NashiError.invalidInput("Choose images to create a PDF.") }
         let pdf=PDFDocument()
-        for (index,input) in inputs.enumerated() { progress(Double(index)/Double(inputs.count),"Adding image \(index+1) of \(inputs.count)…");try token.check(); let cg=try ImageEngine.load(input); if let page=PDFPage(image:NSImage(cgImage:cg,size:pageSize(of:input,pixelWidth:cg.width,pixelHeight:cg.height))) { pdf.insert(page,at:pdf.pageCount) } }
+        for (index,input) in inputs.enumerated() { progress(Double(index)/Double(inputs.count),"Adding image \(index+1) of \(inputs.count)…");try token.check()
+            for frame in 0..<ImageEngine.pageCount(input) {
+                try token.check(); let cg=try ImageEngine.load(input,page:frame)
+                guard let page=makePage(NSImage(cgImage:cg,size:pageSize(of:input,page:frame,pixelWidth:cg.width,pixelHeight:cg.height))) else { throw NashiError.failed("Could not add page \(frame+1) of \(input.lastPathComponent).") }
+                pdf.insert(page,at:pdf.pageCount)
+            }
+        }
         let output=OutputFiles.unique(for:first,extension:"pdf",directory:options.outputDirectory)
         progress(OperationProgress.indeterminate,"Writing PDF…")
+        try token.check()
         guard pdf.write(to:output) else { throw NashiError.failed("Could not create PDF.") };return [output]
     }
     public static func render(_ input: URL, to format:String, options:OperationOptions, token:CancellationToken, progress: ProgressHandler = {_,_ in}) throws -> [URL] {
@@ -106,9 +117,13 @@ public enum PDFEngine {
                 // packet in the saved PDF. A fresh document copies page content
                 // without that catalog, then restores navigation and annotations.
                 let cleaned=try withoutSourceMetadata(pdf,clearAnnotationMetadata:options.metadataRemoveAll || options.metadata.isEmpty,token:token)
+                // Page numbering such as i, ii or A-1 lives in the catalog and is not copied with the pages.
+                let labels=try PDFPageLabels.numberTree(of:pdf)
                 cleaned.documentAttributes=options.metadataRemoveAll ? [:]:Dictionary(uniqueKeysWithValues:options.metadata.map{(AnyHashable($0.key),$0.value as Any)})
                 let output=OutputFiles.unique(for:input,extension:"pdf",suffix:" - Clean",directory:options.outputDirectory)
-                guard cleaned.write(to:output) else { throw NashiError.failed("Could not save PDF.") };outputs.append(output)
+                if let labels { try PDFPageLabels.preserving(labels,from:pdf,in:cleaned).write(to:output,options:.atomic) }
+                else { guard cleaned.write(to:output) else { throw NashiError.failed("Could not save PDF.") } }
+                outputs.append(output)
             case .compress:
                 let output=OutputFiles.unique(for:input,extension:"pdf",suffix:" - Compressed",directory:options.outputDirectory)
                 // A symlink's own size is a few bytes; a percentage applies to the PDF it points to.
@@ -211,6 +226,52 @@ public enum PDFEngine {
         }
     }
 
+    private static func hasReachableSignature(_ catalog:CGPDFDictionaryRef?,token:CancellationToken) throws -> Bool {
+        guard let catalog else { return false }
+        final class Collector {
+            var dictionaries:[CGPDFDictionaryRef]=[]
+            var arrays:[CGPDFArrayRef]=[]
+            func collect(_ object:CGPDFObjectRef) {
+                switch CGPDFObjectGetType(object) {
+                case .dictionary:
+                    var dictionary:CGPDFDictionaryRef?
+                    if CGPDFObjectGetValue(object,.dictionary,&dictionary),let dictionary { dictionaries.append(dictionary) }
+                case .array:
+                    var array:CGPDFArrayRef?
+                    if CGPDFObjectGetValue(object,.array,&array),let array { arrays.append(array) }
+                case .stream:
+                    var stream:CGPDFStreamRef?
+                    if CGPDFObjectGetValue(object,.stream,&stream),let stream,let dictionary=CGPDFStreamGetDictionary(stream) { dictionaries.append(dictionary) }
+                default: break
+                }
+            }
+        }
+        var seenDictionaries=Set<UInt>(),seenArrays=Set<UInt>()
+        let collector=Collector()
+        collector.dictionaries.append(catalog)
+        while !collector.dictionaries.isEmpty || !collector.arrays.isEmpty {
+            try token.check()
+            if let dictionary=collector.dictionaries.popLast() {
+                guard seenDictionaries.insert(unsafeBitCast(dictionary,to:UInt.self)).inserted else { continue }
+                var byteRange:CGPDFObjectRef?
+                if CGPDFDictionaryGetObject(dictionary,"ByteRange",&byteRange) { return true }
+                var type:UnsafePointer<CChar>?
+                if CGPDFDictionaryGetName(dictionary,"Type",&type),let type,String(cString:type)=="Sig" { return true }
+                CGPDFDictionaryApplyFunction(dictionary,{ _,object,pointer in
+                    guard let pointer else { return }
+                    Unmanaged<Collector>.fromOpaque(pointer).takeUnretainedValue().collect(object)
+                },Unmanaged.passUnretained(collector).toOpaque())
+            } else if let array=collector.arrays.popLast() {
+                guard seenArrays.insert(unsafeBitCast(array,to:UInt.self)).inserted else { continue }
+                for index in 0..<CGPDFArrayGetCount(array) {
+                    var child:CGPDFObjectRef?
+                    if CGPDFArrayGetObject(array,index,&child),let child { collector.collect(child) }
+                }
+            }
+        }
+        return false
+    }
+
     private static func withoutSourceMetadata(_ source:PDFDocument,clearAnnotationMetadata:Bool,token:CancellationToken) throws -> PDFDocument {
         // Copying pages does not carry the catalog's AcroForm field registry.
         // Retaining orphan widget appearances would silently break editability.
@@ -224,13 +285,12 @@ public enum PDFEngine {
         if let catalog { _=CGPDFDictionaryGetDictionary(catalog,"Names",&names) }
         let pages=(0..<source.pageCount).compactMap{source.page(at:$0)}
         let feature:String?
-        if hasKey(catalog,"AcroForm") || pages.contains(where:{$0.annotations.contains(where:{$0.type=="Widget"})}) { feature="form fields" }
+        if try hasKey(catalog,"Perms") || hasReachableSignature(catalog,token:token) { feature="digital signatures" }
+        else if hasKey(catalog,"AcroForm") || pages.contains(where:{$0.annotations.contains(where:{$0.type=="Widget"})}) { feature="form fields" }
         // A paperclip (FileAttachment) annotation's file is dropped by the page copy too.
         else if hasKey(names,"EmbeddedFiles") || hasKey(catalog,"AF") || hasKey(catalog,"Collection") || pages.contains(where:{hasKey($0.pageRef?.dictionary,"AF") || $0.annotations.contains(where:{$0.type=="FileAttachment"})}) { feature="embedded files" }
         else if hasKey(catalog,"OCProperties") { feature="optional content layers" }
         else if hasKey(catalog,"StructTreeRoot") { feature="accessibility tags" }
-        // Page numbering such as i, ii or A-1 lives in the catalog and is not copied with the pages.
-        else if hasKey(catalog,"PageLabels") { feature="custom page labels" }
         else { feature=nil }
         if let feature { throw NashiError.unsupported("This PDF contains \(feature). Metadata cleanup cannot safely preserve those features. No copy was exported.") }
         let result=PDFDocument()

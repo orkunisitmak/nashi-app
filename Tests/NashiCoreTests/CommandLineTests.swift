@@ -3,6 +3,46 @@ import AppKit
 @testable import NashiCore
 
 final class CommandLineTests:XCTestCase {
+    func testCapabilitiesDescribeSingleAndMultipleFileActionsWithoutFileAccess() throws {
+        let image=try XCTUnwrap(NashiCommandLine.capabilities(format:".JPEG"))
+        XCTAssertEqual(image["format"] as? String,"jpg")
+        XCTAssertEqual(image["multiple"] as? Bool,false)
+        XCTAssertTrue((image["destinations"] as? [String] ?? []).contains("png"))
+        XCTAssertTrue((image["tools"] as? [String] ?? []).contains(ToolKind.cropImage.rawValue))
+        let batch=try XCTUnwrap(NashiCommandLine.capabilities(format:"png",multiple:true))
+        XCTAssertEqual(batch["multiple"] as? Bool,true)
+        XCTAssertTrue((batch["tools"] as? [String] ?? []).contains(ToolKind.createCollage.rawValue))
+        XCTAssertFalse((batch["tools"] as? [String] ?? []).contains(ToolKind.editImage.rawValue))
+        XCTAssertNil(NashiCommandLine.capabilities(format:"invalid/format"))
+        XCTAssertNil(NashiCommandLine.capabilities(format:"unsupported"))
+        XCTAssertNil(NashiCommandLine.capabilities(format:""))
+    }
+    func testCapabilitiesMatchTheWheelForEveryFormatAndIgnoreTheCurrentDirectory() throws {
+        let files=FileManager.default,root=try OutputFiles.temporaryDirectory(),previous=files.currentDirectoryPath
+        defer{files.changeCurrentDirectoryPath(previous);try? files.removeItem(at:root)}
+        XCTAssertTrue(files.changeCurrentDirectoryPath(root.path))
+        // Folders named like a file of the format: a lookup that stats a made-up path would see these.
+        for name in ["nashi-capabilities.png","file.png","png",".png"] { try files.createDirectory(at:root.appendingPathComponent(name),withIntermediateDirectories:true) }
+        let png=try XCTUnwrap(NashiCommandLine.capabilities(format:"png"))
+        XCTAssertTrue((png["destinations"] as? [String] ?? []).contains("jpg"))
+        XCTAssertTrue((png["tools"] as? [String] ?? []).contains(ToolKind.readQRCode.rawValue))
+        for format in FeatureCatalog.conversionMatrix.keys.sorted() {
+            // A path that does not exist is what the wheel sees for a regular file of that format.
+            let file=URL(fileURLWithPath:"/nonexistent-nashi-test/input.\(format)",isDirectory:false)
+            for multiple in [false,true] {
+                let inputs=multiple ? [file,file]:[file],summary=try XCTUnwrap(NashiCommandLine.capabilities(format:format,multiple:multiple),format)
+                XCTAssertEqual(summary["destinations"] as? [String],FeatureCatalog.formats(for:inputs),format)
+                XCTAssertEqual(summary["tools"] as? [String],FeatureCatalog.tools(for:inputs).map(\.rawValue),format)
+            }
+        }
+    }
+    func testCapabilitiesRejectMalformedCommandsAsUsageAndUnknownFormatsAsFailures() throws {
+        XCTAssertEqual(NashiCommandLine.run(arguments:["nashi-cli","capabilities","png","--multiple"]),0)
+        for arguments in [["capabilities"],["capabilities","png","--many"],["capabilities","png","--multiple","jpg"],["capabilities","--multiple","png"]] {
+            XCTAssertEqual(NashiCommandLine.run(arguments:["nashi-cli"]+arguments),64,arguments.joined(separator:" "))
+        }
+        XCTAssertEqual(NashiCommandLine.run(arguments:["nashi-cli","capabilities","unsupported"]),1)
+    }
     func testDependencyDiscoveryReturnsTheExifToolScriptInsteadOfItsDirectory() throws {
         let script=try Dependencies.executable("exiftool")
         XCTAssertTrue(try script.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile == true)
@@ -120,7 +160,32 @@ final class CommandLineTests:XCTestCase {
         XCTAssertEqual(code,64)
         XCTAssertEqual(try Data(contentsOf:out),Data())
         let usage=try String(contentsOf:err,encoding:.utf8)
-        for word in ["convert FORMAT","tool TOOL_ID","inspect FILE","catalog","dependencies","--options JSON","--json"] { XCTAssertTrue(usage.contains(word),word) }
+        for word in ["convert FORMAT","tool TOOL_ID","inspect FILE","catalog","capabilities FORMAT","dependencies","--options JSON","--json"] { XCTAssertTrue(usage.contains(word),word) }
+    }
+    func testMisspelledCommandOrToolWithFilesIsAUsageError() throws {
+        let root=try OutputFiles.temporaryDirectory();defer{try? FileManager.default.removeItem(at:root)}
+        let input=root.appendingPathComponent("clip.srt"),err=root.appendingPathComponent("err")
+        try "1\n00:00:00,000 --> 00:00:01,000\nHi\n".write(to:input,atomically:true,encoding:.utf8)
+        let cases:[([String],String)]=[
+            (["covnert","vtt",input.path],"Unknown command: covnert\n"),
+            (["tool","removeMetdata",input.path],"Unknown tool: removeMetdata\n"),
+            // The command is wrong whatever the options say, so that is what gets reported.
+            (["covnert","vtt",input.path,"--options","{"],"Unknown command: covnert\n"),
+            // Listed commands with the wrong arguments get the usage alone, not "Unknown command".
+            (["inspect",input.path,"--json"],"Usage: "),
+            (["catalog","a","b"],"Usage: "),
+            (["dependencies","a","b"],"Usage: "),
+        ]
+        for (arguments,named) in cases {
+            fflush(stderr);let savedErr=dup(2),e=open(err.path,O_CREAT|O_WRONLY|O_TRUNC,0o600);dup2(e,2);close(e)
+            let code=NashiCommandLine.run(arguments:["nashi-cli"]+arguments)
+            fflush(stderr);dup2(savedErr,2);close(savedErr)
+            XCTAssertEqual(code,64,arguments.joined(separator:" "))
+            let message=try String(contentsOf:err,encoding:.utf8)
+            XCTAssertTrue(message.hasPrefix(named),message);XCTAssertTrue(message.contains("tool TOOL_ID"),message)
+            XCTAssertFalse(named=="Usage: " && message.contains("Unknown"),message)
+        }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath:root.path).sorted(),["clip.srt","err"])
     }
     func testResultsThatCannotBeWrittenToStandardOutputFailTheRun() throws {
         let root=try OutputFiles.temporaryDirectory();defer{try? FileManager.default.removeItem(at:root)}

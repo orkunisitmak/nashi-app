@@ -48,7 +48,7 @@ public static partial class DocumentEngine
             }
             else if(tool=="removeMetadata")
             {
-                using var result=new PdfDocument();var copies=new Dictionary<PdfPage,PdfPage>();foreach(var page in source.Pages)copies[page]=result.AddPage(page);CopyOutlines(source,result,copies);CopyPageLabels(source,result);ClearAnnotationMetadata(result);result.Options.CompressContentStreams=true;result.Info.Title="";result.Info.Author="";result.Info.Subject="";result.Info.Keywords="";
+                using var result=new PdfDocument();var copies=new Dictionary<PdfPage,PdfPage>();foreach(var page in source.Pages){var copy=result.AddPage(page);copy.Elements.Remove("/Metadata");copies[page]=copy;}CopyOutlines(source,result,copies);CopyPageLabels(source,result);ClearAnnotationMetadata(result);result.Options.CompressContentStreams=true;result.Info.Title="";result.Info.Author="";result.Info.Subject="";result.Info.Keywords="";
                 var output=SafePaths.Unique(tx.StagingDirectory,Path.GetFileNameWithoutExtension(input)+(tool=="compress"?" Compressed.pdf":" Metadata.pdf"));result.Save(output);outputs.Add(output);
             }
             else throw new ArgumentException("Unknown PDF tool.");
@@ -76,12 +76,33 @@ public static partial class DocumentEngine
     private static void RequireRebuildable(PdfDocument source,string tool)
     {
         if(tool=="compress")return;var catalog=source.Internals.Catalog.Elements;
+        // A signature covers the original bytes, so no page copy can keep it valid. Name it, with
+        // macOS's wording (PDFInterop.js), instead of the generic form message below. Signature
+        // dictionaries may sit outside the form registry (a /Perms /DocMDP certification), so the whole
+        // document is searched.
+        if(Signed(source))throw new InvalidDataException(tool=="removeMetadata"?"This PDF contains digital signatures. Metadata cleanup cannot safely preserve those features. No copy was exported.":"This PDF contains digital signatures. This page operation cannot safely preserve that feature. No copy was exported.");
         var widgets=source.Pages.Cast<PdfPage>().Any(p=>p.Elements.GetArray("/Annots") is {} annotations&&annotations.Elements.Any(e=>(e is PdfSharp.Pdf.Advanced.PdfReference reference?reference.Value:e) is PdfDictionary annotation&&annotation.Elements.GetName("/Subtype")=="/Widget"));
         var attachments=catalog.GetDictionary("/Names")?.Elements.ContainsKey("/EmbeddedFiles")==true||catalog.ContainsKey("/AF")||catalog.ContainsKey("/Collection");
         // Some generators write an empty /AcroForm; only fields (or an XFA form) are lost.
         var form=catalog.GetDictionary("/AcroForm");var fields=form is not null&&(form.Elements.GetArray("/Fields") is {Elements.Count:>0}||form.Elements.ContainsKey("/XFA"));
         if(!fields&&!widgets&&!attachments)return;
         throw new InvalidDataException(tool=="removeMetadata"?"This PDF has form fields or attachments that metadata cleanup cannot keep. No copy was exported.":"This PDF has form fields or attachments that merging, splitting or reordering pages cannot keep. No copy was exported.");
+    }
+    // Walks what the catalog reaches, following references and the dictionaries and arrays written in
+    // place: a signature that an incremental update removed can stay in the file, unreachable, and
+    // must not count. A signature dictionary has /ByteRange (and usually /Type /Sig). An empty
+    // signature field (/FT /Sig without a /V value) is not a signature; it gets the form message.
+    private static bool Signed(PdfDocument source)
+    {
+        var seen=new HashSet<PdfItem>(ReferenceEqualityComparer.Instance);var pending=new Stack<PdfItem>();pending.Push(source.Internals.Catalog);
+        while(pending.TryPop(out var item))
+        {
+            if(item is PdfSharp.Pdf.Advanced.PdfReference reference){if(reference.Value is {} target)pending.Push(target);continue;}
+            if(item is not (PdfDictionary or PdfArray)||!seen.Add(item))continue;
+            if(item is PdfDictionary d){if(d.Elements.ContainsKey("/ByteRange")||d.Elements.GetName("/Type")=="/Sig")return true;foreach(var value in d.Elements.Values)if(value is not null)pending.Push(value);}
+            else foreach(var value in ((PdfArray)item).Elements)pending.Push(value);
+        }
+        return false;
     }
     // Remove All drops each review annotation's author and dates, as on macOS, whatever its type (Caret, Squiggly, Polygon…); the note
     // text stays. A widget's /T is its field name, not an author, and forms are refused before this anyway.
@@ -125,7 +146,7 @@ public static partial class DocumentEngine
         var root=Value(source.Internals.Catalog.Elements["/Outlines"]) as PdfDictionary;if(Value(root?.Elements["/First"]) is PdfDictionary first&&visited.Add(root!)){Copy(first,result.Outlines,0);result.Internals.Catalog.Elements["/PageMode"]=Value(source.Internals.Catalog.Elements["/PageMode"]) as PdfName??new PdfName("/UseNone");}
     }
     // Page labels (i, ii, A-1…) number pages by position, and cleanup keeps every page in order, so the catalog's number tree is
-    // copied as it is. macOS refuses these files; LaTeX and most book PDFs carry labels, so refusing would leave them uncleanable.
+    // copied as it is, as on macOS. LaTeX and most book PDFs carry labels, so refusing would leave them uncleanable.
     // Indirect nodes stay indirect and shared ones are copied once; anything that cannot be copied faithfully is refused.
     private static void CopyPageLabels(PdfDocument source,PdfDocument result)
     {
