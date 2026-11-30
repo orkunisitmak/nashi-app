@@ -285,7 +285,12 @@ private enum PagesDOCXReader {
                                 }
                             }
                             else if child.local == "instrText", fields.last?.result == false { fields[fields.count-1].instruction += text(child) }
-                            else if child.local == "t" { var run: [String:Any] = ["text":text(child),"character":formatting];if let link = activeLinks.last?.link {run["link"]=link};runs.append(run) }
+                            else if child.local == "t" || child.local == "softHyphen" {
+                                let value = child.local == "softHyphen" ? "\u{00AD}" : text(child)
+                                var run: [String:Any] = ["text":value, "character":formatting]
+                                if let link = activeLinks.last?.link { run["link"] = link }
+                                runs.append(run)
+                            }
                             else if child.local == "tab" { runs.append(["text":"\t","character":formatting]) }
                             else if child.local == "noBreakHyphen" { runs.append(["text":"\u{2011}","character":formatting]) }
                             else if child.local == "br", child.attr("type") == "page" { runs.append(["type":"pageBreak"]) }
@@ -496,6 +501,7 @@ private enum PagesDOCXReader {
             switch item.local {
             case "t": output += text(item)
             case "tab": output += "\t"
+            case "softHyphen": output += "\u{00AD}"
             case "noBreakHyphen": output += "\u{2011}"
             case "br", "cr": output += "\n"
             case "pPr", "rPr": return
