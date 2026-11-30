@@ -112,6 +112,26 @@ struct JobRecord:Codable,Identifiable {
             } catch { stopProgressUpdates();if !cancel.isCancelled { self.error=error.localizedDescription } }
         }
     }
+    /// Copies a video's transcript, in the language it is spoken in, as plain text.
+    func copyTranscript(_ url:URL) {
+        guard !working,termination.allowsNewWork else { return }
+        beginJob("Copying transcript…")
+        let cancel=token
+        Task { [self] in
+            defer { finishJob() }
+            do {
+                let text=try await WebTranscript.fetch(url,token:cancel) { [weak self] value,label in
+                    Task { @MainActor in self?.receiveProgress(value,label:label,token:cancel) }
+                }
+                stopProgressUpdates()
+                guard !cancel.isCancelled else { return }
+                NSPasteboard.general.clearContents()
+                guard NSPasteboard.general.setString(text,forType:.string) else { self.error="Could not copy the transcript.";return }
+                let preview=text.split(whereSeparator:\.isNewline).first.map(String.init) ?? text
+                reportSuccess(SuccessNotice(title:"Transcript copied.",detail:preview.count>80 ? String(preview.prefix(80))+"…":preview,detailIsFileName:true))
+            } catch { stopProgressUpdates();if !cancel.isCancelled { self.error=error.localizedDescription } }
+        }
+    }
     func beginJob(_ label:String) {
         token=CancellationToken();acceptsProgress=true
         error=nil;outputs=[];progress=0;progressIsDeterminate=false;progressLabel=label

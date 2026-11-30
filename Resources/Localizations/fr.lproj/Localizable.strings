@@ -569,12 +569,15 @@
 "COPY DETAILS" = "COPIER LES DÉTAILS";
 "COPY LINK" = "COPIER LE LIEN";
 "COPY PATH" = "COPIER LE CHEMIN";
+"COPY TRANSCRIPT" = "COPIER LA TRANSCRIPTION";
+"COPYING TRANSCRIPT…" = "COPIE DE LA TRANSCRIPTION…";
 "CORNER RADIUS" = "RAYON DES COINS";
 "CORNERS" = "COINS";
 "COULD NOT COPY THE QR CODE." = "IMPOSSIBLE DE COPIER LE CODE QR.";
 "COULD NOT COPY THE QR CODES." = "IMPOSSIBLE DE COPIER LES CODES QR.";
 "COULD NOT COPY THE SELECTED FILE PATHS." = "IMPOSSIBLE DE COPIER LES CHEMINS DES FICHIERS SÉLECTIONNÉS.";
 "COULD NOT COPY THE SELECTED FILES." = "IMPOSSIBLE DE COPIER LES FICHIERS SÉLECTIONNÉS.";
+"COULD NOT COPY THE TRANSCRIPT." = "IMPOSSIBLE DE COPIER LA TRANSCRIPTION.";
 "COULD NOT DECODE THE AUDIO WAVEFORM." = "IMPOSSIBLE DE DÉCODER LA FORME D’ONDE AUDIO.";
 "COULD NOT INSPECT MEDIA INFORMATION." = "IMPOSSIBLE D’ANALYSER LES INFORMATIONS DU MÉDIA.";
 "COULD NOT ORIENT IMAGE." = "IMPOSSIBLE D’ORIENTER L’IMAGE.";
@@ -808,6 +811,8 @@
 "Copy details" = "Copier les détails";
 "Copy link" = "Copier le lien";
 "Copy path" = "Copier le chemin";
+"Copy transcript" = "Copier la transcription";
+"Copying transcript…" = "Copie de la transcription…";
 "Corner radius" = "Rayon des coins";
 "Corners" = "Coins";
 "Could not add page %@ of %@." = "Impossible d’ajouter la page %@ de %@.";
@@ -818,6 +823,7 @@
 "Could not copy the QR codes." = "Impossible de copier les codes QR.";
 "Could not copy the selected file paths." = "Impossible de copier les chemins des fichiers sélectionnés.";
 "Could not copy the selected files." = "Impossible de copier les fichiers sélectionnés.";
+"Could not copy the transcript." = "Impossible de copier la transcription.";
 "Could not decode the audio waveform." = "Impossible de décoder la forme d’onde audio.";
 "Could not inspect media information." = "Impossible d’analyser les informations du média.";
 "Could not open %@." = "Impossible d’ouvrir %@.";
@@ -1990,6 +1996,7 @@
 "Quit Nashi" = "Quitter Nashi";
 "READ QR CODES" = "LIRE LES CODES QR";
 "READ QR CODES · NASHI" = "LIRE LES CODES QR · NASHI";
+"READING VIDEO DETAILS…" = "LECTURE DES INFORMATIONS DE LA VIDÉO…";
 "READING WAVEFORM…" = "LECTURE DE LA FORME D’ONDE…";
 "READY" = "PRÊT";
 "READY AFTER YOUR CURRENT TASK" = "PRÊT APRÈS VOTRE TÂCHE EN COURS";
@@ -2058,6 +2065,7 @@
 "Read QR Codes" = "Lire les codes QR";
 "Read QR Codes · Nashi" = "Lire les codes QR · Nashi";
 "Read QR codes" = "Lire les codes QR";
+"Reading video details…" = "Lecture des informations de la vidéo…";
 "Reading waveform…" = "Lecture de la forme d’onde…";
 "Ready" = "Prêt";
 "Ready after your current task" = "Prêt après votre tâche en cours";
@@ -2545,6 +2553,7 @@
 "THE SOURCE CHANGED DURING THIS OPERATION. NO OUTPUT WAS SAVED." = "LE FICHIER SOURCE A CHANGÉ PENDANT L’OPÉRATION. AUCUN FICHIER N’A ÉTÉ ENREGISTRÉ.";
 "THE START AND END TIMES MUST DESCRIBE A NONEMPTY RANGE INSIDE THE MEDIA." = "LE DÉBUT ET LA FIN DOIVENT DÉLIMITER UNE PLAGE NON VIDE À L’INTÉRIEUR DU MÉDIA.";
 "THE TEXT CLIPPING'S RESOURCE DATA IS DAMAGED." = "LES DONNÉES DE RESSOURCE DU FRAGMENT SONT ENDOMMAGÉES.";
+"THE TRANSCRIPT COULD NOT BE READ." = "LA TRANSCRIPTION N’A PAS PU ÊTRE LUE.";
 "THE UPDATE DOES NOT CONTAIN NASHI." = "LA MISE À JOUR NE CONTIENT PAS NASHI.";
 "THE UPDATE NEEDS ANOTHER TRY" = "LA MISE À JOUR DOIT ÊTRE RELANCÉE";
 "THE UPDATE SIGNATURE IS INVALID. YOUR EXISTING APP WAS KEPT." = "LA SIGNATURE DE LA MISE À JOUR EST INVALIDE. VOTRE APP EXISTANTE A ÉTÉ CONSERVÉE.";
@@ -2600,6 +2609,7 @@
 "THIS TEXT CLIPPING CONTAINS NO SUPPORTED TEXT RESOURCE." = "CE FRAGMENT NE CONTIENT AUCUNE RESSOURCE TEXTE PRISE EN CHARGE.";
 "THIS TEXT IS TOO LARGE TO PASTE. CHOOSE A TEXT FILE INSTEAD." = "CE TEXTE EST TROP VOLUMINEUX POUR ÊTRE COLLÉ. CHOISISSEZ PLUTÔT UN FICHIER TEXTE.";
 "THIS TEXT IS TOO LARGE TO PREVIEW. USE OPEN TO READ THE COMPLETE FILE." = "CE TEXTE EST TROP VOLUMINEUX POUR L’APERÇU. UTILISEZ OUVRIR POUR LIRE LE FICHIER COMPLET.";
+"THIS VIDEO HAS NO SUBTITLES OR AUTOMATIC CAPTIONS IN ITS OWN LANGUAGE." = "CETTE VIDÉO N’A NI SOUS-TITRES NI SOUS-TITRES AUTOMATIQUES DANS SA PROPRE LANGUE.";
 "THIS WINDOW COULD NOT BE ARRANGED. THE APP MAY RESTRICT RESIZING." = "CETTE FENÊTRE N’A PAS PU ÊTRE DISPOSÉE. L’APP LIMITE PEUT-ÊTRE LE REDIMENSIONNEMENT.";
 "THIS WINDOWS CODEC CANNOT PLAY DIRECTLY. SET UP MEDIA TOOLS TO CREATE A LOCAL PREVIEW." = "CE CODEC WINDOWS NE PEUT PAS ÊTRE LU DIRECTEMENT. CONFIGUREZ LES OUTILS MULTIMÉDIAS POUR CRÉER UN APERÇU LOCAL.";
 "THIS WORD DOCUMENT CONTAINS AN INVALID OR OVERSIZED TABLE CELL SPAN. IT COULD NOT BE CONVERTED TO PAGES." = "CE DOCUMENT WORD CONTIENT UNE FUSION DE CELLULES DE TABLEAU INVALIDE OU TROP LARGE. IL N’A PAS PU ÊTRE CONVERTI EN PAGES.";
@@ -2620,6 +2630,7 @@
 "TOOLS · WHILE DRAGGING" = "OUTILS · PENDANT LE GLISSEMENT";
 "TOP" = "HAUT";
 "TRACK NAME" = "NOM DE LA PISTE";
+"TRANSCRIPT COPIED." = "TRANSCRIPTION COPIÉE.";
 "TRANSPARENT" = "TRANSPARENT";
 "TRANSPARENT BACKGROUNDS SAVE AS PNG TO KEEP THEIR TRANSPARENCY." = "LES ARRIÈRE-PLANS TRANSPARENTS SONT ENREGISTRÉS EN PNG POUR CONSERVER LEUR TRANSPARENCE.";
 "TRIM" = "ÉLAGUER";
@@ -2733,6 +2744,7 @@
 "The text clipping's resource data is damaged." = "Les données de ressource du fragment sont endommagées.";
 "The text encoding of %@ could not be read." = "L’encodage du texte de %@ n’a pas pu être lu.";
 "The text encoding of %lld could not be read." = "L’encodage du texte de %lld n’a pas pu être lu.";
+"The transcript could not be read." = "La transcription n’a pas pu être lue.";
 "The update does not contain Nashi." = "La mise à jour ne contient pas Nashi.";
 "The update needs another try" = "La mise à jour doit être relancée";
 "The update signature is invalid. Your existing app was kept." = "La signature de la mise à jour est invalide. Votre app existante a été conservée.";
@@ -2803,6 +2815,7 @@
 "This text clipping contains no supported text resource." = "Ce fragment ne contient aucune ressource texte prise en charge.";
 "This text is too large to paste. Choose a text file instead." = "Ce texte est trop volumineux pour être collé. Choisissez plutôt un fichier texte.";
 "This text is too large to preview. Use Open to read the complete file." = "Ce texte est trop volumineux pour l’aperçu. Utilisez Ouvrir pour lire le fichier complet.";
+"This video has no subtitles or automatic captions in its own language." = "Cette vidéo n’a ni sous-titres ni sous-titres automatiques dans sa propre langue.";
 "This window could not be arranged. The app may restrict resizing." = "Cette fenêtre n’a pas pu être disposée. L’app limite peut-être le redimensionnement.";
 "Those files are no longer available." = "Ces fichiers ne sont plus disponibles.";
 "Thumbnail" = "Miniature";
@@ -2818,6 +2831,7 @@
 "Tools · while dragging" = "Outils · pendant le glissement";
 "Top" = "Haut";
 "Track name" = "Nom de la piste";
+"Transcript copied." = "Transcription copiée.";
 "Transparent" = "Transparent";
 "Transparent backgrounds save as PNG to keep their transparency." = "Les arrière-plans transparents sont enregistrés en PNG pour conserver leur transparence.";
 "Trim" = "Élaguer";
