@@ -1,5 +1,6 @@
 import Foundation
 import Darwin
+import zlib
 
 /// Streaming local archive I/O. Entries are materialized only inside a newly
 /// created staging directory; links are deferred until regular files are done.
@@ -20,7 +21,9 @@ enum ArchiveCodec {
             try a.check(filter(reader), handle: reader)
         }
         let gzip = ["gz", "gzip"].contains(input.pathExtension.lowercased())
-        if gzip {
+        try verifyGzip(input, maximumBytes: limits.maximumBytes, token: token)
+        // .tgz is a gzip too; format_all would let an mtree payload copy local files.
+        if gzip || input.pathExtension.lowercased() == "tgz" {
             let prefix = try Data(contentsOf: input, options: .mappedIfSafe).prefix(2)
             guard prefix.elementsEqual([0x1f, 0x8b]) else { throw NashiError.invalidInput("This file is not a GZIP stream.") }
             // A .gz holds a tarball or one file; never sniff the payload as ZIP, mtree, etc.
@@ -28,7 +31,15 @@ enum ArchiveCodec {
             try a.check(a.readSupportRaw(reader), handle: reader)
             try a.check(a.readSupportEmpty(reader), handle: reader)
         } else {
-            try a.check(a.readSupportFormats(reader), handle: reader)
+            // Named containers must be that format, not whatever libarchive sniffs.
+            switch input.pathExtension.lowercased() {
+            case "zip", "epub", "docx", "pptx", "xlsx": try a.check(a.readSupportZIP(reader), handle: reader)
+            case "tar": try a.check(a.readSupportTar(reader), handle: reader)
+            case "rar":
+                try a.check(a.readSupportRAR(reader), handle: reader)
+                try a.check(a.readSupportRAR5(reader), handle: reader)
+            default: try a.check(a.readSupportFormats(reader), handle: reader)
+            }
         }
         if !password.isEmpty { try a.check(password.withCString { a.readPassphrase(reader, $0) }, handle: reader) }
         try a.check(input.path.withCString { a.readOpen(reader, $0, 128 * 1024) }, handle: reader)
@@ -37,6 +48,7 @@ enum ArchiveCodec {
         var links: [DeferredLink] = []
         var entries = 0
         var expandedBytes:Int64=0
+        var directoryDates: [(URL, Int64)] = []
         var buffer = [UInt8](repeating: 0, count: 128 * 1024)
         while true {
             try token.check()
@@ -81,6 +93,8 @@ enum ArchiveCodec {
                 // A folder stored as 000 must not fall back to the default, which other users can list.
                 let stored = mode != 0 || (a.entryPermIsSet.map { $0(entry) != 0 } ?? false)
                 if stored { try? fm.setAttributes([.posixPermissions: NSNumber(value: mode | 0o700)], ofItemAtPath: destination.path) }
+                let mtime = a.entryMtime(entry)
+                if mtime > 0 { directoryDates.append((destination, mtime)) }
                 continue
             }
             guard kind == 0o100000 || kind == 0 else {
@@ -117,6 +131,9 @@ enum ArchiveCodec {
                 let destination = try safeURL(input.deletingPathExtension().lastPathComponent, inside: root)
                 guard destination.standardizedFileURL != root.standardizedFileURL else { return }
                 try validateDestination(destination, root: root)
+                guard !fm.fileExists(atPath: destination.path) else {
+                    throw NashiError.invalidInput("The archive contains duplicate file paths: \(destination.lastPathComponent)")
+                }
                 guard fm.createFile(atPath: destination.path, contents: nil) else { throw NashiError.failed("Could not create \(destination.lastPathComponent).") }
             }
             return
@@ -150,6 +167,56 @@ enum ArchiveCodec {
         for link in links where !link.hard {
             guard contains(link.destination.resolvingSymlinksInPath(), root: root) else {
                 throw NashiError.invalidInput("An archive link points outside the extraction folder.")
+            }
+        }
+        // Directory dates go last: adding entries to a directory changes its date.
+        for (directory, mtime) in directoryDates {
+            try? fm.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(mtime))], ofItemAtPath: directory.path)
+        }
+    }
+
+    /// libarchive's gzip filter ignores each member's CRC32 and length trailer,
+    /// so damaged data would extract silently. Check every member before writing.
+    private static func verifyGzip(_ input: URL, maximumBytes: Int64, token: CancellationToken) throws {
+        let handle = try FileHandle(forReadingFrom: input)
+        defer { try? handle.close() }
+        var pending = try handle.read(upToCount: 128 * 1024) ?? Data()
+        guard pending.starts(with: [0x1f, 0x8b]) else { return }
+        var stream = z_stream()
+        guard inflateInit2_(&stream, 15 + 16, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK else {
+            throw NashiError.failed("Could not initialize the GZIP checker.")
+        }
+        defer { inflateEnd(&stream) }
+        var output = [UInt8](repeating: 0, count: 128 * 1024)
+        var expanded: Int64 = 0
+        var memberEnded = false
+        while true {
+            try token.check()
+            if pending.count < 2, let more = try handle.read(upToCount: 128 * 1024), !more.isEmpty { pending.append(more); continue }
+            if memberEnded {
+                // Like libarchive, only a following gzip header starts another member.
+                guard pending.starts(with: [0x1f, 0x8b]) else { return }
+                guard inflateReset(&stream) == Z_OK else { throw NashiError.failed("Could not reset the GZIP checker.") }
+                memberEnded = false
+            }
+            guard !pending.isEmpty else { throw NashiError.invalidInput("The GZIP stream is truncated.") }
+            let available = pending.count
+            let status = pending.withUnsafeMutableBytes { input in
+                output.withUnsafeMutableBytes { out in
+                    stream.next_in = input.baseAddress?.assumingMemoryBound(to: Bytef.self)
+                    stream.avail_in = uInt(input.count)
+                    stream.next_out = out.baseAddress?.assumingMemoryBound(to: Bytef.self)
+                    stream.avail_out = uInt(out.count)
+                    return inflate(&stream, Z_NO_FLUSH)
+                }
+            }
+            pending.removeFirst(available - Int(stream.avail_in))
+            expanded += Int64(output.count - Int(stream.avail_out))
+            guard expanded <= maximumBytes else { throw NashiError.invalidInput("The archive expands beyond the 20 GB safety limit.") }
+            switch status {
+            case Z_STREAM_END: memberEnded = true
+            case Z_OK, Z_BUF_ERROR: continue
+            default: throw NashiError.invalidInput("The GZIP stream is damaged and fails its integrity check.")
             }
         }
     }
@@ -191,7 +258,7 @@ enum ArchiveCodec {
             let attributes = try fm.attributesOfItem(atPath: item.path)
             guard let entry = a.entryNew() else { throw NashiError.failed("Could not create an archive entry.") }
             defer { a.entryFree(entry) }
-            name.withCString { a.entrySetPath(entry, $0) }
+            portableName(name).withCString { a.entrySetPath(entry, $0) }
             a.entrySetPerm(entry, (attributes[.posixPermissions] as? NSNumber)?.uint32Value ?? 0o644)
             a.entrySetMtime(entry, Int64((attributes[.modificationDate] as? Date ?? Date()).timeIntervalSince1970), 0)
             let type = attributes[.type] as? FileAttributeType
@@ -202,7 +269,7 @@ enum ArchiveCodec {
                 let target = try fm.destinationOfSymbolicLink(atPath: item.path)
                 try validateSymbolicTarget(target, at: item, root: root)
                 a.entrySetType(entry, 0o120000); a.entrySetSize(entry, 0)
-                target.withCString { a.entrySetSymlink(entry, $0) }
+                portableName(target).withCString { a.entrySetSymlink(entry, $0) }
             case .typeRegular:
                 a.entrySetType(entry, 0o100000)
                 a.entrySetSize(entry, (attributes[.size] as? NSNumber)?.int64Value ?? 0)
@@ -227,6 +294,18 @@ enum ArchiveCodec {
             try a.check(a.writeFinish(writer), handle: writer)
         }
         try a.check(a.writeClose(writer), handle: writer)
+    }
+
+    /// macOS hands names back decomposed ("e" + U+0301, Hangul as jamo), which Windows and
+    /// Linux treat as different names. Store the precomposed spelling of each path component
+    /// that still names the same file, so a component the file system leaves alone (CJK
+    /// compatibility ideographs) is kept without leaving the rest of the path decomposed.
+    private static func portableName(_ name: String) -> String {
+        func stored(_ part: String) -> [UInt8] { Array(String(cString: FileManager.default.fileSystemRepresentation(withPath: part)).utf8) }
+        return name.split(separator: "/", omittingEmptySubsequences: false).map { part -> String in
+            let part = String(part), composed = part.precomposedStringWithCanonicalMapping
+            return !part.isEmpty && stored(composed) == stored(part) ? composed : part
+        }.joined(separator: "/")
     }
 
     static func safeURL(_ path: String, inside root: URL) throws -> URL {
@@ -320,6 +399,9 @@ enum ArchiveCodec {
         var readSupportXz: Call { symbol("archive_read_support_filter_xz", Call.self) }
         var readSupportLzma: Call { symbol("archive_read_support_filter_lzma", Call.self) }
         var readSupportCompress: Call { symbol("archive_read_support_filter_compress", Call.self) }
+        var readSupportZIP: Call { symbol("archive_read_support_format_zip", Call.self) }
+        var readSupportRAR: Call { symbol("archive_read_support_format_rar", Call.self) }
+        var readSupportRAR5: Call { symbol("archive_read_support_format_rar5", Call.self) }
         var readSupportFormats: Call { symbol("archive_read_support_format_all", Call.self) }
         var readSupportRaw: Call { symbol("archive_read_support_format_raw", Call.self) }
         var readSupportTar: Call { symbol("archive_read_support_format_tar", Call.self) }
@@ -354,8 +436,10 @@ enum ArchiveCodec {
         var writeFree: Call { symbol("archive_write_free", Call.self) }
         var entryNew: New { symbol("archive_entry_new", New.self) }
         var entryFree: FreeEntry { symbol("archive_entry_free", FreeEntry.self) }
-        var entrySetPath: SetString { symbol("archive_entry_set_pathname_utf8", SetString.self) }
-        var entrySetSymlink: SetString { symbol("archive_entry_set_symlink_utf8", SetString.self) }
+        // The *_utf8 setters of the macOS libarchive decompose names on write; the plain
+        // setters store the UTF-8 bytes they are given.
+        var entrySetPath: SetString { symbol("archive_entry_copy_pathname", SetString.self) }
+        var entrySetSymlink: SetString { symbol("archive_entry_copy_symlink", SetString.self) }
         var entrySetPerm: SetUInt { symbol("archive_entry_set_perm", SetUInt.self) }
         var entrySetType: SetUInt { symbol("archive_entry_set_filetype", SetUInt.self) }
         var entrySetSize: SetInt64 { symbol("archive_entry_set_size", SetInt64.self) }

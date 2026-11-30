@@ -41,7 +41,7 @@ features=[
 ('cropImage','Crop image','Görseli kırp','Drag to select, move or resize the crop. Hold Shift to lock its ratio; Return exports a cropped copy.','Sürükleyerek alan seç, taşı veya boyutlandır. Shift oranı kilitler; Enter kırpılmış kopyayı kaydeder.'),
 ('normalizeAudio','Normalize audio','Ses seviyesini eşitle','Analyze loudness, then export with integrated-loudness, loudness-range and true-peak targets.','Önce ses yüksekliği analiz edilir; hedef loudness, aralık ve true-peak değerleriyle kopya kaydedilir.'),
 ('muteVideo','Remove audio','Video sesini kaldır','Create a silent video copy while keeping the video stream.','Video akışını koruyarak sessiz bir kopya oluştur.'),
-('trimVideo','Trim video','Video kırp','Preview, drag In/Out handles, move the selection and export its range. Keyboard playback, seeking and I/O marks help refine cuts.','Önizle, In/Out tutamaçlarını sürükle, seçimi taşı ve aralığı dışa aktar. Klavyeyle oynatma, gezinme ve I/O kesimi kolaylaştırır.'),
+('trimVideo','Trim video','Video kısalt','Preview, drag In/Out handles, move the selection and export its range. Keyboard playback, seeking and I/O marks help refine cuts.','Önizle, In/Out tutamaçlarını sürükle, seçimi taşı ve aralığı dışa aktar. Klavyeyle oynatma, gezinme ve I/O kesimi kolaylaştırır.'),
 ('splitPDF','Split PDF','PDF böl','Split selected pages into individual files or groups. Specify page ranges and pages per file.','Sayfa aralıklarını ve dosya başına sayfa sayısını seçerek PDF’yi tek tek veya gruplar halinde böl.'),
 ('organizePDF','Organize PDF','PDF düzenle','Reorder, remove and rotate pages. Optional uniform-width output is limited when document features cannot be safely preserved.','Sayfaları sırala, çıkar ve döndür. Eşit genişlik seçeneği, belge özelliklerinin güvenle korunabildiği dosyalarda kullanılır.'),
 ('extractArchive','Extract archives','Arşiv aç','Extract ZIP, TAR, GZIP and RAR into a new folder. Path and link validation keeps entries inside that folder.','ZIP, TAR, GZIP ve RAR arşivlerini yeni klasöre çıkar. Yol ve link denetimleri klasör dışına yazmayı engeller.'),
@@ -70,7 +70,7 @@ def showcase(assets,tr):
  shots=[
   ('mac-home.png','macOS · Home','macOS · Ana ekran','Choose files and get to your next step.','Dosya seç ve bir sonraki adıma geç.'),
   ('mac-crop.png','macOS · Crop image','macOS · Görsel kırp','Drag a selection, lock its ratio and save a fresh copy.','Alanı sürükleyerek seç, oranı kilitle ve yeni kopyayı kaydet.'),
-  ('mac-trim.png','macOS · Trim video','macOS · Video kırp','Preview a clip, drag In/Out and save the selected range.','Klibi önizle, In/Out tutamaçlarını sürükle ve seçilen aralığı kaydet.'),
+  ('mac-trim.png','macOS · Trim video','macOS · Video kısalt','Preview a clip, drag In/Out and save the selected range.','Klibi önizle, In/Out tutamaçlarını sürükle ve seçilen aralığı kaydet.'),
   ('windows-home-preview.png','Windows · 0.7.5','Windows · 0.7.5','Native Windows 0.7.5 Home in the dark theme.','Koyu temada yerel Windows 0.7.5 ana ekranı.')]
  gallery=''.join(f'<figure class="screenshot-card"><a href="{assets}showcase/{name}"><img src="{assets}showcase/{name}" alt="{E(choose(en,tt))}" loading="lazy" width="{820 if name in ("mac-home.png","windows-home-preview.png") else 1000}" height="{780 if name=="mac-home.png" else 756 if name=="windows-home-preview.png" else 760}"></a><figcaption><strong>{E(choose(en,tt))}</strong><span>{E(choose(desc,tdesc))}</span></figcaption></figure>' for name,en,tt,desc,tdesc in shots)
  return f'''<section id="demo" class="showcase">

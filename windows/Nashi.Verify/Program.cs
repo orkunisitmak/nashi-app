@@ -15,6 +15,33 @@ var root = Path.Combine(Path.GetTempPath(), "Nashi-Verify-" + Guid.NewGuid().ToS
 Directory.CreateDirectory(root);
 try
 {
+    Check(ShortcutAppFilter.IsExcluded("Photoshop, Illustrator", "photoshop.exe"), "Configured Photoshop process was not excluded");
+    Check(ShortcutAppFilter.IsExcluded("Photoshop, Illustrator", "ILLUSTRATOR"), "Excluded process match was case-sensitive");
+    Check(!ShortcutAppFilter.IsExcluded("Photoshop, Illustrator", "PhotoshopHelper.exe"), "An unrelated process was excluded by a partial match");
+    Check(!ShortcutAppFilter.IsExcluded("", "Photoshop.exe"), "Empty exclusion list disabled shortcuts");
+    Check(!ShortcutAppFilter.IsExcluded("Photoshop", null), "Missing process identity was excluded");
+    Check(ShortcutAppFilter.IsExcluded("Photoshop.exe, Illustrator", "Photoshop"), "Executable suffix was not normalized");
+    var retry = new HotkeyRegistrationRetry();
+    var firstAttempt = new DateTimeOffset(2026, 11, 5, 10, 0, 0, TimeSpan.Zero);
+    Check(retry.ShouldAttempt(true, false, firstAttempt), "Initial hotkey registration was not attempted");
+    retry.RecordFailure(firstAttempt);
+    Check(!retry.ShouldAttempt(true, false, firstAttempt.AddMilliseconds(1999)), "Hotkey conflict retried before two seconds");
+    Check(retry.ShouldAttempt(true, false, firstAttempt.AddSeconds(2)), "Hotkey did not retry when its cooldown expired");
+    Check(!retry.ShouldAttempt(true, true, firstAttempt.AddSeconds(5)), "Already registered hotkey attempted a duplicate registration");
+    retry.RecordFailure(firstAttempt.AddSeconds(5));
+    retry.Reset();
+    Check(retry.ShouldAttempt(true, false, firstAttempt.AddSeconds(5)), "Foreground exclusion reset did not allow immediate hotkey restoration");
+    Check(!retry.ShouldAttempt(false, false, firstAttempt.AddSeconds(9)), "Disabled hotkey attempted registration");
+    Check(HostedAppProcess.SelectProcessId("ApplicationFrameWindow", 5, [("Windows.UI.Core.CoreWindow", 25)]) == 25, "UWP hosted window retained ApplicationFrameHost instead of app PID");
+    Check(HostedAppProcess.SelectProcessId("ApplicationFrameWindow", 5, [("OtherWindow", 99), ("Windows.UI.Core.CoreWindow", 24)]) == 24, "UWP resolver chose an unrelated child window");
+    Check(HostedAppProcess.SelectProcessId("ApplicationFrameWindow", 5, [("Windows.UI.Core.CoreWindow", 0)]) == 5, "UWP resolver accepted an invalid process ID");
+    Check(HostedAppProcess.SelectProcessId("NormalWindow", 5, [("Windows.UI.Core.CoreWindow", 25)]) == 5, "Normal foreground window unexpectedly used an unrelated child PID");
+    var exclusionRoot=Path.Combine(root,"Shortcut exclusions");
+    var exclusionSettings=new PreferencesStore(exclusionRoot);
+    exclusionSettings.Save(exclusionSettings.Value with{ShortcutExcludedApps="Photoshop, Illustrator"});
+    Check(new PreferencesStore(exclusionRoot).Value.ShortcutExcludedApps=="Photoshop, Illustrator", "Excluded application preferences were not persisted");
+    Directory.Delete(exclusionRoot,true);
+    Check(AppLocalization.Turkish.ContainsKey("Pause Nashi shortcuts in these applications"), "App exclusion Settings title was not translated");
     var languageRoot=Path.Combine(root,"Language checks");Directory.CreateDirectory(languageRoot);
     try{LocalizationChecks.Run(Check,languageRoot);}finally{Directory.Delete(languageRoot,true);}
     await DownloadChecks.Run(Check,root);
@@ -287,6 +314,14 @@ if(Environment.GetEnvironmentVariable("NASHI_VERIFY_FFMPEG") is {} encoder && En
         var visualized=await engine.ToolAsync("audioToVideo",audio,directory,new(){Width=128,Height=72});Check((await engine.InspectAsync(visualized[0])).Video?.Width==128,"Audio visualization failed");
         var cover=Path.Combine(directory,"Cover.png");await ProcessRunner.RunAsync(encoder,["-v","error","-f","lavfi","-i","color=c=red:s=64x64","-frames:v","1",cover]);var still=await engine.ToolAsync("audioToVideo",audio,directory,new(){Width=128,Height=72,Visualization="image",VisualizationImage=cover});Check((await engine.InspectAsync(still[0])).Video?.Width==128,"Still-image visualization failed");
         var compressed=await engine.ToolAsync("compress",[source],directory,new(){TargetBytes=100000});Check(new FileInfo(compressed[0]).Length<=100000,"Compression ignored target");
+        // Recordings of a selected screen area are often odd-sized; H.264 4:2:0 output needs even dimensions.
+        var oddArea=Path.Combine(directory,"Odd area.mov");await ProcessRunner.RunAsync(encoder,["-v","error","-f","lavfi","-i","testsrc=size=97x65:rate=12:duration=2","-f","lavfi","-i","sine=duration=2:sample_rate=48000","-c:v","libx264","-pix_fmt","yuv444p","-c:a","aac","-shortest",oddArea]);Check((await engine.InspectAsync(oddArea)).Video is {Width:97,Height:65},"Odd-sized video fixture was rounded");
+        foreach(var (tool,oddOptions) in new (string,MediaOptions)[]{("trimVideo",new(){Start=.25,End=1.25}),("changeVideoSpeed",new(){Speed=2}),("redactVideo",new(){Regions=[new(0,0,32,32)]}),("splitVideo",new(){EqualClips=2}),("compress",new(){ReductionPercent=50})})
+        {var edited=await engine.ToolAsync(tool,[oddArea],directory,oddOptions);Check((await engine.InspectAsync(edited[0])).Video is {Width:98,Height:66},"An odd-sized video could not be edited with "+tool);}
+        // VP9 and MPEG-4 accept odd sizes, so WebM and AVI edits keep the original frame.
+        foreach(var (oddExt,oddCodec) in new[]{("webm","libvpx-vp9"),("avi","mpeg4")})
+        {var oddOther=Path.Combine(directory,"Odd area."+oddExt);await ProcessRunner.RunAsync(encoder,["-v","error","-f","lavfi","-i","testsrc=size=97x65:rate=12:duration=2","-c:v",oddCodec,oddOther]);foreach(var (tool,toolOptions) in new (string,MediaOptions)[]{("trimVideo",new(){Start=.25,End=1.25}),("changeVideoSpeed",new(){Speed=2}),("redactVideo",new(){Regions=[new(0,0,32,32)]})})
+        {var kept=await engine.ToolAsync(tool,[oddOther],directory,toolOptions);Check((await engine.InspectAsync(kept[0])).Video is {Width:97,Height:65},"An odd-sized "+oddExt+" "+tool+" edit was padded");}}
         var metadata=await engine.ToolAsync("removeMetadata",[source],directory,new());Check((await engine.InspectAsync(metadata[0])).Video is not null,"Metadata export failed");
         foreach(var ext in MediaEngine.AudioFormats)
         {
@@ -344,6 +379,12 @@ if(Environment.GetEnvironmentVariable("NASHI_VERIFY_DOWNLOAD_TOOLS")=="1"&&Envir
         var tagged=await metadata.WriteAsync([photo],directory,false,new Dictionary<string,string>{{"EXIF:Artist","Nashi fixture"}});
         Check((await metadata.ReadAsync(tagged[0])).GetValueOrDefault("EXIF:Artist")=="Nashi fixture","ExifTool did not write and read back a tag");
         Check(!(await metadata.ReadAsync(photo)).ContainsKey("EXIF:Artist"),"Metadata editing changed the original");
+        var tiff=Path.Combine(directory,"Fixture.tif");using(var image=new ImageMagick.MagickImage(ImageMagick.MagickColors.Gold,16,16))image.Write(tiff,ImageMagick.MagickFormat.Tiff);
+        var taggedTiff=await metadata.WriteAsync([tiff],directory,false,new Dictionary<string,string>{{"EXIF:Artist","Private TIFF author"},{"EXIF:Software","Private TIFF app"}});
+        Check((await metadata.ReadAsync(taggedTiff[0])).GetValueOrDefault("EXIF:Artist")=="Private TIFF author","ExifTool did not write TIFF IFD0 tags");
+        var cleanedTiff=await metadata.WriteAsync(taggedTiff,directory,true);
+        var cleanedTiffTags=await metadata.ReadAsync(cleanedTiff[0]);
+        Check(!cleanedTiffTags.ContainsKey("EXIF:Artist")&&!cleanedTiffTags.ContainsKey("EXIF:Software"),"Remove all metadata retained TIFF IFD0 identifying tags");
 
         // Regression check: Non-ASCII TMP/TEMP, non-ASCII and Turkish file paths, multiline with bare CR, and leading space
         var prevTmp = Environment.GetEnvironmentVariable("TMP");

@@ -4,8 +4,12 @@
 "%@  Convert" = "%@  Convert";
 "%@  File actions" = "%@  File actions";
 "%@  Tools" = "%@  Tools";
+"%@ (Not installed)" = "%@ (Not installed)";
 "%@ QR code found." = "%@ QR code found.";
 "%@ QR codes found." = "%@ QR codes found.";
+"%@ QR codes on page %@ were found, but the content is not text." = "%@ QR codes on page %@ were found, but the content is not text.";
+"%@ QR codes on page %lld were found, but the content is not text." = "%@ QR codes on page %lld were found, but the content is not text.";
+"%@ QR codes were found, but the content is not text." = "%@ QR codes were found, but the content is not text.";
 "%@ annotations" = "%@ annotations";
 "%@ areas selected" = "%@ areas selected";
 "%@ exports" = "%@ exports";
@@ -17,6 +21,7 @@
 "%@ is not installed." = "%@ is not installed.";
 "%@ is structural or read-only metadata." = "%@ is structural or read-only metadata.";
 "%@ items" = "%@ items";
+"%@ percent" = "%@ percent";
 "%@ photos" = "%@ photos";
 "%@ ready to paste." = "%@ ready to paste.";
 "%@ selected" = "%@ selected";
@@ -34,8 +39,12 @@
 "%lld  Convert" = "%lld  Convert";
 "%lld  File actions" = "%lld  File actions";
 "%lld  Tools" = "%lld  Tools";
+"%lld (Not installed)" = "%lld (Not installed)";
 "%lld QR code found." = "%lld QR code found.";
 "%lld QR codes found." = "%lld QR codes found.";
+"%lld QR codes on page %@ were found, but the content is not text." = "%lld QR codes on page %@ were found, but the content is not text.";
+"%lld QR codes on page %lld were found, but the content is not text." = "%lld QR codes on page %lld were found, but the content is not text.";
+"%lld QR codes were found, but the content is not text." = "%lld QR codes were found, but the content is not text.";
 "%lld annotations" = "%lld annotations";
 "%lld areas selected" = "%lld areas selected";
 "%lld exports" = "%lld exports";
@@ -47,6 +56,7 @@
 "%lld is not installed." = "%lld is not installed.";
 "%lld is structural or read-only metadata." = "%lld is structural or read-only metadata.";
 "%lld items" = "%lld items";
+"%lld percent" = "%lld percent";
 "%lld photos" = "%lld photos";
 "%lld ready to paste." = "%lld ready to paste.";
 "%lld selected" = "%lld selected";
@@ -131,6 +141,10 @@
 "A PHOTO IN THIS POST IS UNAVAILABLE. TRY A FRESH PUBLIC POST LINK." = "A PHOTO IN THIS POST IS UNAVAILABLE. TRY A FRESH PUBLIC POST LINK.";
 "A PHOTO IS UNAVAILABLE. TRY A FRESH PUBLIC POST LINK." = "A PHOTO IS UNAVAILABLE. TRY A FRESH PUBLIC POST LINK.";
 "A PLACE FOR FRESH FILES." = "A PLACE FOR FRESH FILES.";
+"A QR CODE WAS FOUND, BUT THE CONTENT IS NOT TEXT." = "A QR CODE WAS FOUND, BUT THE CONTENT IS NOT TEXT.";
+"A QR code on page %@ was found, but the content is not text." = "A QR code on page %@ was found, but the content is not text.";
+"A QR code on page %lld was found, but the content is not text." = "A QR code on page %lld was found, but the content is not text.";
+"A QR code was found, but the content is not text." = "A QR code was found, but the content is not text.";
 "A SELECTED ITEM IS MISSING." = "A SELECTED ITEM IS MISSING.";
 "A SNAPSHOT TIME IS OUTSIDE THE VIDEO." = "A SNAPSHOT TIME IS OUTSIDE THE VIDEO.";
 "A SPLIT POINT LIES OUTSIDE THE VIDEO." = "A SPLIT POINT LIES OUTSIDE THE VIDEO.";
@@ -483,6 +497,7 @@
 "CHOOSE SUPPORTED GIF AND AUDIO SAMPLE SETTINGS." = "CHOOSE SUPPORTED GIF AND AUDIO SAMPLE SETTINGS.";
 "CHOOSE SUPPORTED LOUDNESS TARGETS." = "CHOOSE SUPPORTED LOUDNESS TARGETS.";
 "CHOOSE UP TO 10,000 OUTPUT PAGES." = "CHOOSE UP TO 10,000 OUTPUT PAGES.";
+"CHOOSE UP TO 20 EXCLUDED APPLICATION NAMES." = "CHOOSE UP TO 20 EXCLUDED APPLICATION NAMES.";
 "CHOOSE UP TO 4 GB OF FILES." = "CHOOSE UP TO 4 GB OF FILES.";
 "CHOOSE VALID BACKGROUND AND IMAGE DIMENSIONS." = "CHOOSE VALID BACKGROUND AND IMAGE DIMENSIONS.";
 "CHOOSE VALID COLLAGE SPACING AND COLUMNS." = "CHOOSE VALID COLLAGE SPACING AND COLUMNS.";
@@ -688,6 +703,7 @@
 "Choose supported export defaults." = "Choose supported export defaults.";
 "Choose supported loudness targets." = "Choose supported loudness targets.";
 "Choose up to 10,000 output pages." = "Choose up to 10,000 output pages.";
+"Choose up to 20 excluded application names." = "Choose up to 20 excluded application names.";
 "Choose up to 4 GB of files." = "Choose up to 4 GB of files.";
 "Choose valid PDF pages." = "Choose valid PDF pages.";
 "Choose valid background and image dimensions." = "Choose valid background and image dimensions.";
@@ -792,6 +808,10 @@
 "Copy path" = "Copy path";
 "Corner radius" = "Corner radius";
 "Corners" = "Corners";
+"Could not add page %@ of %@." = "Could not add page %@ of %@.";
+"Could not add page %@ of %lld." = "Could not add page %@ of %lld.";
+"Could not add page %lld of %@." = "Could not add page %lld of %@.";
+"Could not add page %lld of %lld." = "Could not add page %lld of %lld.";
 "Could not copy the QR code." = "Could not copy the QR code.";
 "Could not copy the QR codes." = "Could not copy the QR codes.";
 "Could not copy the selected file paths." = "Could not copy the selected file paths.";
@@ -896,6 +916,7 @@
 "DRAG EITHER EDGE TO RESIZE THE RANGE, OR DRAG ITS MIDDLE TO MOVE IT." = "DRAG EITHER EDGE TO RESIZE THE RANGE, OR DRAG ITS MIDDLE TO MOVE IT.";
 "DRAG INSIDE TO MOVE. DRAG NEAR A CORNER TO RESIZE. DRAG OUTSIDE TO START A NEW SELECTION." = "DRAG INSIDE TO MOVE. DRAG NEAR A CORNER TO RESIZE. DRAG OUTSIDE TO START A NEW SELECTION.";
 "DRAG ON THE PREVIEW TO ADD AN AREA. EACH AREA IS SAVED INTO THE NEW COPY." = "DRAG ON THE PREVIEW TO ADD AN AREA. EACH AREA IS SAVED INTO THE NEW COPY.";
+"DRAG OVER EACH AREA TO COVER, THEN PICK HOW IT IS HIDDEN." = "DRAG OVER EACH AREA TO COVER, THEN PICK HOW IT IS HIDDEN.";
 "DRAG SHORTCUTS" = "DRAG SHORTCUTS";
 "DRAG THE STACK TO CARRY ALL FILES. DRAG THE PAPERCLIP TO MOVE FLOAT." = "DRAG THE STACK TO CARRY ALL FILES. DRAG THE PAPERCLIP TO MOVE FLOAT.";
 "DRAG TO DRAW WITH THE SELECTED TOOL. USE SELECT / MOVE TO EDIT AN EXISTING ANNOTATION." = "DRAG TO DRAW WITH THE SELECTED TOOL. USE SELECT / MOVE TO EDIT AN EXISTING ANNOTATION.";
@@ -993,6 +1014,7 @@
 "Drag either edge to resize the range, or drag its middle to move it." = "Drag either edge to resize the range, or drag its middle to move it.";
 "Drag inside to move. Drag near a corner to resize. Drag outside to start a new selection." = "Drag inside to move. Drag near a corner to resize. Drag outside to start a new selection.";
 "Drag on the preview to add an area. Each area is saved into the new copy." = "Drag on the preview to add an area. Each area is saved into the new copy.";
+"Drag over each area to cover, then pick how it is hidden." = "Drag over each area to cover, then pick how it is hidden.";
 "Drag shortcuts" = "Drag shortcuts";
 "Drag the stack to carry all files. Drag the paperclip to move Float." = "Drag the stack to carry all files. Drag the paperclip to move Float.";
 "Drag to draw with the selected tool. Use Select / Move to edit an existing annotation." = "Drag to draw with the selected tool. Use Select / Move to edit an existing annotation.";
@@ -1030,6 +1052,8 @@
 "EPUB layout" = "EPUB layout";
 "ESC TO CLOSE" = "ESC TO CLOSE";
 "EVERYTHING HAS A NEXT FORM." = "EVERYTHING HAS A NEXT FORM.";
+"EXCLUDED APPLICATION PROCESS NAMES" = "EXCLUDED APPLICATION PROCESS NAMES";
+"EXECUTABLE NAMES SEPARATED BY COMMAS, FOR EXAMPLE: PHOTOSHOP, ILLUSTRATOR. LEAVE BLANK TO KEEP SHORTCUTS ACTIVE EVERYWHERE." = "EXECUTABLE NAMES SEPARATED BY COMMAS, FOR EXAMPLE: PHOTOSHOP, ILLUSTRATOR. LEAVE BLANK TO KEEP SHORTCUTS ACTIVE EVERYWHERE.";
 "EXPAND FLOAT" = "EXPAND FLOAT";
 "EXPANDED UPDATE IS TOO LARGE." = "EXPANDED UPDATE IS TOO LARGE.";
 "EXPORT CLIPS" = "EXPORT CLIPS";
@@ -1068,6 +1092,8 @@
 "Every redaction area must have positive dimensions and fit completely inside the %lld × %@ pixel image. Adjust the areas for this image and try again." = "Every redaction area must have positive dimensions and fit completely inside the %lld × %@ pixel image. Adjust the areas for this image and try again.";
 "Every redaction area must have positive dimensions and fit completely inside the %lld × %lld pixel image. Adjust the areas for this image and try again." = "Every redaction area must have positive dimensions and fit completely inside the %lld × %lld pixel image. Adjust the areas for this image and try again.";
 "Everything has a next form." = "Everything has a next form.";
+"Excluded application process names" = "Excluded application process names";
+"Executable names separated by commas, for example: Photoshop, Illustrator. Leave blank to keep shortcuts active everywhere." = "Executable names separated by commas, for example: Photoshop, Illustrator. Leave blank to keep shortcuts active everywhere.";
 "Expand Float" = "Expand Float";
 "Expanded update is too large." = "Expanded update is too large.";
 "Export One Video" = "Export One Video";
@@ -1297,6 +1323,7 @@
 "IMAGE SIZE" = "IMAGE SIZE";
 "IMAGES" = "IMAGES";
 "IMAGES, VIDEOS, DOCUMENTS, AND ALL THE LITTLE THINGS IN BETWEEN." = "IMAGES, VIDEOS, DOCUMENTS, AND ALL THE LITTLE THINGS IN BETWEEN.";
+"IN PROGRESS" = "IN PROGRESS";
 "INK COLOR" = "INK COLOR";
 "INPUT AND OUTPUT FORMAT." = "INPUT AND OUTPUT FORMAT.";
 "INPUT FORMAT" = "INPUT FORMAT";
@@ -1328,6 +1355,7 @@
 "Image size" = "Image size";
 "Images" = "Images";
 "Images, videos, documents, and all the little things in between." = "Images, videos, documents, and all the little things in between.";
+"In progress" = "In progress";
 "Ink color" = "Ink color";
 "Input and output format." = "Input and output format.";
 "Input format" = "Input format";
@@ -1569,6 +1597,7 @@
 "NASHI SETTINGS" = "NASHI SETTINGS";
 "NASHI TOOLS WHEEL" = "NASHI TOOLS WHEEL";
 "NASHI UPDATE" = "NASHI UPDATE";
+"NASHI UPDATE AVAILABLE" = "NASHI UPDATE AVAILABLE";
 "NASHI UPDATE COULD NOT FINISH" = "NASHI UPDATE COULD NOT FINISH";
 "NASHI WEB MEDIA WHEEL" = "NASHI WEB MEDIA WHEEL";
 "NASHI · FEATURES & SHORTCUTS" = "NASHI · FEATURES & SHORTCUTS";
@@ -1625,6 +1654,7 @@
 "Nashi saves results beside the originals. Allow a folder once to include every folder inside it." = "Nashi saves results beside the originals. Allow a folder once to include every folder inside it.";
 "Nashi tools wheel" = "Nashi tools wheel";
 "Nashi update" = "Nashi update";
+"Nashi update available" = "Nashi update available";
 "Nashi update could not finish" = "Nashi update could not finish";
 "Nashi web media wheel" = "Nashi web media wheel";
 "Nashi · Features & shortcuts" = "Nashi · Features & shortcuts";
@@ -1779,6 +1809,7 @@
 "PASTED IMAGE" = "PASTED IMAGE";
 "PASTED TEXT" = "PASTED TEXT";
 "PAUSE" = "PAUSE";
+"PAUSE NASHI SHORTCUTS IN THESE APPLICATIONS" = "PAUSE NASHI SHORTCUTS IN THESE APPLICATIONS";
 "PDF FORM APPEARANCES COULD NOT BE PREPARED." = "PDF FORM APPEARANCES COULD NOT BE PREPARED.";
 "PDF LAYOUT" = "PDF LAYOUT";
 "PDF OUTPUT LAYOUT" = "PDF OUTPUT LAYOUT";
@@ -1843,6 +1874,7 @@
 "PROCESSED PREVIEW. CHOOSE ORIGINAL TO EDIT AREAS." = "PROCESSED PREVIEW. CHOOSE ORIGINAL TO EDIT AREAS.";
 "PROCESSING MEDIA…" = "PROCESSING MEDIA…";
 "PROCESSING…" = "PROCESSING…";
+"PROGRESS" = "PROGRESS";
 "PROTECTED MEDIA CANNOT BE DOWNLOADED." = "PROTECTED MEDIA CANNOT BE DOWNLOADED.";
 "PUBLIC REPOSITORY · NO TOKEN NEEDED" = "PUBLIC REPOSITORY · NO TOKEN NEEDED";
 "PUBLIC UPDATES WORK WITHOUT A TOKEN." = "PUBLIC UPDATES WORK WITHOUT A TOKEN.";
@@ -1869,6 +1901,7 @@
 "Pasted image" = "Pasted image";
 "Pasted text" = "Pasted text";
 "Pause" = "Pause";
+"Pause Nashi shortcuts in these applications" = "Pause Nashi shortcuts in these applications";
 "Photo %@" = "Photo %@";
 "Photo %@ of %@…" = "Photo %@ of %@…";
 "Photo %@ of %lld…" = "Photo %@ of %lld…";
@@ -1932,6 +1965,7 @@
 "Processing %lld…" = "Processing %lld…";
 "Processing media…" = "Processing media…";
 "Processing…" = "Processing…";
+"Progress" = "Progress";
 "Protected media cannot be downloaded." = "Protected media cannot be downloaded.";
 "Public repository · No token needed" = "Public repository · No token needed";
 "Public updates work without a token." = "Public updates work without a token.";
@@ -2536,6 +2570,7 @@
 "THIS PAGES FILE IS TOO LARGE OR IS NOT A REGULAR DOCUMENT FILE." = "THIS PAGES FILE IS TOO LARGE OR IS NOT A REGULAR DOCUMENT FILE.";
 "THIS PDF CONTAINS ACCESSIBILITY TAGS. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED." = "THIS PDF CONTAINS ACCESSIBILITY TAGS. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED.";
 "THIS PDF CONTAINS CUSTOM PAGE LABELS. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED." = "THIS PDF CONTAINS CUSTOM PAGE LABELS. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED.";
+"THIS PDF CONTAINS DIGITAL SIGNATURES. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED." = "THIS PDF CONTAINS DIGITAL SIGNATURES. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED.";
 "THIS PDF CONTAINS DIGITAL SIGNATURES. THIS PAGE OPERATION CANNOT SAFELY PRESERVE THAT FEATURE. NO COPY WAS EXPORTED." = "THIS PDF CONTAINS DIGITAL SIGNATURES. THIS PAGE OPERATION CANNOT SAFELY PRESERVE THAT FEATURE. NO COPY WAS EXPORTED.";
 "THIS PDF CONTAINS EMBEDDED FILES. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED." = "THIS PDF CONTAINS EMBEDDED FILES. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED.";
 "THIS PDF CONTAINS FORM FIELDS. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED." = "THIS PDF CONTAINS FORM FIELDS. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED.";
@@ -2698,6 +2733,7 @@
 "These files have moved or were deleted." = "These files have moved or were deleted.";
 "This PDF contains accessibility tags. Metadata cleanup cannot safely preserve those features. No copy was exported." = "This PDF contains accessibility tags. Metadata cleanup cannot safely preserve those features. No copy was exported.";
 "This PDF contains custom page labels. Metadata cleanup cannot safely preserve those features. No copy was exported." = "This PDF contains custom page labels. Metadata cleanup cannot safely preserve those features. No copy was exported.";
+"This PDF contains digital signatures. Metadata cleanup cannot safely preserve those features. No copy was exported." = "This PDF contains digital signatures. Metadata cleanup cannot safely preserve those features. No copy was exported.";
 "This PDF contains digital signatures. This page operation cannot safely preserve that feature. No copy was exported." = "This PDF contains digital signatures. This page operation cannot safely preserve that feature. No copy was exported.";
 "This PDF contains embedded files. Metadata cleanup cannot safely preserve those features. No copy was exported." = "This PDF contains embedded files. Metadata cleanup cannot safely preserve those features. No copy was exported.";
 "This PDF contains form fields. Metadata cleanup cannot safely preserve those features. No copy was exported." = "This PDF contains form fields. Metadata cleanup cannot safely preserve those features. No copy was exported.";

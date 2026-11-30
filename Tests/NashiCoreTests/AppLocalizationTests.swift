@@ -13,6 +13,18 @@ final class AppLocalizationTests:XCTestCase {
         XCTAssertEqual(AppLocalization.text("READ QR CODES",language:"tr"),"QR KODLARINI OKU")
         XCTAssertEqual(AppLocalization.text("Resize Image".uppercased(),language:"tr"),"GÖRSELİ BOYUTLANDIR")
     }
+    func testEveryToolHasItsOwnTranslatedName() {
+        // Trim Video and Crop Video once both read "Videoyu Kırp" in Turkish.
+        let titles=Set(FeatureCatalog.toolNames.values).union(ToolKind.allCases.map(\.title))
+        for language in ["tr","fr"] {
+            let names=Dictionary(grouping:titles) { AppLocalization.text($0,language:language) }
+            for (name,sources) in names where sources.count>1 {
+                XCTFail("\(language): \(sources.sorted()) all read \"\(name)\"")
+            }
+        }
+        XCTAssertEqual(AppLocalization.text("Trim Video",language:"tr"),"Videoyu Kısalt")
+        XCTAssertEqual(AppLocalization.text("Crop Video",language:"tr"),"Videoyu Kırp")
+    }
     func testWordBoundTemplatesDoNotSwallowProseOrTitles() {
         XCTAssertNotEqual(AppLocalization.text("Add or change files",language:"tr"),"Add or change dosya")
         XCTAssertEqual(AppLocalization.text("3 files",language:"tr"),"3 dosya")
@@ -112,6 +124,16 @@ final class AppLocalizationTests:XCTestCase {
         XCTAssertEqual(AppLocalization.text("1 selected",language:"tr"),"1 seçili")
         XCTAssertEqual(AppLocalization.text("1 selected",language:"en"),"1 selected")
     }
+    /// JobProgressBar (ProgressToast.swift): the label and value VoiceOver reads for a running job's progress bar.
+    func testProgressBarAccessibilityCopyIsTranslated() {
+        XCTAssertEqual(AppLocalization.text("In progress",language:"tr"),"Devam ediyor")
+        XCTAssertEqual(AppLocalization.text("In progress",language:"fr"),"En cours")
+        XCTAssertEqual(AppLocalization.text("Progress",language:"tr"),"İlerleme")
+        XCTAssertEqual(AppLocalization.text("Progress",language:"fr"),"Progression")
+        XCTAssertEqual(AppLocalization.text("40 percent",language:"tr"),"Yüzde 40")
+        XCTAssertEqual(AppLocalization.text("40 percent",language:"fr"),"40 pour cent")
+        XCTAssertEqual(AppLocalization.text("40 percent",language:"en"),"40 percent")
+    }
     /// Crop and redact batches report "<file name>: <message>". The message is translated; the file name, even one
     /// that contains ": " followed by catalogued copy, stays exactly as it is.
     func testFilePrefixedBatchErrorsTranslateOnlyTheMessage() throws {
@@ -140,6 +162,14 @@ final class AppLocalizationTests:XCTestCase {
         for source in ["Output: Choose an image.","Version 1.2: Choose an image.","photo.png: Choose an image. Again"] {
             XCTAssertEqual(AppLocalization.text(source,language:"tr"),source)
         }
+    }
+    /// VoiceOver reads the menu bar icon's NSImage.accessibilityDescription, a plain String that NashiArtwork.menuIcon
+    /// looks up through L10n.text while an update is waiting.
+    func testMenuBarUpdateIconDescriptionIsTranslated() {
+        XCTAssertEqual(AppLocalization.text("Nashi update available",language:"tr"),"Nashi güncellemesi hazır")
+        XCTAssertEqual(AppLocalization.text("Nashi update available",language:"fr"),"Mise à jour de Nashi disponible")
+        XCTAssertEqual(AppLocalization.text("Nashi update available",language:"en"),"Nashi update available")
+        XCTAssertEqual(AppLocalization.text("Nashi",language:"tr"),"Nashi")
     }
     /// Annotate Image: the Highlight tool name (ToolEditor's tool picker) and the parts of the canvas's VoiceOver value
     /// (ImageEditPreview.annotationCanvasValue), which is a String and is looked up part by part.
@@ -243,7 +273,7 @@ final class AppLocalizationTests:XCTestCase {
     }
     /// Remove Metadata shows its refusal through LText, so every feature sentence needs its own catalog entry.
     func testMetadataCleanupRefusalsAreTranslated() {
-        for feature in ["form fields","embedded files","optional content layers","accessibility tags","custom page labels"] {
+        for feature in ["digital signatures","form fields","embedded files","optional content layers","accessibility tags","custom page labels"] {
             let source="This PDF contains \(feature). Metadata cleanup cannot safely preserve those features. No copy was exported."
             XCTAssertNotEqual(AppLocalization.text(source,language:"tr"),source,feature)
             XCTAssertNotEqual(AppLocalization.text(source,language:"fr"),source,feature)
@@ -290,5 +320,11 @@ final class AppLocalizationTests:XCTestCase {
         XCTAssertEqual(AppLocalization.text("This subtitle timestamp is too large to convert: 99:00:00.000",language:"tr"),"Bu altyazı zaman damgası dönüştürülemeyecek kadar büyük: 99:00:00.000")
         XCTAssertEqual(AppLocalization.text("This subtitle timestamp is too large to convert: 99:00:00.000",language:"fr"),"Cet horodatage de sous-titre est trop grand pour être converti : 99:00:00.000")
         XCTAssertEqual(AppLocalization.text("Invalid subtitle timestamp: 00:01:75,000",language:"en"),"Invalid subtitle timestamp: 00:01:75,000")
+    }
+    /// Settings lists a selected terminal that is no longer installed by its bundle identifier.
+    func testMissingTerminalAppLabelKeepsTheBundleIdentifier() {
+        XCTAssertEqual(AppLocalization.text("dev.warp.Warp-Stable (Not installed)",language:"tr"),"dev.warp.Warp-Stable (Kurulu değil)")
+        XCTAssertEqual(AppLocalization.text("dev.warp.Warp-Stable (Not installed)",language:"fr"),"dev.warp.Warp-Stable (non installé)")
+        XCTAssertEqual(AppLocalization.text("dev.warp.Warp-Stable (Not installed)",language:"en"),"dev.warp.Warp-Stable (Not installed)")
     }
 }

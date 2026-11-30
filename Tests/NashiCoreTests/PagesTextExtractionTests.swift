@@ -53,6 +53,19 @@ final class PagesTextExtractionTests: XCTestCase {
         XCTAssertEqual(cellTexts(model), ["555\u{2011}0100"])
     }
 
+    func testOptionalHyphenSurvivesInParagraphsCellsAndHeaders() throws {
+        let word = "<w:p><w:r><w:t>co</w:t><w:softHyphen/><w:t>operate</w:t></w:r></w:p>"
+        let model = try convert(
+            body: word + "<w:tbl><w:tr><w:tc>\(word)</w:tc></w:tr></w:tbl>",
+            sections: "<w:headerReference w:type=\"default\" r:id=\"h\"/>",
+            parts: ["h": ("hdr", word)]
+        )
+        let expected = "co\u{00AD}operate"
+        XCTAssertEqual(paragraphTexts(model), [expected])
+        XCTAssertEqual(cellTexts(model), [expected])
+        XCTAssertEqual(model["header"] as? String, expected)
+    }
+
     private func run(_ text: String) -> String { "<w:r><w:t xml:space=\"preserve\">\(text)</w:t></w:r>" }
     private func paragraph(_ text: String) -> String { "<w:p>\(run(text))</w:p>" }
 
