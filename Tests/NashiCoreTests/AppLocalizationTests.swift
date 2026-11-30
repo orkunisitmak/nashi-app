@@ -13,6 +13,18 @@ final class AppLocalizationTests:XCTestCase {
         XCTAssertEqual(AppLocalization.text("READ QR CODES",language:"tr"),"QR KODLARINI OKU")
         XCTAssertEqual(AppLocalization.text("Resize Image".uppercased(),language:"tr"),"GÖRSELİ BOYUTLANDIR")
     }
+    func testEveryToolHasItsOwnTranslatedName() {
+        // Trim Video and Crop Video once both read "Videoyu Kırp" in Turkish.
+        let titles=Set(FeatureCatalog.toolNames.values).union(ToolKind.allCases.map(\.title))
+        for language in ["tr","fr"] {
+            let names=Dictionary(grouping:titles) { AppLocalization.text($0,language:language) }
+            for (name,sources) in names where sources.count>1 {
+                XCTFail("\(language): \(sources.sorted()) all read \"\(name)\"")
+            }
+        }
+        XCTAssertEqual(AppLocalization.text("Trim Video",language:"tr"),"Videoyu Kısalt")
+        XCTAssertEqual(AppLocalization.text("Crop Video",language:"tr"),"Videoyu Kırp")
+    }
     func testWordBoundTemplatesDoNotSwallowProseOrTitles() {
         XCTAssertNotEqual(AppLocalization.text("Add or change files",language:"tr"),"Add or change dosya")
         XCTAssertEqual(AppLocalization.text("3 files",language:"tr"),"3 dosya")
