@@ -1426,6 +1426,7 @@
   "Downloading {0}…": "Téléchargement de {0}…",
   "Media tools are ready.": "Les outils multimédias sont prêts.",
   "Verifying and preparing office tools…": "Vérification et préparation des outils bureautiques…",
+  "Preparing yt-dlp…": "Préparation de yt-dlp…",
   "The upstream download checksum did not match. Nothing was installed.": "La somme de contrôle du téléchargement amont ne correspond pas. Rien n’a été installé.",
   "The upstream server did not return a successful HTTPS download.": "Le serveur amont n’a pas fourni de téléchargement HTTPS réussi.",
   "The upstream download has an invalid size.": "Le téléchargement amont a une taille non valide.",

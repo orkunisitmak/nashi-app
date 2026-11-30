@@ -1854,6 +1854,7 @@
 "PREPARING PROCESSED PREVIEW…" = "İŞLENMİŞ ÖNİZLEME HAZIRLANIYOR…";
 "PREPARING VISUALIZATION…" = "GÖRSELLEŞTİRME HAZIRLANIYOR…";
 "PREPARING YOUR FILE…" = "DOSYAN HAZIRLANIYOR…";
+"PREPARING YT-DLP…" = "YT-DLP HAZIRLANIYOR…";
 "PREPARING…" = "HAZIRLANIYOR…";
 "PRESERVE METADATA" = "META VERİLERİ KORU";
 "PRESERVE ORIGINAL PAGES" = "ORİJİNAL SAYFALARI KORU";
@@ -1939,6 +1940,7 @@
 "Preparing processed preview…" = "İşlenmiş önizleme hazırlanıyor…";
 "Preparing visualization…" = "Görselleştirme hazırlanıyor…";
 "Preparing your file…" = "Dosyan hazırlanıyor…";
+"Preparing yt-dlp…" = "yt-dlp hazırlanıyor…";
 "Preparing…" = "Hazırlanıyor…";
 "Preserve metadata" = "Meta verileri koru";
 "Preserve original pages" = "Orijinal sayfaları koru";
