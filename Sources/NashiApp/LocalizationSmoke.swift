@@ -65,12 +65,25 @@ import NashiUpdates
         defer { UserDefaults.standard.setVolatileDomain(oldDomain,forName:UserDefaults.argumentDomain) }
         let wheel=WheelView(frame:NSRect(x:0,y:0,width:420,height:420));wheel.items=WindowPlacement.allCases.map{WheelItem(title:$0.title,symbol:"rectangle",windowPlacement:$0)};wheel.centerTitle="Pencere düzeni"
         try capture(wheel,"mac-window-wheel-turkish.png")
+        try menuIconChecks(oldDomain)
         UserDefaults.standard.setVolatileDomain(oldDomain,forName:UserDefaults.argumentDomain)
         try check(AXUIElementPerformAction(picker,kAXPressAction as CFString) == .success,"Language picker remains available after translating")
         await pause();key(126);key(36);await pause();await pause()
         try check(defaults.string(forKey:"appLanguage")=="en"&&texts(root).contains("Language"),"Switching back to English updates the same window")
         try check(attribute(draft,kAXValueAttribute) as? String==raw,"Switching back preserves the draft")
         defaults.removeObject(forKey:"appLanguage")
+    }
+    /// VoiceOver reads the menu bar icon's image description, so it must follow the language without a relaunch.
+    private func menuIconChecks(_ base:[String:Any])throws {
+        func use(_ language:String) { var domain=base;domain["appLanguage"]=language;UserDefaults.standard.setVolatileDomain(domain,forName:UserDefaults.argumentDomain) }
+        use("tr");try check(NashiArtwork.menuIcon(updateAvailable:true).accessibilityDescription=="Nashi güncellemesi hazır","Menu bar update icon is described in Turkish")
+        use("fr");try check(NashiArtwork.menuIcon(updateAvailable:true).accessibilityDescription=="Mise à jour de Nashi disponible","Menu bar update icon is described in French")
+        use("en");let button=NSButton(frame:NSRect(x:0,y:0,width:22,height:22));button.image=NashiArtwork.menuIcon(updateAvailable:true)
+        let redraw=NashiArtwork.keepMenuIconTranslated(button){true};defer { redraw.cancel() }
+        use("tr");NotificationCenter.default.post(name:.nashiLanguageChanged,object:nil)
+        try check(button.image?.accessibilityDescription=="Nashi güncellemesi hazır","Menu bar icon is redrawn in the new language after a switch")
+        use("en");NotificationCenter.default.post(name:.nashiLanguageChanged,object:nil)
+        try check(button.image?.accessibilityDescription=="Nashi update available","Menu bar icon switches back to English")
     }
 }
 private struct LanguageFixture:View {
