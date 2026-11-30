@@ -135,7 +135,8 @@ public enum WebTranscript {
         let session=URLSession(configuration:.ephemeral);defer { session.invalidateAndCancel() }
         let task=Task { try await session.data(for:request) }
         // Cancelling from the progress toast stops the request too.
-        let watcher=Task { while !task.isCancelled { if token.isCancelled { task.cancel();return };try? await Task.sleep(nanoseconds:200_000_000) } }
+        // Checks its own cancellation: the request finishing does not cancel `task`, so looping on that never ends.
+        let watcher=Task { while !Task.isCancelled { if token.isCancelled { task.cancel();return };try? await Task.sleep(nanoseconds:200_000_000) } }
         defer { watcher.cancel() }
         let (data,response)=try await task.value
         try token.check()
