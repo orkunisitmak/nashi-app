@@ -2245,6 +2245,7 @@
 "SMALLER FILES WITH STRONGER COMPRESSION." = "DES FICHIERS PLUS LÉGERS AVEC UNE COMPRESSION PLUS FORTE.";
 "SMALLEST" = "LE PLUS PETIT";
 "SOLID" = "PLEIN";
+"SOME TOOLS COULD NOT BE DOWNLOADED. TRY AGAIN IN A FEW MINUTES." = "CERTAINS OUTILS N’ONT PAS PU ÊTRE TÉLÉCHARGÉS. RÉESSAYEZ DANS QUELQUES MINUTES.";
 "SOUND AND HAPTIC FEEDBACK" = "RETOUR SONORE ET HAPTIQUE";
 "SOUND FEEDBACK" = "RETOUR SONORE";
 "SOUND FOLLOWS YOUR MAC’S VOLUME. HAPTICS NEED A COMPATIBLE FORCE TOUCH TRACKPAD." = "LE SON SUIT LE VOLUME DE VOTRE MAC. LE RETOUR HAPTIQUE NÉCESSITE UN TRACKPAD FORCE TOUCH COMPATIBLE.";
@@ -2424,6 +2425,7 @@
 "Smaller files with stronger compression." = "Des fichiers plus légers avec une compression plus forte.";
 "Smallest" = "Le plus petit";
 "Solid" = "Plein";
+"Some tools could not be downloaded. Try again in a few minutes." = "Certains outils n’ont pas pu être téléchargés. Réessayez dans quelques minutes.";
 "Sound and haptic feedback" = "Retour sonore et haptique";
 "Sound feedback" = "Retour sonore";
 "Sound follows your Mac’s volume. Haptics need a compatible Force Touch trackpad." = "Le son suit le volume de votre Mac. Le retour haptique nécessite un trackpad Force Touch compatible.";
@@ -2728,6 +2730,10 @@
 "The upstream download checksum did not match. Nothing was installed." = "La somme de contrôle du téléchargement amont ne correspond pas. Rien n’a été installé.";
 "The upstream download exceeds its size limit." = "Le téléchargement amont dépasse sa taille maximale.";
 "The upstream download has an invalid size." = "Le téléchargement amont a une taille non valide.";
+"The upstream server %@ returned HTTP %@." = "Le serveur amont %@ a renvoyé HTTP %@.";
+"The upstream server %@ returned HTTP %lld." = "Le serveur amont %@ a renvoyé HTTP %lld.";
+"The upstream server %lld returned HTTP %@." = "Le serveur amont %lld a renvoyé HTTP %@.";
+"The upstream server %lld returned HTTP %lld." = "Le serveur amont %lld a renvoyé HTTP %lld.";
 "The upstream server did not return a successful HTTPS download." = "Le serveur amont n’a pas fourni de téléchargement HTTPS réussi.";
 "The video has no readable dimensions." = "Les dimensions de la vidéo sont illisibles.";
 "These files have moved or were deleted." = "Ces fichiers ont été déplacés ou supprimés.";

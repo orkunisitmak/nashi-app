@@ -1430,6 +1430,8 @@
   "The upstream server did not return a successful HTTPS download.": "Le serveur amont n’a pas fourni de téléchargement HTTPS réussi.",
   "The upstream download has an invalid size.": "Le téléchargement amont a une taille non valide.",
   "The upstream download exceeds its size limit.": "Le téléchargement amont dépasse sa taille maximale.",
+  "The upstream server {0} returned HTTP {1}.": "Le serveur amont {0} a renvoyé HTTP {1}.",
+  "Some tools could not be downloaded. Try again in a few minutes.": "Certains outils n’ont pas pu être téléchargés. Réessayez dans quelques minutes.",
   "Upstream package has no regular {0} executable.": "Le paquet amont ne contient pas d’exécutable {0} ordinaire.",
   "Office tools ready.": "Outils bureautiques prêts.",
   "Office tools ready": "Outils bureautiques prêts",
