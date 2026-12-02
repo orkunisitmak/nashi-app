@@ -24,6 +24,8 @@ public enum WebTranscript {
             for key in ["\(language)-orig","\(base)-orig",language,base] {
                 if let found=automatic.first(where:{$0.lowercased()==key.lowercased()}) { return Track(language:found,automatic:true) }
             }
+            // A known language with no track of its own: any other track would be another language.
+            return nil
         }
         // Without a declared language, the original-audio captions still name it.
         if let original=automatic.first(where:{$0.hasSuffix("-orig")}) { return Track(language:original,automatic:true) }
@@ -69,28 +71,40 @@ public enum WebTranscript {
             guard !piece.isEmpty else { continue }
             let start=(event["tStartMs"] as? NSNumber)?.intValue ?? 0,duration=(event["dDurationMs"] as? NSNumber)?.intValue ?? 0
             if let previousEnd,start-previousEnd>=2000,!current.isEmpty { paragraphs.append(current.joined(separator:" "));current=[] }
-            current.append(piece);previousEnd=max(previousEnd ?? 0,start+duration)
+            appendCue(piece,to:&current);previousEnd=max(previousEnd ?? 0,start+duration)
         }
         if !current.isEmpty { paragraphs.append(current.joined(separator:" ")) }
         return paragraphs.joined(separator:"\n\n")
     }
 
-    /// WebVTT or SRT: drops headers, cue numbers, timings, tags and the rolling
-    /// repeats of automatic captions, where each cue starts with the previous line.
+    /// WebVTT or SRT: drops headers, comment and style blocks, cue identifiers, timings,
+    /// tags and the rolling repeats of automatic captions, where each cue starts with the previous line.
     public static func text(fromCaptions source:String)->String {
         let lines=source.replacingOccurrences(of:"\r\n",with:"\n").replacingOccurrences(of:"\r",with:"\n").components(separatedBy:"\n")
-        var output:[String]=[],inHeader=lines.first?.hasPrefix("WEBVTT")==true
+        var output:[String]=[],skippingBlock=lines.first?.hasPrefix("WEBVTT")==true
         for (index,raw) in lines.enumerated() {
             let line=raw.trimmingCharacters(in:.whitespaces)
-            if inHeader { if line.isEmpty { inHeader=false };continue }
-            if line.isEmpty || line.contains("-->") { continue }
-            // A cue number sits directly above its timing line; other numbers are speech.
-            if line.allSatisfy(\.isNumber),index+1<lines.count,lines[index+1].contains("-->") { continue }
+            if line.isEmpty { skippingBlock=false;continue }
+            if skippingBlock { continue }
+            let startsBlock=index==0 || lines[index-1].trimmingCharacters(in:.whitespaces).isEmpty
+            if startsBlock,let keyword=line.split(separator:" ",maxSplits:1).first,["NOTE","STYLE","REGION"].contains(String(keyword)) { skippingBlock=true;continue }
+            if line.contains("-->") { continue }
+            // The line directly above a timing line names the cue (SRT numbers, any WebVTT identifier); text follows the timing line.
+            if index+1<lines.count,lines[index+1].contains("-->") { continue }
             let text=clean(line.replacingOccurrences(of:"<[^>]*>",with:"",options:.regularExpression))
-            if text.isEmpty || output.last==text { continue }
-            output.append(text)
+            if !text.isEmpty { appendCue(text,to:&output) }
         }
         return output.joined(separator:" ")
+    }
+
+    /// Adds a cue's text unless it repeats the previous one. A cue that only extends the
+    /// previous one ("Hello world", then "Hello world again") replaces it.
+    static func appendCue(_ text:String,to output:inout [String]) {
+        if let last=output.last {
+            if text==last { return }
+            if text.hasPrefix(last+" ") { output[output.count-1]=text;return }
+        }
+        output.append(text)
     }
 
     private static func clean(_ text:String)->String {
