@@ -2497,6 +2497,7 @@
 "THE ARCHIVE HAS TOO MANY ENTRIES (100,000 LIMIT)." = "THE ARCHIVE HAS TOO MANY ENTRIES (100,000 LIMIT).";
 "THE CLIPPING EXCEEDS 200 MB." = "THE CLIPPING EXCEEDS 200 MB.";
 "THE CLIPPING HAS NO READABLE TEXT. INCLUDE ITS ORIGINAL RESOURCE FORK/APPLEDOUBLE SIDECAR, OR PASTE ITS TEXT INTO NASHI." = "THE CLIPPING HAS NO READABLE TEXT. INCLUDE ITS ORIGINAL RESOURCE FORK/APPLEDOUBLE SIDECAR, OR PASTE ITS TEXT INTO NASHI.";
+"THE COMPRESSED STREAM IS DAMAGED AND FAILS ITS INTEGRITY CHECK." = "THE COMPRESSED STREAM IS DAMAGED AND FAILS ITS INTEGRITY CHECK.";
 "THE DOCUMENT HAS NO EDITABLE BODY." = "THE DOCUMENT HAS NO EDITABLE BODY.";
 "THE DOCUMENT PACKAGE IS TOO LARGE OR CONTAINS DUPLICATE ENTRIES." = "THE DOCUMENT PACKAGE IS TOO LARGE OR CONTAINS DUPLICATE ENTRIES.";
 "THE DOCUMENT XML IS NOT SUPPORTED." = "THE DOCUMENT XML IS NOT SUPPORTED.";
@@ -2552,6 +2553,7 @@
 "THE VIDEO HAS NO READABLE DIMENSIONS." = "THE VIDEO HAS NO READABLE DIMENSIONS.";
 "THESE FILES HAVE MOVED OR WERE DELETED." = "THESE FILES HAVE MOVED OR WERE DELETED.";
 "THIS ARCHIVE IS PROTECTED. ENTER ITS PASSWORD." = "THIS ARCHIVE IS PROTECTED. ENTER ITS PASSWORD.";
+"THIS ARCHIVE NESTS A GZIP STREAM INSIDE ANOTHER COMPRESSION LAYER, WHICH CANNOT BE CHECKED FOR DAMAGE." = "THIS ARCHIVE NESTS A GZIP STREAM INSIDE ANOTHER COMPRESSION LAYER, WHICH CANNOT BE CHECKED FOR DAMAGE.";
 "THIS CROP APPLIES TO EVERY SELECTED IMAGE AND MUST FIT INSIDE EACH ONE." = "THIS CROP APPLIES TO EVERY SELECTED IMAGE AND MUST FIT INSIDE EACH ONE.";
 "THIS DOCUMENT NESTS ITS CONTENT TOO DEEPLY TO CONVERT." = "THIS DOCUMENT NESTS ITS CONTENT TOO DEEPLY TO CONVERT.";
 "THIS FILE HAS MOVED OR WAS DELETED." = "THIS FILE HAS MOVED OR WAS DELETED.";
@@ -2671,6 +2673,7 @@
 "The archive has too many entries (100,000 limit)." = "The archive has too many entries (100,000 limit).";
 "The clipping exceeds 200 MB." = "The clipping exceeds 200 MB.";
 "The clipping has no readable text. Include its original resource fork/AppleDouble sidecar, or paste its text into Nashi." = "The clipping has no readable text. Include its original resource fork/AppleDouble sidecar, or paste its text into Nashi.";
+"The compressed stream is damaged and fails its integrity check." = "The compressed stream is damaged and fails its integrity check.";
 "The crop rectangle must fit completely inside the %@ × %@ pixel image." = "The crop rectangle must fit completely inside the %@ × %@ pixel image.";
 "The crop rectangle must fit completely inside the %@ × %lld pixel image." = "The crop rectangle must fit completely inside the %@ × %lld pixel image.";
 "The crop rectangle must fit completely inside the %lld × %@ pixel image." = "The crop rectangle must fit completely inside the %lld × %@ pixel image.";
@@ -2765,6 +2768,7 @@
 "This Word document contains duplicate style identifiers. It could not be converted to Pages." = "This Word document contains duplicate style identifiers. It could not be converted to Pages.";
 "This Word document has no editable body." = "This Word document has no editable body.";
 "This archive is protected. Enter its password." = "This archive is protected. Enter its password.";
+"This archive nests a GZIP stream inside another compression layer, which cannot be checked for damage." = "This archive nests a GZIP stream inside another compression layer, which cannot be checked for damage.";
 "This conversion is not available for %@." = "This conversion is not available for %@.";
 "This conversion is not available for %lld." = "This conversion is not available for %lld.";
 "This crop applies to every selected image and must fit inside each one." = "This crop applies to every selected image and must fit inside each one.";

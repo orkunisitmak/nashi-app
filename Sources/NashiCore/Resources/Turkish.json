@@ -1137,6 +1137,8 @@
   "The password is incorrect, or the archive is damaged.": "Parola yanlış ya da arşiv bozuk.",
   "The archive has too many entries (100,000 limit).": "Arşivde çok fazla öğe var (sınır 100.000).",
   "The archive expands beyond the 20 GB safety limit.": "Arşiv açıldığında 20 GB'lık güvenlik sınırını aşıyor.",
+  "The compressed stream is damaged and fails its integrity check.": "Sıkıştırılmış veri bozuk ve bütünlük denetiminden geçmiyor.",
+  "This archive nests a GZIP stream inside another compression layer, which cannot be checked for damage.": "Bu arşivde başka bir sıkıştırma katmanının içinde GZIP verisi var; bu veri bozukluk açısından denetlenemiyor.",
   "An archive hard link does not point to a regular file.": "Arşivdeki bir sabit bağlantı normal bir dosyayı göstermiyor.",
   "Cannot start update installer.": "Güncelleme yükleyicisi başlatılamadı.",
   "Choose 2–100 images for a collage.": "Kolaj için 2–100 arası görsel seç.",
