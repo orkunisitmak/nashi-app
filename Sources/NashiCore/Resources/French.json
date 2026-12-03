@@ -1132,6 +1132,8 @@
   "The password is incorrect, or the archive is damaged.": "Le mot de passe est incorrect ou l’archive est endommagée.",
   "The archive has too many entries (100,000 limit).": "L’archive contient trop d’entrées (limite de 100 000).",
   "The archive expands beyond the 20 GB safety limit.": "Une fois décompressée, l’archive dépasse la limite de sécurité de 20 Go.",
+  "The compressed stream is damaged and fails its integrity check.": "Le flux compressé est endommagé et échoue au contrôle d’intégrité.",
+  "This archive nests a GZIP stream inside another compression layer, which cannot be checked for damage.": "Cette archive contient un flux GZIP imbriqué dans une autre couche de compression, dont l’intégrité ne peut pas être vérifiée.",
   "An archive hard link does not point to a regular file.": "Un lien physique de l’archive ne pointe pas vers un fichier ordinaire.",
   "Cannot start update installer.": "Impossible de démarrer le programme d’installation de la mise à jour.",
   "Choose 2–100 images for a collage.": "Choisissez de 2 à 100 images pour un collage.",

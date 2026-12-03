@@ -22,6 +22,7 @@ enum ArchiveCodec {
         }
         let gzip = ["gz", "gzip"].contains(input.pathExtension.lowercased())
         try verifyGzip(input, maximumBytes: limits.maximumBytes, token: token)
+        try verifyFilteredStream(input, maximumBytes: limits.maximumBytes, token: token)
         // .tgz is a gzip too; format_all would let an mtree payload copy local files.
         if gzip || input.pathExtension.lowercased() == "tgz" {
             let prefix = try Data(contentsOf: input, options: .mappedIfSafe).prefix(2)
@@ -221,6 +222,44 @@ enum ArchiveCodec {
         }
     }
 
+    /// The bzip2 and xz filters check their CRCs and check fields only when the
+    /// stream is decoded to its end, but the tar reader stops at its end marker
+    /// and skipped entries are never counted. Decode the whole stream first.
+    private static func verifyFilteredStream(_ input: URL, maximumBytes: Int64, token: CancellationToken) throws {
+        let a = try api.get()
+        guard let reader = a.readNew() else { throw NashiError.failed("Could not initialize the archive reader.") }
+        defer { _ = a.readFree(reader) }
+        for filter in [a.readSupportGzip, a.readSupportBzip2, a.readSupportXz, a.readSupportLzma, a.readSupportCompress] {
+            try a.check(filter(reader), handle: reader)
+        }
+        try a.check(a.readSupportRaw(reader), handle: reader)
+        // Input libarchive cannot open is left to the main reader, which reports it.
+        guard input.path.withCString({ a.readOpen(reader, $0, 128 * 1024) }) >= -20 else { return }
+        // Index 0 is the innermost layer. verifyGzip checks only an outermost gzip
+        // layer, so a gzip stream under any other layer cannot be checked.
+        let codes = (0..<a.filterCount(reader)).map { a.filterCode(reader, $0) }
+        if let gzip = codes.firstIndex(of: 1), codes[(gzip + 1)...].contains(where: { $0 > 0 }) {
+            throw NashiError.invalidInput("This archive nests a GZIP stream inside another compression layer, which cannot be checked for damage.")
+        }
+        // Plain and gzip-only input needs nothing more; gzip can still wrap bzip2 or xz.
+        guard codes.contains(where: { $0 > 1 }) else { return }
+        let damaged = NashiError.invalidInput("The compressed stream is damaged and fails its integrity check.")
+        var entry: OpaquePointer?
+        let status = a.readNext(reader, &entry)
+        if status == 1 { return }
+        guard status >= -20 else { throw damaged }
+        var buffer = [UInt8](repeating: 0, count: 128 * 1024)
+        var expanded: Int64 = 0
+        while true {
+            try token.check()
+            let count = buffer.withUnsafeMutableBytes { a.readData(reader, $0.baseAddress, $0.count) }
+            if count == 0 { return }
+            guard count > 0 else { throw damaged }
+            expanded += Int64(count)
+            guard expanded <= maximumBytes else { throw NashiError.invalidInput("The archive expands beyond the 20 GB safety limit.") }
+        }
+    }
+
     static func create(from root: URL, at output: URL, format: String, compressionLevel: Int = 6, token: CancellationToken) throws {
         let a = try api.get()
         guard let writer = a.writeNew() else { throw NashiError.failed("Could not initialize the archive writer.") }
@@ -385,6 +424,7 @@ enum ArchiveCodec {
         typealias SetInt64 = @convention(c) (OpaquePointer?, Int64) -> Void
         typealias SetTime = @convention(c) (OpaquePointer?, Int64, Int) -> Void
         typealias FreeEntry = @convention(c) (OpaquePointer?) -> Void
+        typealias FilterCode = @convention(c) (OpaquePointer?, Int32) -> Int32
         let library: UnsafeMutableRawPointer?
         init() { library = dlopen("/usr/lib/libarchive.2.dylib", RTLD_NOW | RTLD_LOCAL) }
         func get() throws -> ArchiveAPI { guard library != nil else { throw NashiError.missingDependency("macOS libarchive") }; return self }
@@ -413,6 +453,8 @@ enum ArchiveCodec {
         var readSkip: Call { symbol("archive_read_data_skip", Call.self) }
         var readFree: Call { symbol("archive_read_free", Call.self) }
         var format: Call { symbol("archive_format", Call.self) }
+        var filterCount: Call { symbol("archive_filter_count", Call.self) }
+        var filterCode: FilterCode { symbol("archive_filter_code", FilterCode.self) }
         var errorString: StringGet { symbol("archive_error_string", StringGet.self) }
         var entryPath: StringGet { symbol("archive_entry_pathname_utf8", StringGet.self) }
         var entryRawPath: StringGet { symbol("archive_entry_pathname", StringGet.self) }
