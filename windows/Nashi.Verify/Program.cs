@@ -87,6 +87,13 @@ try
         catch (OperationCanceledException) { checks++; }
     }
     Check(!Directory.EnumerateDirectories(root).Any(), "Staging files survived cancellation");
+    {
+        // Cancelling a running tool ends it and returns within the grace period instead of waiting for it to finish.
+        var (sleeper, wait) = OperatingSystem.IsWindows() ? (Path.Combine(Environment.SystemDirectory, "ping.exe"), new[] { "-n", "60", "127.0.0.1" }) : ("/bin/sleep", new[] { "60" });
+        using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(300)); var clock = System.Diagnostics.Stopwatch.StartNew();
+        try { await ProcessRunner.RunAsync(sleeper, wait, cancel.Token); throw new Exception("Cancelled tool ran to completion"); }
+        catch (OperationCanceledException) { Check(clock.Elapsed < TimeSpan.FromSeconds(10), "Cancelling a running tool took " + clock.Elapsed.TotalSeconds + " s"); }
+    }
     var libraryDirectory=Path.Combine(root,"LibraryData");var library=new LibraryStore(libraryDirectory);
     var unicodeFile=Path.Combine(root,"Türkçe 🍐.txt");File.WriteAllText(unicodeFile,"original");library.Record("Pasted text",[unicodeFile]);library.SetAppearance("dark");
     library.SetWindowManagement(false);
