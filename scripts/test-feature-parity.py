@@ -24,11 +24,11 @@ def check(old=None, new=None, count=1):
             shutil.copy(ROOT / name, target)
         if old is not None:
             swift = pathlib.Path(folder, SWIFT)
-            text = swift.read_text()
+            text = swift.read_text(encoding='utf-8')
             assert text.count(old) >= count, old
-            swift.write_text(text.replace(old, new, count))
+            swift.write_text(text.replace(old, new, count), encoding='utf-8')
         result = subprocess.run([sys.executable, str(pathlib.Path(folder, INPUTS[-1]))],
-                                capture_output=True, text=True)
+                                capture_output=True, encoding='utf-8')
         return result.returncode, result.stdout + result.stderr
 
 
