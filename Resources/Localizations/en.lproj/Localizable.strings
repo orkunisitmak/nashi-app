@@ -556,6 +556,7 @@
 "CONVERT · WHILE DRAGGING" = "CONVERT · WHILE DRAGGING";
 "CONVERT, FINE-TUNE, AND SEND THEM ON THEIR WAY." = "CONVERT, FINE-TUNE, AND SEND THEM ON THEIR WAY.";
 "CONVERTING DOWNLOADED AUDIO…" = "CONVERTING DOWNLOADED AUDIO…";
+"CONVERTING VIDEO FOR QUICKTIME…" = "CONVERTING VIDEO FOR QUICKTIME…";
 "COPIED ALL" = "COPIED ALL";
 "COPIED LINK" = "COPIED LINK";
 "COPY" = "COPY";
@@ -793,6 +794,7 @@
 "Convert · while dragging" = "Convert · while dragging";
 "Convert, fine-tune, and send them on their way." = "Convert, fine-tune, and send them on their way.";
 "Converting downloaded audio…" = "Converting downloaded audio…";
+"Converting video for QuickTime…" = "Converting video for QuickTime…";
 "Copied all" = "Copied all";
 "Copied link" = "Copied link";
 "Copy" = "Copy";
@@ -2503,6 +2505,7 @@
 "THE DOWNLOADED FILE CONTAINS NO VIDEO." = "THE DOWNLOADED FILE CONTAINS NO VIDEO.";
 "THE DOWNLOADED FILE HAS NO READABLE VIDEO." = "THE DOWNLOADED FILE HAS NO READABLE VIDEO.";
 "THE DOWNLOADED TOOLS ARE INCOMPLETE. PLEASE TRY SETUP AGAIN." = "THE DOWNLOADED TOOLS ARE INCOMPLETE. PLEASE TRY SETUP AGAIN.";
+"THE DOWNLOADED VIDEO COULD NOT BE CONVERTED FOR QUICKTIME." = "THE DOWNLOADED VIDEO COULD NOT BE CONVERTED FOR QUICKTIME.";
 "THE EPUB CONTAINS NO READABLE CHAPTERS." = "THE EPUB CONTAINS NO READABLE CHAPTERS.";
 "THE EPUB CONTAINS XML ENTITY DECLARATIONS, WHICH ARE NOT SUPPORTED." = "THE EPUB CONTAINS XML ENTITY DECLARATIONS, WHICH ARE NOT SUPPORTED.";
 "THE EPUB HAS NO PACKAGE DOCUMENT." = "THE EPUB HAS NO PACKAGE DOCUMENT.";
@@ -2684,6 +2687,7 @@
 "The downloaded file contains no video." = "The downloaded file contains no video.";
 "The downloaded file has no readable video." = "The downloaded file has no readable video.";
 "The downloaded tools are incomplete. Please try setup again." = "The downloaded tools are incomplete. Please try setup again.";
+"The downloaded video could not be converted for QuickTime." = "The downloaded video could not be converted for QuickTime.";
 "The file has no audio track." = "The file has no audio track.";
 "The file has no playable audio or video track." = "The file has no playable audio or video track.";
 "The file has no video track." = "The file has no video track.";

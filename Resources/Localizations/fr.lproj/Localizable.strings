@@ -556,6 +556,7 @@
 "CONVERT · WHILE DRAGGING" = "CONVERTIR · PENDANT LE GLISSEMENT";
 "CONVERT, FINE-TUNE, AND SEND THEM ON THEIR WAY." = "CONVERTISSEZ, PEAUFINEZ ET ENVOYEZ-LES SUR LEUR CHEMIN.";
 "CONVERTING DOWNLOADED AUDIO…" = "CONVERSION DE L’AUDIO TÉLÉCHARGÉ…";
+"CONVERTING VIDEO FOR QUICKTIME…" = "CONVERSION DE LA VIDÉO POUR QUICKTIME…";
 "COPIED ALL" = "TOUT COPIÉ";
 "COPIED LINK" = "LIEN COPIÉ";
 "COPY" = "COPIER";
@@ -793,6 +794,7 @@
 "Convert · while dragging" = "Convertir · pendant le glissement";
 "Convert, fine-tune, and send them on their way." = "Convertissez, peaufinez et envoyez-les sur leur chemin.";
 "Converting downloaded audio…" = "Conversion de l’audio téléchargé…";
+"Converting video for QuickTime…" = "Conversion de la vidéo pour QuickTime…";
 "Copied all" = "Tout copié";
 "Copied link" = "Lien copié";
 "Copy" = "Copier";
@@ -2503,6 +2505,7 @@
 "THE DOWNLOADED FILE CONTAINS NO VIDEO." = "LE FICHIER TÉLÉCHARGÉ NE CONTIENT PAS DE VIDÉO.";
 "THE DOWNLOADED FILE HAS NO READABLE VIDEO." = "LE FICHIER TÉLÉCHARGÉ NE CONTIENT AUCUNE VIDÉO LISIBLE.";
 "THE DOWNLOADED TOOLS ARE INCOMPLETE. PLEASE TRY SETUP AGAIN." = "LES OUTILS TÉLÉCHARGÉS SONT INCOMPLETS. VEUILLEZ RELANCER LA CONFIGURATION.";
+"THE DOWNLOADED VIDEO COULD NOT BE CONVERTED FOR QUICKTIME." = "LA VIDÉO TÉLÉCHARGÉE N’A PAS PU ÊTRE CONVERTIE POUR QUICKTIME.";
 "THE EPUB CONTAINS NO READABLE CHAPTERS." = "L’EPUB NE CONTIENT AUCUN CHAPITRE LISIBLE.";
 "THE EPUB CONTAINS XML ENTITY DECLARATIONS, WHICH ARE NOT SUPPORTED." = "L’EPUB CONTIENT DES DÉCLARATIONS D’ENTITÉS XML, QUI NE SONT PAS PRISES EN CHARGE.";
 "THE EPUB HAS NO PACKAGE DOCUMENT." = "L’EPUB NE CONTIENT PAS DE DOCUMENT DE PAQUETAGE.";
@@ -2684,6 +2687,7 @@
 "The downloaded file contains no video." = "Le fichier téléchargé ne contient pas de vidéo.";
 "The downloaded file has no readable video." = "Le fichier téléchargé ne contient aucune vidéo lisible.";
 "The downloaded tools are incomplete. Please try setup again." = "Les outils téléchargés sont incomplets. Veuillez relancer la configuration.";
+"The downloaded video could not be converted for QuickTime." = "La vidéo téléchargée n’a pas pu être convertie pour QuickTime.";
 "The file has no audio track." = "Le fichier ne contient aucune piste audio.";
 "The file has no playable audio or video track." = "Le fichier ne contient aucune piste audio ou vidéo lisible.";
 "The file has no video track." = "Le fichier ne contient aucune piste vidéo.";
