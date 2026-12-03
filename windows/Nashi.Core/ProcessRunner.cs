@@ -56,28 +56,38 @@ public static class ProcessRunner
         using var process = new Process { StartInfo = start };
         if (!process.Start()) throw new IOException("The processing tool could not start.");
         JobObjectTracker.Track(process);
-        using var cancellation = token.Register(() => { try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } });
+        using var cancellation = token.Register(() => { try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } });
         var stdout = DrainAsync(process.StandardOutput, outputLine);
         var stderr = DrainAsync(process.StandardError, null);
         Exception? stdinException = null;
-        if (standardInput is not null)
+        try
         {
-            try
+            if (standardInput is not null)
             {
-                await process.StandardInput.WriteAsync(standardInput.AsMemory(), token).ConfigureAwait(false);
-                await process.StandardInput.FlushAsync(token).ConfigureAwait(false);
+                try
+                {
+                    await process.StandardInput.WriteAsync(standardInput.AsMemory(), token).ConfigureAwait(false);
+                    await process.StandardInput.FlushAsync(token).ConfigureAwait(false);
+                }
+                catch (IOException ex)
+                {
+                    stdinException = ex;
+                }
             }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (IOException ex)
-            {
-                stdinException = ex;
-            }
+            try { process.StandardInput.Close(); } catch { }
+            await process.WaitForExitAsync(token).ConfigureAwait(false);
         }
-        try { process.StandardInput.Close(); } catch { }
-        await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // Kill can fail (access denied, already exiting); never wait unbounded for a cancelled tool. The output
+            // readers get the same grace and are observed either way, so disposing the process never leaves a faulted read behind.
+            using var grace = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            try { await process.WaitForExitAsync(grace.Token).ConfigureAwait(false); } catch (OperationCanceledException) { }
+            var drains = Task.WhenAll(stdout, stderr);
+            _ = drains.ContinueWith(task => _ = task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            try { await drains.WaitAsync(grace.Token).ConfigureAwait(false); } catch (OperationCanceledException) { } catch (IOException) { } catch (ObjectDisposedException) { }
+            throw new OperationCanceledException(token);
+        }
         var results = await Task.WhenAll(stdout, stderr).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
         if (process.ExitCode != 0) throw new IOException(string.IsNullOrWhiteSpace(results[1]) ? "The processing tool failed." : ErrorTail(results[1]));

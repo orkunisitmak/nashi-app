@@ -64,8 +64,15 @@ public sealed class GlobalDragController:IDisposable
         UpdateShortcut();if(shortcutEnabled!=true||!OwnerAvailable){wheel?.Close();wheel=null;down=false;opened=false;hint=null;return;}var held=PrimaryMouseButton.IsPressed;GetCursorPos(out var point);
         if(!held){if(down){down=false;opened=false;hint=null;if(wheel is {IsVisible:true}){var old=wheel;var dismiss=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(150)};dismiss.Tick+=(_,_)=>{dismiss.Stop();if(old.IsVisible)old.Close();};dismiss.Start();}wheel=null;}return;}
         if(!down){down=true;start=point;opened=false;hint=null;return;}if(opened||Math.Abs(point.X-start.X)+Math.Abs(point.Y-start.Y)<10)return;
-        hint??=Task.Run(()=>LinkAt(start));var chord=Chord();var p=preferences.Value;var kind=DragChord.Wheel(chord,p);if(kind is null)return;opened=true;if(InMoveSize())return;
-        var sourceHint=hint;wheel=new GlobalDropWheel(kind,p.WheelScale,(data,id)=>dropped(id,data,sourceHint?.IsCompletedSuccessfully==true?sourceHint.Result:null),()=>sourceHint?.IsCompletedSuccessfully==true?sourceHint.Result:null,()=>sourceHint?.IsCompleted!=false);wheel.Show();DesktopGeometry.PlaceWheel(wheel,point.X,point.Y,WheelPresentation.Diameter*p.WheelScale);
+        var chord=Chord();var p=preferences.Value;var kind=DragChord.Wheel(chord,p);if(kind is null)return;opened=true;if(InMoveSize())return;var origin=start;hint??=Task.Run(()=>LinkAt(origin));
+        var sourceHint=hint;wheel=new GlobalDropWheel(kind,p.WheelScale,(data,id,link)=>dropped(id,data,link),dropping=>Resolved(sourceHint,dropping),()=>sourceHint?.IsCompleted!=false);wheel.Show();DesktopGeometry.PlaceWheel(wheel,point.X,point.Y,WheelPresentation.Diameter*p.WheelScale);
+    }
+    // The link lookup starts only once a chord matches, so a quick drop may arrive before it
+    // finishes; give it a short, bounded wait then instead of dropping the link silently.
+    private static string? Resolved(Task<string?>? hint,bool dropping)
+    {
+        if(hint is null)return null;if(dropping&&!hint.IsCompleted)try{hint.Wait(TimeSpan.FromMilliseconds(400));}catch(AggregateException){}
+        return hint.IsCompletedSuccessfully?hint.Result:null;
     }
     private static string? LinkAt(NativePoint point)
     {
@@ -106,21 +113,23 @@ internal sealed class GlobalDropWheel:Window
     internal void PassThrough(){var handle=new WindowInteropHelper(this).Handle;if(handle==IntPtr.Zero||PassingThrough)return;_=WindowManagement.Native.SetWindowLongPtr(handle,-20,new nint(WindowManagement.Native.GetWindowLongPtr(handle,-20).ToInt64()|0x20));passThrough=PassingThrough;}
     private void Settle(bool settled){if(choices.Count>0||noTools)Reveal();else if(PassesThrough(Revealed,choices.Count,noTools,settled))PassThrough();}
     private void Reveal(){if(Revealed)return;Revealed=true;foreach(var label in canvas.Children.OfType<Border>())label.Visibility=Visibility.Visible;WheelPresentation.Animate(this,HiddenOpacity);if(Opacity<1&&!HasAnimatedProperties)Opacity=1;}
-    private readonly string mode;private readonly Action<IDataObject,string> chosen;private readonly Func<string?> hint;private readonly Func<bool> hintSettled;private readonly Canvas canvas=new(){Width=540,Height=540,Background=Brushes.Transparent,AllowDrop=true};private string selection="";private IReadOnlyList<ToolChoice> choices=[];private string[] draggedFiles=[],resolvedFiles=[];
-    public GlobalDropWheel(string mode,double scale,Action<IDataObject,string> chosen,Func<string?> hint,Func<bool> hintSettled)
+    private readonly string mode;private readonly Action<IDataObject,string,string?> chosen;private readonly Func<bool,string?> hint;private readonly Func<bool> hintSettled;private readonly Canvas canvas=new(){Width=540,Height=540,Background=Brushes.Transparent,AllowDrop=true};private string selection="";private IReadOnlyList<ToolChoice> choices=[];private string[] draggedFiles=[],resolvedFiles=[];
+    public GlobalDropWheel(string mode,double scale,Action<IDataObject,string,string?> chosen,Func<bool,string?> hint,Func<bool> hintSettled)
     {
         this.mode=mode;this.chosen=chosen;this.hint=hint;this.hintSettled=hintSettled;Title="Nashi · "+mode;Width=Height=WheelPresentation.Diameter*scale;WindowStyle=WindowStyle.None;AllowsTransparency=true;Background=Brushes.Transparent;ResizeMode=ResizeMode.NoResize;ShowInTaskbar=false;ShowActivated=false;Topmost=true;AllowDrop=true;Content=new Viewbox{Child=canvas};Build([]);Opacity=HiddenOpacity;
         // Reveal only once the payload offers choices. On entry the pointer sits in the center,
         // so e.Effects is still None even for a valid file drag.
-        DragEnter+=(_,e)=>{entered++;var settled=hintSettled();Track(e);Settle(settled);};
-        DragOver+=(_,e)=>{over++;var settled=hintSettled();Track(e);Settle(settled);};
-        Drop+=(_,e)=>{dropCount++;Track(e);var id=selection;Close();if(id.Length>0)chosen(e.Data,id);e.Handled=true;};PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape){Close();e.Handled=true;}};
+        DragEnter+=(_,e)=>{entered++;var settled=hintSettled();Track(e,hint(false));Settle(settled);};
+        DragOver+=(_,e)=>{over++;var settled=hintSettled();Track(e,hint(false));Settle(settled);};
+        // The link hint is resolved once here and handed on, so the drop waits for it at most once. If it changes
+        // the wheel's choices, the drop is cancelled rather than running a tool the user never saw highlighted.
+        Drop+=(_,e)=>{dropCount++;var shown=choices.Select(c=>c.Id).ToArray();var link=hint(true);Track(e,link);var id=WheelDrop.Accepted(shown,choices.Select(c=>c.Id),selection);Close();if(id is not null)chosen(e.Data,id,link);e.Handled=true;};PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape){Close();e.Handled=true;}};
     }
-    private void Track(DragEventArgs e)
+    private void Track(DragEventArgs e,string? link)
     {
         // DragOver fires on every pointer move, so shortcuts are only resolved when the dragged files change.
         var dragged=e.Data.GetData(DataFormats.FileDrop) as string[]??[];if(!dragged.SequenceEqual(draggedFiles)){draggedFiles=dragged;resolvedFiles=ShellShortcut.Resolve(dragged);}
-        var files=resolvedFiles;var dataLink=DragPayload.Parse(e.Data);var web=Payload(e.Data);var updated=Choices(files,dataLink,web);
+        var files=resolvedFiles;var dataLink=DragPayload.Parse(e.Data);var web=DragPayload.Parse(e.Data,link);var updated=Choices(files,dataLink,web);
         // Replacing the hit-test target during DragEnter causes OLE to enter
         // again instead of advancing to DragOver. Keep the visual tree stable
         // until the payload actually changes, and select on entry as well.
@@ -134,7 +143,6 @@ internal sealed class GlobalDropWheel:Window
         else{var angle=(Math.Atan2(p.Y-270,p.X-270)*180/Math.PI-WheelPresentation.StartAngle(choices.Count)+360+180d/choices.Count)%360;var index=(int)(angle/(360d/choices.Count));var id=choices[index].Id;if(id!=selection){selection=id;Feedback.Play();}Highlight(index);}
         e.Effects=selection.Length>0?DragDropEffects.Copy:DragDropEffects.None;e.Handled=true;
     }
-    private WebMediaPayload? Payload(IDataObject data)=>DragPayload.Parse(data,hint());
     private IReadOnlyList<ToolChoice> Choices(string[] files,WebMediaPayload? dataLink,WebMediaPayload? web)
     {
         // A link carried by the drag data itself (a browser drag) still wins, as before. A link only guessed from
