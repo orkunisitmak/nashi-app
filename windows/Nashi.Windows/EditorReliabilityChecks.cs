@@ -49,6 +49,12 @@ internal static class EditorReliabilityChecks
             check(editor.FieldForTest("End").Text=="00:04.250"&&Math.Abs(editor.PreviewSeconds-4.25)<.05,"Set End Here did not preserve the playhead frame");
             editor.FieldForTest("Start").Text="0";editor.FieldForTest("End").Text="2";editor.SeekForTest(0);DesktopInput.Pump(300);play.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             check(editor.Playing,"Valid range playback did not start after correcting invalid input");
+            editor.FieldForTest("End").Focus();editor.Timeline.Focus();DesktopInput.Pump();
+            check(editor.Playing&&editor.PlayingRangeForTest,"Leaving an unchanged End field dropped the range limit during range playback");
+            editor.FieldForTest("End").Focus();editor.FieldForTest("End").Text="00:01.500";editor.Timeline.Focus();DesktopInput.Pump();
+            check(!editor.Playing&&Math.Abs(editor.PreviewSeconds-1.5)<.05,"Editing End during range playback kept playing past the selected range");
+            editor.FieldForTest("End").Text="2";editor.SeekForTest(0);DesktopInput.Pump(300);play.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            check(editor.Playing,"Range playback did not restart after an endpoint edit");
             editor.FieldForTest("End").Text="editing";DesktopInput.Pump(250);
             check(editor.IsVisible,"Editing the range during playback closed the editor");
             editor.Timeline.Focus();DesktopInput.Key(editor,Key.Space);

@@ -20,6 +20,7 @@ public sealed partial class ToolEditor:Window
     private readonly RangeTimeline timeline=new();private readonly TextBlock time=new(){Margin=new(4,6,4,10)};private double duration=1;
     internal double PreviewSeconds=>player.Position.TotalSeconds;
     internal bool Playing=>playing;
+    internal bool PlayingRangeForTest=>playingRange;
     internal RangeTimeline Timeline=>timeline;
     internal TextBox FieldForTest(string name)=>fields[name];
     internal bool AcceptForTest()=>ReadSettings(false);
@@ -56,7 +57,7 @@ public sealed partial class ToolEditor:Window
                 timeline.Set(duration,0,duration);previewStack.Children.Add(timeline);timeline.Changed+=(a,b)=>
                 {
                     var valid=true;var previousStart=0d;try{previousStart=Value("Start");}catch(ArgumentException){valid=false;}
-                    fields["Start"].Text=MediaTimecode.Format(a);fields["End"].Text=MediaTimecode.Format(b);Seek(!valid||Math.Abs(a-previousStart)>.0001?a:b);
+                    fields["Start"].Text=MediaTimecode.Format(a);fields["End"].Text=MediaTimecode.Format(b);ShowRangeEdge(!valid||Math.Abs(a-previousStart)>.0001?a:b);
                 };
             }
             var controls=new StackPanel{Orientation=Orientation.Horizontal};var play=MainWindow.Button("▶ / Ⅱ",TogglePlayback);controls.Children.Add(MainWindow.Button("−1s",()=>Seek(player.Position.TotalSeconds-1)));controls.Children.Add(play);controls.Children.Add(MainWindow.Button("+1s",()=>Seek(player.Position.TotalSeconds+1)));previewStack.Children.Add(controls);previewStack.Children.Add(time);
@@ -129,7 +130,12 @@ public sealed partial class ToolEditor:Window
     {
         options.Children.Add(L10n.Label(new TextBlock{Text=name,Margin=new(4,12,4,0)}));
         var box=new TextBox{Text=value};System.Windows.Automation.AutomationProperties.SetAutomationId(box,name);
-        if(name is "Start" or "End")box.LostKeyboardFocus+=(_,e)=>{try{SyncTimeline();if((tool is "trimAudio" or "trimVideo")&&e.NewFocus is not Button{Tag:true})Seek(Value(name,name=="Start"?0:duration));}catch(ArgumentException){}};
+        if(name is "Start" or "End")
+        {
+            // Like the Mac editor, only an edited endpoint moves the preview; tabbing through keeps range playback going.
+            var committed=value;box.GotKeyboardFocus+=(_,_)=>committed=box.Text;
+            box.LostKeyboardFocus+=(_,e)=>{try{SyncTimeline();if((tool is "trimAudio" or "trimVideo")&&box.Text!=committed&&e.NewFocus is not Button{Tag:true})ShowRangeEdge(Value(name,name=="Start"?0:duration));}catch(ArgumentException){}};
+        }
         fields.Add(name,box);defaults.Add(name,value);
         if((name is "Start" or "End")&&(tool is "trimAudio" or "trimVideo"))
         {
@@ -220,6 +226,8 @@ public sealed partial class ToolEditor:Window
         }
     }
     private void Seek(double seconds){playingRange=false;player.Position=TimeSpan.FromSeconds(Math.Clamp(seconds,0,duration));time.Text=$"{player.Position:mm\\:ss\\.fff} / {TimeSpan.FromSeconds(duration):mm\\:ss\\.fff}";}
+    // Seek clears the range limit, so pause first instead of playing past the selected end.
+    private void ShowRangeEdge(double seconds){if(playing){player.Pause();playing=false;}Seek(seconds);}
     private void TogglePlayback(){playingRange=false;if(playing){player.Pause();playing=false;}else{if(player.Position.TotalSeconds>=duration-.001)Seek(0);player.Play();playing=true;}}
     private void OnKey(object sender,KeyEventArgs e)
     {
