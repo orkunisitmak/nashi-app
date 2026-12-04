@@ -556,6 +556,7 @@
 "CONVERT · WHILE DRAGGING" = "DÖNÜŞTÜR · SÜRÜKLERKEN";
 "CONVERT, FINE-TUNE, AND SEND THEM ON THEIR WAY." = "DÖNÜŞTÜR, İNCE AYAR YAP VE PAYLAŞ.";
 "CONVERTING DOWNLOADED AUDIO…" = "İNDİRİLEN SES DÖNÜŞTÜRÜLÜYOR…";
+"CONVERTING VIDEO FOR QUICKTIME…" = "VİDEO QUİCKTİME İÇİN DÖNÜŞTÜRÜLÜYOR…";
 "COPIED ALL" = "TÜMÜ KOPYALANDI";
 "COPIED LINK" = "KOPYALANAN BAĞLANTI";
 "COPY" = "KOPYALA";
@@ -793,6 +794,7 @@
 "Convert · while dragging" = "Dönüştür · sürüklerken";
 "Convert, fine-tune, and send them on their way." = "Dönüştür, ince ayar yap ve paylaş.";
 "Converting downloaded audio…" = "İndirilen ses dönüştürülüyor…";
+"Converting video for QuickTime…" = "Video QuickTime için dönüştürülüyor…";
 "Copied all" = "Tümü kopyalandı";
 "Copied link" = "Kopyalanan bağlantı";
 "Copy" = "Kopyala";
@@ -1047,6 +1049,7 @@
 "ENTER A FINITE NUMBER." = "GEÇERLİ BİR SAYI GİR.";
 "ENTER A POSITIVE, FINITE TARGET SIZE." = "POZİTİF VE GEÇERLİ BİR HEDEF BOYUT GİR.";
 "ENTER A REDUCTION GREATER THAN 0% AND LESS THAN 100%." = "%0'DAN BÜYÜK VE %100'DEN KÜÇÜK BİR KÜÇÜLTME GİR.";
+"ENTER A VALID TIMECODE OR SECONDS." = "GEÇERLİ BİR ZAMAN KODU VEYA SANİYE GİR.";
 "ENTER PAGE NUMBERS WITHIN THIS PDF, IN THE DESIRED ORDER." = "BU PDF'DEKİ SAYFA NUMARALARINI İSTEDİĞİN SIRAYLA GİR.";
 "EPUB LAYOUT" = "EPUB DÜZENİ";
 "EPUB layout" = "EPUB düzeni";
@@ -1083,6 +1086,7 @@
 "Enter a target of at least one byte and less than %lld bytes." = "En az bir bayt ve %lld bayttan küçük bir hedef gir.";
 "Enter a valid number for %@." = "%@ için geçerli bir sayı gir.";
 "Enter a valid number for %lld." = "%lld için geçerli bir sayı gir.";
+"Enter a valid timecode or seconds." = "Geçerli bir zaman kodu veya saniye gir.";
 "Enter page numbers within this PDF, in the desired order." = "Bu PDF'deki sayfa numaralarını istediğin sırayla gir.";
 "Equal clips: %@" = "Eşit klip sayısı: %@";
 "Equal clips: %lld" = "Eşit klip sayısı: %lld";
@@ -2247,6 +2251,7 @@
 "SMALLER FILES WITH STRONGER COMPRESSION." = "DAHA GÜÇLÜ SIKIŞTIRMAYLA DAHA KÜÇÜK DOSYALAR.";
 "SMALLEST" = "EN KÜÇÜK";
 "SOLID" = "DÜZ";
+"SOME TOOLS COULD NOT BE DOWNLOADED. TRY AGAIN IN A FEW MINUTES." = "BAZI ARAÇLAR İNDİRİLEMEDİ. BİRKAÇ DAKİKA SONRA TEKRAR DENE.";
 "SOUND AND HAPTIC FEEDBACK" = "SES VE DOKUNSAL GERİ BİLDİRİM";
 "SOUND FEEDBACK" = "SESLİ GERİ BİLDİRİM";
 "SOUND FOLLOWS YOUR MAC’S VOLUME. HAPTICS NEED A COMPATIBLE FORCE TOUCH TRACKPAD." = "SES, MAC'İNİN SES DÜZEYİNİ KULLANIR. TİTREŞİM İÇİN UYUMLU BİR FORCE TOUCH TRACKPAD GEREKİR.";
@@ -2426,6 +2431,7 @@
 "Smaller files with stronger compression." = "Daha güçlü sıkıştırmayla daha küçük dosyalar.";
 "Smallest" = "En küçük";
 "Solid" = "Düz";
+"Some tools could not be downloaded. Try again in a few minutes." = "Bazı araçlar indirilemedi. Birkaç dakika sonra tekrar dene.";
 "Sound and haptic feedback" = "Ses ve dokunsal geri bildirim";
 "Sound feedback" = "Sesli geri bildirim";
 "Sound follows your Mac’s volume. Haptics need a compatible Force Touch trackpad." = "Ses, Mac'inin ses düzeyini kullanır. Titreşim için uyumlu bir Force Touch trackpad gerekir.";
@@ -2495,6 +2501,7 @@
 "THE ARCHIVE HAS TOO MANY ENTRIES (100,000 LIMIT)." = "ARŞİVDE ÇOK FAZLA ÖĞE VAR (SINIR 100.000).";
 "THE CLIPPING EXCEEDS 200 MB." = "METİN KIRPINTISI 200 MB'I AŞIYOR.";
 "THE CLIPPING HAS NO READABLE TEXT. INCLUDE ITS ORIGINAL RESOURCE FORK/APPLEDOUBLE SIDECAR, OR PASTE ITS TEXT INTO NASHI." = "METİN KIRPINTISINDA OKUNABİLİR METİN YOK. ORİJİNAL RESOURCE FORK/APPLEDOUBLE DOSYASINI DA EKLE VEYA METNİNİ NASHI'YE YAPIŞTIR.";
+"THE COMPRESSED STREAM IS DAMAGED AND FAILS ITS INTEGRITY CHECK." = "SIKIŞTIRILMIŞ VERİ BOZUK VE BÜTÜNLÜK DENETİMİNDEN GEÇMİYOR.";
 "THE DOCUMENT HAS NO EDITABLE BODY." = "BELGEDE DÜZENLENEBİLİR BİR İÇERİK YOK.";
 "THE DOCUMENT PACKAGE IS TOO LARGE OR CONTAINS DUPLICATE ENTRIES." = "BELGE PAKETİ ÇOK BÜYÜK VEYA YİNELENEN ÖĞELER İÇERİYOR.";
 "THE DOCUMENT XML IS NOT SUPPORTED." = "BELGENİN XML İÇERİĞİ DESTEKLENMİYOR.";
@@ -2503,6 +2510,7 @@
 "THE DOWNLOADED FILE CONTAINS NO VIDEO." = "İNDİRİLEN DOSYADA VİDEO YOK.";
 "THE DOWNLOADED FILE HAS NO READABLE VIDEO." = "İNDİRİLEN DOSYADA OKUNABİLİR VİDEO YOK.";
 "THE DOWNLOADED TOOLS ARE INCOMPLETE. PLEASE TRY SETUP AGAIN." = "İNDİRİLEN ARAÇLAR EKSİK. KURULUMU TEKRAR DENE.";
+"THE DOWNLOADED VIDEO COULD NOT BE CONVERTED FOR QUICKTIME." = "İNDİRİLEN VİDEO QUİCKTİME İÇİN DÖNÜŞTÜRÜLEMEDİ.";
 "THE EPUB CONTAINS NO READABLE CHAPTERS." = "EPUB DOSYASINDA OKUNABİLİR BÖLÜM YOK.";
 "THE EPUB CONTAINS XML ENTITY DECLARATIONS, WHICH ARE NOT SUPPORTED." = "EPUB DOSYASI, DESTEKLENMEYEN XML VARLIK BİLDİRİMLERİ İÇERİYOR.";
 "THE EPUB HAS NO PACKAGE DOCUMENT." = "EPUB DOSYASINDA PAKET BELGESİ YOK.";
@@ -2549,6 +2557,7 @@
 "THE VIDEO HAS NO READABLE DIMENSIONS." = "VİDEONUN BOYUTLARI OKUNAMIYOR.";
 "THESE FILES HAVE MOVED OR WERE DELETED." = "BU DOSYALAR TAŞINMIŞ VEYA SİLİNMİŞ.";
 "THIS ARCHIVE IS PROTECTED. ENTER ITS PASSWORD." = "BU ARŞİV PAROLA KORUMALI. PAROLASINI GİR.";
+"THIS ARCHIVE NESTS A GZIP STREAM INSIDE ANOTHER COMPRESSION LAYER, WHICH CANNOT BE CHECKED FOR DAMAGE." = "BU ARŞİVDE BAŞKA BİR SIKIŞTIRMA KATMANININ İÇİNDE GZIP VERİSİ VAR; BU VERİ BOZUKLUK AÇISINDAN DENETLENEMİYOR.";
 "THIS CROP APPLIES TO EVERY SELECTED IMAGE AND MUST FIT INSIDE EACH ONE." = "BU KIRPMA, SEÇİLEN TÜM GÖRSELLERE UYGULANIR VE HER GÖRSELİN SINIRLARINA SIĞMALIDIR.";
 "THIS DOCUMENT NESTS ITS CONTENT TOO DEEPLY TO CONVERT." = "BU BELGENİN İÇERİĞİ DÖNÜŞTÜRÜLEMEYECEK KADAR İÇ İÇE.";
 "THIS FILE HAS MOVED OR WAS DELETED." = "BU DOSYA TAŞINMIŞ VEYA SİLİNMİŞ.";
@@ -2668,6 +2677,7 @@
 "The archive has too many entries (100,000 limit)." = "Arşivde çok fazla öğe var (sınır 100.000).";
 "The clipping exceeds 200 MB." = "Metin kırpıntısı 200 MB'ı aşıyor.";
 "The clipping has no readable text. Include its original resource fork/AppleDouble sidecar, or paste its text into Nashi." = "Metin kırpıntısında okunabilir metin yok. Orijinal resource fork/AppleDouble dosyasını da ekle veya metnini Nashi'ye yapıştır.";
+"The compressed stream is damaged and fails its integrity check." = "Sıkıştırılmış veri bozuk ve bütünlük denetiminden geçmiyor.";
 "The crop rectangle must fit completely inside the %@ × %@ pixel image." = "Kırpma alanı %@ × %@ piksellik görselin tamamen içinde kalmalı.";
 "The crop rectangle must fit completely inside the %@ × %lld pixel image." = "Kırpma alanı %@ × %lld piksellik görselin tamamen içinde kalmalı.";
 "The crop rectangle must fit completely inside the %lld × %@ pixel image." = "Kırpma alanı %lld × %@ piksellik görselin tamamen içinde kalmalı.";
@@ -2684,6 +2694,7 @@
 "The downloaded file contains no video." = "İndirilen dosyada video yok.";
 "The downloaded file has no readable video." = "İndirilen dosyada okunabilir video yok.";
 "The downloaded tools are incomplete. Please try setup again." = "İndirilen araçlar eksik. Kurulumu tekrar dene.";
+"The downloaded video could not be converted for QuickTime." = "İndirilen video QuickTime için dönüştürülemedi.";
 "The file has no audio track." = "Dosyada ses izi yok.";
 "The file has no playable audio or video track." = "Dosyada oynatılabilir bir ses veya video izi yok.";
 "The file has no video track." = "Dosyada video izi yok.";
@@ -2730,6 +2741,10 @@
 "The upstream download checksum did not match. Nothing was installed." = "İndirilen aracın sağlama toplamı eşleşmedi. Hiçbir şey kurulmadı.";
 "The upstream download exceeds its size limit." = "İndirilen araç boyut sınırını aşıyor.";
 "The upstream download has an invalid size." = "İndirilen aracın boyutu geçersiz.";
+"The upstream server %@ returned HTTP %@." = "Kaynak sunucu %@, HTTP %@ döndürdü.";
+"The upstream server %@ returned HTTP %lld." = "Kaynak sunucu %@, HTTP %lld döndürdü.";
+"The upstream server %lld returned HTTP %@." = "Kaynak sunucu %lld, HTTP %@ döndürdü.";
+"The upstream server %lld returned HTTP %lld." = "Kaynak sunucu %lld, HTTP %lld döndürdü.";
 "The upstream server did not return a successful HTTPS download." = "Kaynak sunucu başarılı bir HTTPS indirmesi döndürmedi.";
 "The video has no readable dimensions." = "Videonun boyutları okunamıyor.";
 "These files have moved or were deleted." = "Bu dosyalar taşınmış veya silinmiş.";
@@ -2757,6 +2772,7 @@
 "This Word document contains duplicate style identifiers. It could not be converted to Pages." = "Bu Word belgesinde yinelenen stil kimlikleri var. Pages biçimine dönüştürülemedi.";
 "This Word document has no editable body." = "Bu Word belgesinde düzenlenebilir bir içerik yok.";
 "This archive is protected. Enter its password." = "Bu arşiv parola korumalı. Parolasını gir.";
+"This archive nests a GZIP stream inside another compression layer, which cannot be checked for damage." = "Bu arşivde başka bir sıkıştırma katmanının içinde GZIP verisi var; bu veri bozukluk açısından denetlenemiyor.";
 "This conversion is not available for %@." = "%@ için bu dönüştürme kullanılamıyor.";
 "This conversion is not available for %lld." = "%lld için bu dönüştürme kullanılamıyor.";
 "This crop applies to every selected image and must fit inside each one." = "Bu kırpma, seçilen tüm görsellere uygulanır ve her görselin sınırlarına sığmalıdır.";

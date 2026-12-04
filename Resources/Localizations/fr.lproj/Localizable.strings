@@ -556,6 +556,7 @@
 "CONVERT · WHILE DRAGGING" = "CONVERTIR · PENDANT LE GLISSEMENT";
 "CONVERT, FINE-TUNE, AND SEND THEM ON THEIR WAY." = "CONVERTISSEZ, PEAUFINEZ ET ENVOYEZ-LES SUR LEUR CHEMIN.";
 "CONVERTING DOWNLOADED AUDIO…" = "CONVERSION DE L’AUDIO TÉLÉCHARGÉ…";
+"CONVERTING VIDEO FOR QUICKTIME…" = "CONVERSION DE LA VIDÉO POUR QUICKTIME…";
 "COPIED ALL" = "TOUT COPIÉ";
 "COPIED LINK" = "LIEN COPIÉ";
 "COPY" = "COPIER";
@@ -793,6 +794,7 @@
 "Convert · while dragging" = "Convertir · pendant le glissement";
 "Convert, fine-tune, and send them on their way." = "Convertissez, peaufinez et envoyez-les sur leur chemin.";
 "Converting downloaded audio…" = "Conversion de l’audio téléchargé…";
+"Converting video for QuickTime…" = "Conversion de la vidéo pour QuickTime…";
 "Copied all" = "Tout copié";
 "Copied link" = "Lien copié";
 "Copy" = "Copier";
@@ -1047,6 +1049,7 @@
 "ENTER A FINITE NUMBER." = "SAISISSEZ UN NOMBRE FINI.";
 "ENTER A POSITIVE, FINITE TARGET SIZE." = "SAISISSEZ UNE TAILLE CIBLE POSITIVE ET FINIE.";
 "ENTER A REDUCTION GREATER THAN 0% AND LESS THAN 100%." = "SAISISSEZ UNE RÉDUCTION SUPÉRIEURE À 0 % ET INFÉRIEURE À 100 %.";
+"ENTER A VALID TIMECODE OR SECONDS." = "SAISISSEZ UN CODE TEMPOREL VALIDE OU UNE DURÉE EN SECONDES.";
 "ENTER PAGE NUMBERS WITHIN THIS PDF, IN THE DESIRED ORDER." = "SAISISSEZ DES NUMÉROS DE PAGE DE CE PDF, DANS L’ORDRE SOUHAITÉ.";
 "EPUB LAYOUT" = "MISE EN PAGE EPUB";
 "EPUB layout" = "Mise en page EPUB";
@@ -1083,6 +1086,7 @@
 "Enter a target of at least one byte and less than %lld bytes." = "Saisissez une cible d’au moins un octet et inférieure à %lld octets.";
 "Enter a valid number for %@." = "Saisissez un nombre valide pour %@.";
 "Enter a valid number for %lld." = "Saisissez un nombre valide pour %lld.";
+"Enter a valid timecode or seconds." = "Saisissez un code temporel valide ou une durée en secondes.";
 "Enter page numbers within this PDF, in the desired order." = "Saisissez des numéros de page de ce PDF, dans l’ordre souhaité.";
 "Equal clips: %@" = "Clips égaux : %@";
 "Equal clips: %lld" = "Clips égaux : %lld";
@@ -2247,6 +2251,7 @@
 "SMALLER FILES WITH STRONGER COMPRESSION." = "DES FICHIERS PLUS LÉGERS AVEC UNE COMPRESSION PLUS FORTE.";
 "SMALLEST" = "LE PLUS PETIT";
 "SOLID" = "PLEIN";
+"SOME TOOLS COULD NOT BE DOWNLOADED. TRY AGAIN IN A FEW MINUTES." = "CERTAINS OUTILS N’ONT PAS PU ÊTRE TÉLÉCHARGÉS. RÉESSAYEZ DANS QUELQUES MINUTES.";
 "SOUND AND HAPTIC FEEDBACK" = "RETOUR SONORE ET HAPTIQUE";
 "SOUND FEEDBACK" = "RETOUR SONORE";
 "SOUND FOLLOWS YOUR MAC’S VOLUME. HAPTICS NEED A COMPATIBLE FORCE TOUCH TRACKPAD." = "LE SON SUIT LE VOLUME DE VOTRE MAC. LE RETOUR HAPTIQUE NÉCESSITE UN TRACKPAD FORCE TOUCH COMPATIBLE.";
@@ -2426,6 +2431,7 @@
 "Smaller files with stronger compression." = "Des fichiers plus légers avec une compression plus forte.";
 "Smallest" = "Le plus petit";
 "Solid" = "Plein";
+"Some tools could not be downloaded. Try again in a few minutes." = "Certains outils n’ont pas pu être téléchargés. Réessayez dans quelques minutes.";
 "Sound and haptic feedback" = "Retour sonore et haptique";
 "Sound feedback" = "Retour sonore";
 "Sound follows your Mac’s volume. Haptics need a compatible Force Touch trackpad." = "Le son suit le volume de votre Mac. Le retour haptique nécessite un trackpad Force Touch compatible.";
@@ -2495,6 +2501,7 @@
 "THE ARCHIVE HAS TOO MANY ENTRIES (100,000 LIMIT)." = "L’ARCHIVE CONTIENT TROP D’ENTRÉES (LIMITE DE 100 000).";
 "THE CLIPPING EXCEEDS 200 MB." = "LE FRAGMENT DÉPASSE 200 MO.";
 "THE CLIPPING HAS NO READABLE TEXT. INCLUDE ITS ORIGINAL RESOURCE FORK/APPLEDOUBLE SIDECAR, OR PASTE ITS TEXT INTO NASHI." = "LE FRAGMENT NE CONTIENT AUCUN TEXTE LISIBLE. INCLUEZ SON FICHIER ANNEXE D’ORIGINE (RESOURCE FORK/APPLEDOUBLE) OU COLLEZ SON TEXTE DANS NASHI.";
+"THE COMPRESSED STREAM IS DAMAGED AND FAILS ITS INTEGRITY CHECK." = "LE FLUX COMPRESSÉ EST ENDOMMAGÉ ET ÉCHOUE AU CONTRÔLE D’INTÉGRITÉ.";
 "THE DOCUMENT HAS NO EDITABLE BODY." = "LE DOCUMENT N’A PAS DE CORPS MODIFIABLE.";
 "THE DOCUMENT PACKAGE IS TOO LARGE OR CONTAINS DUPLICATE ENTRIES." = "LE PAQUET DU DOCUMENT EST TROP VOLUMINEUX OU CONTIENT DES ENTRÉES EN DOUBLE.";
 "THE DOCUMENT XML IS NOT SUPPORTED." = "LE XML DU DOCUMENT N’EST PAS PRIS EN CHARGE.";
@@ -2503,6 +2510,7 @@
 "THE DOWNLOADED FILE CONTAINS NO VIDEO." = "LE FICHIER TÉLÉCHARGÉ NE CONTIENT PAS DE VIDÉO.";
 "THE DOWNLOADED FILE HAS NO READABLE VIDEO." = "LE FICHIER TÉLÉCHARGÉ NE CONTIENT AUCUNE VIDÉO LISIBLE.";
 "THE DOWNLOADED TOOLS ARE INCOMPLETE. PLEASE TRY SETUP AGAIN." = "LES OUTILS TÉLÉCHARGÉS SONT INCOMPLETS. VEUILLEZ RELANCER LA CONFIGURATION.";
+"THE DOWNLOADED VIDEO COULD NOT BE CONVERTED FOR QUICKTIME." = "LA VIDÉO TÉLÉCHARGÉE N’A PAS PU ÊTRE CONVERTIE POUR QUICKTIME.";
 "THE EPUB CONTAINS NO READABLE CHAPTERS." = "L’EPUB NE CONTIENT AUCUN CHAPITRE LISIBLE.";
 "THE EPUB CONTAINS XML ENTITY DECLARATIONS, WHICH ARE NOT SUPPORTED." = "L’EPUB CONTIENT DES DÉCLARATIONS D’ENTITÉS XML, QUI NE SONT PAS PRISES EN CHARGE.";
 "THE EPUB HAS NO PACKAGE DOCUMENT." = "L’EPUB NE CONTIENT PAS DE DOCUMENT DE PAQUETAGE.";
@@ -2549,6 +2557,7 @@
 "THE VIDEO HAS NO READABLE DIMENSIONS." = "LES DIMENSIONS DE LA VIDÉO SONT ILLISIBLES.";
 "THESE FILES HAVE MOVED OR WERE DELETED." = "CES FICHIERS ONT ÉTÉ DÉPLACÉS OU SUPPRIMÉS.";
 "THIS ARCHIVE IS PROTECTED. ENTER ITS PASSWORD." = "CETTE ARCHIVE EST PROTÉGÉE. SAISISSEZ SON MOT DE PASSE.";
+"THIS ARCHIVE NESTS A GZIP STREAM INSIDE ANOTHER COMPRESSION LAYER, WHICH CANNOT BE CHECKED FOR DAMAGE." = "CETTE ARCHIVE CONTIENT UN FLUX GZIP IMBRIQUÉ DANS UNE AUTRE COUCHE DE COMPRESSION, DONT L’INTÉGRITÉ NE PEUT PAS ÊTRE VÉRIFIÉE.";
 "THIS CROP APPLIES TO EVERY SELECTED IMAGE AND MUST FIT INSIDE EACH ONE." = "CE RECADRAGE S’APPLIQUE À TOUTES LES IMAGES SÉLECTIONNÉES ET DOIT TENIR DANS CHACUNE D’ELLES.";
 "THIS DOCUMENT NESTS ITS CONTENT TOO DEEPLY TO CONVERT." = "LE CONTENU DE CE DOCUMENT EST TROP PROFONDÉMENT IMBRIQUÉ POUR ÊTRE CONVERTI.";
 "THIS FILE HAS MOVED OR WAS DELETED." = "CE FICHIER A ÉTÉ DÉPLACÉ OU SUPPRIMÉ.";
@@ -2668,6 +2677,7 @@
 "The archive has too many entries (100,000 limit)." = "L’archive contient trop d’entrées (limite de 100 000).";
 "The clipping exceeds 200 MB." = "Le fragment dépasse 200 Mo.";
 "The clipping has no readable text. Include its original resource fork/AppleDouble sidecar, or paste its text into Nashi." = "Le fragment ne contient aucun texte lisible. Incluez son fichier annexe d’origine (resource fork/AppleDouble) ou collez son texte dans Nashi.";
+"The compressed stream is damaged and fails its integrity check." = "Le flux compressé est endommagé et échoue au contrôle d’intégrité.";
 "The crop rectangle must fit completely inside the %@ × %@ pixel image." = "Le rectangle de recadrage doit tenir entièrement dans l’image de %@ × %@ pixels.";
 "The crop rectangle must fit completely inside the %@ × %lld pixel image." = "Le rectangle de recadrage doit tenir entièrement dans l’image de %@ × %lld pixels.";
 "The crop rectangle must fit completely inside the %lld × %@ pixel image." = "Le rectangle de recadrage doit tenir entièrement dans l’image de %lld × %@ pixels.";
@@ -2684,6 +2694,7 @@
 "The downloaded file contains no video." = "Le fichier téléchargé ne contient pas de vidéo.";
 "The downloaded file has no readable video." = "Le fichier téléchargé ne contient aucune vidéo lisible.";
 "The downloaded tools are incomplete. Please try setup again." = "Les outils téléchargés sont incomplets. Veuillez relancer la configuration.";
+"The downloaded video could not be converted for QuickTime." = "La vidéo téléchargée n’a pas pu être convertie pour QuickTime.";
 "The file has no audio track." = "Le fichier ne contient aucune piste audio.";
 "The file has no playable audio or video track." = "Le fichier ne contient aucune piste audio ou vidéo lisible.";
 "The file has no video track." = "Le fichier ne contient aucune piste vidéo.";
@@ -2730,6 +2741,10 @@
 "The upstream download checksum did not match. Nothing was installed." = "La somme de contrôle du téléchargement amont ne correspond pas. Rien n’a été installé.";
 "The upstream download exceeds its size limit." = "Le téléchargement amont dépasse sa taille maximale.";
 "The upstream download has an invalid size." = "Le téléchargement amont a une taille non valide.";
+"The upstream server %@ returned HTTP %@." = "Le serveur amont %@ a renvoyé HTTP %@.";
+"The upstream server %@ returned HTTP %lld." = "Le serveur amont %@ a renvoyé HTTP %lld.";
+"The upstream server %lld returned HTTP %@." = "Le serveur amont %lld a renvoyé HTTP %@.";
+"The upstream server %lld returned HTTP %lld." = "Le serveur amont %lld a renvoyé HTTP %lld.";
 "The upstream server did not return a successful HTTPS download." = "Le serveur amont n’a pas fourni de téléchargement HTTPS réussi.";
 "The video has no readable dimensions." = "Les dimensions de la vidéo sont illisibles.";
 "These files have moved or were deleted." = "Ces fichiers ont été déplacés ou supprimés.";
@@ -2757,6 +2772,7 @@
 "This Word document contains duplicate style identifiers. It could not be converted to Pages." = "Ce document Word contient des identifiants de style en double. Il n’a pas pu être converti en Pages.";
 "This Word document has no editable body." = "Ce document Word n’a pas de corps modifiable.";
 "This archive is protected. Enter its password." = "Cette archive est protégée. Saisissez son mot de passe.";
+"This archive nests a GZIP stream inside another compression layer, which cannot be checked for damage." = "Cette archive contient un flux GZIP imbriqué dans une autre couche de compression, dont l’intégrité ne peut pas être vérifiée.";
 "This conversion is not available for %@." = "Cette conversion n’est pas disponible pour %@.";
 "This conversion is not available for %lld." = "Cette conversion n’est pas disponible pour %lld.";
 "This crop applies to every selected image and must fit inside each one." = "Ce recadrage s’applique à toutes les images sélectionnées et doit tenir dans chacune d’elles.";

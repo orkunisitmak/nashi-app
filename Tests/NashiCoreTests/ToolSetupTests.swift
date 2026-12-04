@@ -127,6 +127,41 @@ final class ToolSetupTests:XCTestCase {
             XCTAssertThrowsError(try ExternalToolSetup.unpackFolderTool(zip,into:root.appendingPathComponent("tool"),executable:"yt-dlp_macos",token:.init()))
         }
     }
+    func testBusyServerIsRetriedButMissingFileFailsAtOnce() async throws {
+        var attempts=0
+        try await ExternalToolSetup.retrying(delays:[0,0],token:CancellationToken()) {
+            attempts+=1;if attempts<3 { throw UpstreamDownloadError(status:attempts == 1 ? 429:503,host:"www.osxexperts.net") }
+        }
+        XCTAssertEqual(attempts,3)
+        attempts=0
+        do {
+            try await ExternalToolSetup.retrying(delays:[0,0],token:CancellationToken()) { attempts+=1;throw UpstreamDownloadError(status:404,host:"www.osxexperts.net") }
+            XCTFail("A 404 must not be retried.")
+        } catch { XCTAssertEqual(error as? UpstreamDownloadError,UpstreamDownloadError(status:404,host:"www.osxexperts.net")) }
+        XCTAssertEqual(attempts,1)
+        attempts=0
+        do {
+            try await ExternalToolSetup.retrying(delays:[0,0],token:CancellationToken()) { attempts+=1;throw UpstreamDownloadError(status:503,host:"www.osxexperts.net") }
+            XCTFail("Retries are limited.")
+        } catch { XCTAssertEqual((error as? UpstreamDownloadError)?.status,503) }
+        XCTAssertEqual(attempts,3)
+    }
+    func testRetryStopsWhenSetupIsCancelled() async {
+        let token=CancellationToken();var attempts=0
+        do {
+            try await ExternalToolSetup.retrying(delays:[0,0],token:token) { attempts+=1;token.cancel();throw UpstreamDownloadError(status:429,host:"www.osxexperts.net") }
+            XCTFail("Cancellation must propagate.")
+        } catch { if case NashiError.cancelled=error {} else { XCTFail("\(error)") } }
+        XCTAssertEqual(attempts,1)
+    }
+    func testFailedDownloadNamesServerAndStatus() {
+        for status in [408,425,429,500,503] { XCTAssertTrue(UpstreamDownloadError(status:status,host:"h").transient) }
+        for status in [400,403,404,410] { XCTAssertFalse(UpstreamDownloadError(status:status,host:"h").transient) }
+        let message=UpstreamDownloadError(status:404,host:"www.osxexperts.net").localizedDescription
+        XCTAssertEqual(message,"The upstream server www.osxexperts.net returned HTTP 404.")
+        XCTAssertEqual(AppLocalization.text(message,language:"tr"),"Kaynak sunucu www.osxexperts.net, HTTP 404 döndürdü.")
+        XCTAssertEqual(AppLocalization.text(message,language:"fr"),"Le serveur amont www.osxexperts.net a renvoyé HTTP 404.")
+    }
     private func isComplete(_ directory:URL)->Bool { FileManager.default.fileExists(atPath:directory.appendingPathComponent("ready").path) }
     private func completeStage(_ path:URL,_ content:String)throws {
         try FileManager.default.createDirectory(at:path,withIntermediateDirectories:false)

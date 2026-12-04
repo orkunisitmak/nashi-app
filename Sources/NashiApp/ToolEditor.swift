@@ -484,6 +484,9 @@ struct ToolEditor:View {
     var metadataControls:some View {
         VStack(alignment:.leading,spacing:12) {
             TextField("Search metadata",text:$metadataSearch)
+            HStack { Button("Remove All") { metadata=[:];metadataRemoveAll=true };Spacer();if !isGIFMetadata { Button("Add Field") { newMetadataKey=category == .image ? "{XMP-dc}.Title":category == .pdf ? "Title":"file:title";newMetadataValue="";addingMetadataField=true }.popover(isPresented:$addingMetadataField) {
+                VStack(alignment:.leading,spacing:12) { Text("Add Metadata Field").font(.headline);TextField("Field",text:$newMetadataKey);TextField("Value",text:$newMetadataValue);Button("Add") { metadata[newMetadataKey]=newMetadataValue;addingMetadataField=false }.disabled(newMetadataKey.isEmpty || (usesImageMetadata && !ImageMetadataEngine.isWritable(newMetadataKey))) }.padding(18).frame(width:300)
+            } } }
             ForEach(metadataGroups,id:\.self) { group in
                 VStack(alignment:.leading,spacing:8) {
                     LText(group).font(.headline).foregroundStyle(.secondary)
@@ -495,9 +498,6 @@ struct ToolEditor:View {
                     } }
                 }
             }
-            HStack { Button("Remove All") { metadata=[:];metadataRemoveAll=true };Spacer();if !isGIFMetadata { Button("Add Field") { newMetadataKey=category == .image ? "{XMP-dc}.Title":category == .pdf ? "Title":"file:title";newMetadataValue="";addingMetadataField=true }.popover(isPresented:$addingMetadataField) {
-                VStack(alignment:.leading,spacing:12) { Text("Add Metadata Field").font(.headline);TextField("Field",text:$newMetadataKey);TextField("Value",text:$newMetadataValue);Button("Add") { metadata[newMetadataKey]=newMetadataValue;addingMetadataField=false }.disabled(newMetadataKey.isEmpty || (usesImageMetadata && !ImageMetadataEngine.isWritable(newMetadataKey))) }.padding(18).frame(width:300)
-            } } }
             if isGIFMetadata { Text("Frame timing and repeat count are preserved.").font(.caption).foregroundStyle(.secondary) }
             if category == .image { Text("Encoded pixels, color profile and display orientation are preserved.").font(.caption).foregroundStyle(.secondary) }
             if category == .image { Button("Read QR Codes") { if let input { qrResults=(try? ImageEngine.qrCodes(input)) ?? [] } };ForEach(qrResults,id:\.self) { Text($0).textSelection(.enabled) } }
