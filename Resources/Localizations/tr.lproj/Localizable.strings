@@ -571,12 +571,15 @@
 "COPY DETAILS" = "AYRINTILARI KOPYALA";
 "COPY LINK" = "BAĞLANTIYI KOPYALA";
 "COPY PATH" = "YOLU KOPYALA";
+"COPY TRANSCRIPT" = "TRANSKRİPTİ KOPYALA";
+"COPYING TRANSCRIPT…" = "TRANSKRİPT KOPYALANIYOR…";
 "CORNER RADIUS" = "KÖŞE YUVARLAKLIĞI";
 "CORNERS" = "KÖŞELER";
 "COULD NOT COPY THE QR CODE." = "QR KODU KOPYALANAMADI.";
 "COULD NOT COPY THE QR CODES." = "QR KODLARI KOPYALANAMADI.";
 "COULD NOT COPY THE SELECTED FILE PATHS." = "SEÇİLİ DOSYA YOLLARI KOPYALANAMADI.";
 "COULD NOT COPY THE SELECTED FILES." = "SEÇİLİ DOSYALAR KOPYALANAMADI.";
+"COULD NOT COPY THE TRANSCRIPT." = "TRANSKRİPT KOPYALANAMADI.";
 "COULD NOT DECODE THE AUDIO WAVEFORM." = "SESİN DALGA BİÇİMİ ÇÖZÜMLENEMEDİ.";
 "COULD NOT INSPECT MEDIA INFORMATION." = "MEDYA BİLGİLERİ İNCELENEMEDİ.";
 "COULD NOT ORIENT IMAGE." = "GÖRSELİN YÖNÜ DÜZELTİLEMEDİ.";
@@ -812,6 +815,8 @@
 "Copy details" = "Ayrıntıları kopyala";
 "Copy link" = "Bağlantıyı kopyala";
 "Copy path" = "Yolu kopyala";
+"Copy transcript" = "Transkripti kopyala";
+"Copying transcript…" = "Transkript kopyalanıyor…";
 "Corner radius" = "Köşe yuvarlaklığı";
 "Corners" = "Köşeler";
 "Could not add page %@ of %@." = "%@ dosyasının %@. sayfası eklenemedi.";
@@ -822,6 +827,7 @@
 "Could not copy the QR codes." = "QR kodları kopyalanamadı.";
 "Could not copy the selected file paths." = "Seçili dosya yolları kopyalanamadı.";
 "Could not copy the selected files." = "Seçili dosyalar kopyalanamadı.";
+"Could not copy the transcript." = "Transkript kopyalanamadı.";
 "Could not decode the audio waveform." = "Sesin dalga biçimi çözümlenemedi.";
 "Could not inspect media information." = "Medya bilgileri incelenemedi.";
 "Could not open %@." = "%@ açılamadı.";
@@ -2000,6 +2006,7 @@
 "Quit Nashi" = "Nashi'den Çık";
 "READ QR CODES" = "QR KODLARINI OKU";
 "READ QR CODES · NASHI" = "QR KODLARINI OKU · NASHI";
+"READING VIDEO DETAILS…" = "VİDEO BİLGİLERİ OKUNUYOR…";
 "READING WAVEFORM…" = "DALGA BİÇİMİ OKUNUYOR…";
 "READY" = "HAZIR";
 "READY AFTER YOUR CURRENT TASK" = "MEVCUT İŞLEM BİTİNCE HAZIR";
@@ -2069,6 +2076,7 @@
 "Read QR Codes" = "QR Kodlarını Oku";
 "Read QR Codes · Nashi" = "QR Kodlarını Oku · Nashi";
 "Read QR codes" = "QR kodlarını oku";
+"Reading video details…" = "Video bilgileri okunuyor…";
 "Reading waveform…" = "Dalga biçimi okunuyor…";
 "Ready" = "Hazır";
 "Ready after your current task" = "Mevcut işlem bitince hazır";
@@ -2557,6 +2565,7 @@
 "THE SOURCE CHANGED DURING THIS OPERATION. NO OUTPUT WAS SAVED." = "KAYNAK DOSYA BU İŞLEM SIRASINDA DEĞİŞTİ. ÇIKTI KAYDEDİLMEDİ.";
 "THE START AND END TIMES MUST DESCRIBE A NONEMPTY RANGE INSIDE THE MEDIA." = "BAŞLANGIÇ VE BİTİŞ ZAMANLARI MEDYANIN İÇİNDE BOŞ OLMAYAN BİR ARALIK BELİRTMELİ.";
 "THE TEXT CLIPPING'S RESOURCE DATA IS DAMAGED." = "METİN KIRPINTISININ KAYNAK VERİSİ BOZUK.";
+"THE TRANSCRIPT COULD NOT BE READ." = "TRANSKRİPT OKUNAMADI.";
 "THE UPDATE DOES NOT CONTAIN NASHI." = "GÜNCELLEME NASHI'Yİ İÇERMİYOR.";
 "THE UPDATE NEEDS ANOTHER TRY" = "GÜNCELLEMEYİ YENİDEN DENEMEK GEREKİYOR";
 "THE UPDATE SIGNATURE IS INVALID. YOUR EXISTING APP WAS KEPT." = "GÜNCELLEME İMZASI GEÇERSİZ. MEVCUT UYGULAMAN KORUNDU.";
@@ -2613,6 +2622,7 @@
 "THIS TEXT CLIPPING CONTAINS NO SUPPORTED TEXT RESOURCE." = "BU METİN KIRPINTISINDA DESTEKLENEN BİR METİN KAYNAĞI YOK.";
 "THIS TEXT IS TOO LARGE TO PASTE. CHOOSE A TEXT FILE INSTEAD." = "BU METİN YAPIŞTIRMAK İÇİN ÇOK BÜYÜK. BUNUN YERİNE BİR METİN DOSYASI SEÇ.";
 "THIS TEXT IS TOO LARGE TO PREVIEW. USE OPEN TO READ THE COMPLETE FILE." = "BU METİN ÖNİZLEME İÇİN ÇOK BÜYÜK. DOSYANIN TAMAMINI OKUMAK İÇİN AÇ'I KULLAN.";
+"THIS VIDEO HAS NO SUBTITLES OR AUTOMATIC CAPTIONS IN ITS OWN LANGUAGE." = "BU VİDEONUN KENDİ DİLİNDE ALTYAZISI VEYA OTOMATİK ALTYAZISI YOK.";
 "THIS WINDOW COULD NOT BE ARRANGED. THE APP MAY RESTRICT RESIZING." = "BU PENCERE DÜZENLENEMEDİ. UYGULAMA YENİDEN BOYUTLANDIRMAYI KISITLIYOR OLABİLİR.";
 "THIS WINDOWS CODEC CANNOT PLAY DIRECTLY. SET UP MEDIA TOOLS TO CREATE A LOCAL PREVIEW." = "BU WINDOWS CODEC'İ DOĞRUDAN OYNATILAMIYOR. YEREL ÖNİZLEME OLUŞTURMAK İÇİN MEDYA ARAÇLARINI KUR.";
 "THIS WORD DOCUMENT CONTAINS AN INVALID OR OVERSIZED TABLE CELL SPAN. IT COULD NOT BE CONVERTED TO PAGES." = "BU WORD BELGESİNDE GEÇERSİZ VEYA ÇOK GENİŞ BİR TABLO HÜCRESİ BİRLEŞTİRMESİ VAR. PAGES BİÇİMİNE DÖNÜŞTÜRÜLEMEDİ.";
@@ -2633,6 +2643,7 @@
 "TOOLS · WHILE DRAGGING" = "ARAÇLAR · SÜRÜKLERKEN";
 "TOP" = "ÜST";
 "TRACK NAME" = "İZ ADI";
+"TRANSCRIPT COPIED." = "TRANSKRİPT KOPYALANDI.";
 "TRANSPARENT" = "ŞEFFAF";
 "TRANSPARENT BACKGROUNDS SAVE AS PNG TO KEEP THEIR TRANSPARENCY." = "ŞEFFAF ARKA PLANLAR, ŞEFFAFLIĞI KORUMAK İÇİN PNG OLARAK KAYDEDİLİR.";
 "TRIM" = "KIRP";
@@ -2746,6 +2757,7 @@
 "The text clipping's resource data is damaged." = "Metin kırpıntısının kaynak verisi bozuk.";
 "The text encoding of %@ could not be read." = "%@ dosyasının metin kodlaması okunamadı.";
 "The text encoding of %lld could not be read." = "%lld dosyasının metin kodlaması okunamadı.";
+"The transcript could not be read." = "Transkript okunamadı.";
 "The update does not contain Nashi." = "Güncelleme Nashi'yi içermiyor.";
 "The update needs another try" = "Güncellemeyi yeniden denemek gerekiyor";
 "The update signature is invalid. Your existing app was kept." = "Güncelleme imzası geçersiz. Mevcut uygulaman korundu.";
@@ -2817,6 +2829,7 @@
 "This text clipping contains no supported text resource." = "Bu metin kırpıntısında desteklenen bir metin kaynağı yok.";
 "This text is too large to paste. Choose a text file instead." = "Bu metin yapıştırmak için çok büyük. Bunun yerine bir metin dosyası seç.";
 "This text is too large to preview. Use Open to read the complete file." = "Bu metin önizleme için çok büyük. Dosyanın tamamını okumak için Aç'ı kullan.";
+"This video has no subtitles or automatic captions in its own language." = "Bu videonun kendi dilinde altyazısı veya otomatik altyazısı yok.";
 "This window could not be arranged. The app may restrict resizing." = "Bu pencere düzenlenemedi. Uygulama yeniden boyutlandırmayı kısıtlıyor olabilir.";
 "Those files are no longer available." = "Bu dosyalara artık ulaşılamıyor.";
 "Thumbnail" = "Küçük resim";
@@ -2832,6 +2845,7 @@
 "Tools · while dragging" = "Araçlar · sürüklerken";
 "Top" = "Üst";
 "Track name" = "İz adı";
+"Transcript copied." = "Transkript kopyalandı.";
 "Transparent" = "Şeffaf";
 "Transparent backgrounds save as PNG to keep their transparency." = "Şeffaf arka planlar, şeffaflığı korumak için PNG olarak kaydedilir.";
 "Trim" = "Kırp";
