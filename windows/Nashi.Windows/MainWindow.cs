@@ -222,7 +222,7 @@ public sealed partial class MainWindow:Window
     private bool Audio=>All(["mp3","m4a","wav","flac","ogg","opus","aiff","aif","wma","aac"]);
     private IReadOnlyList<ToolChoice> Choices()
     {
-        return FeatureCatalog.Tools(files).Select(id=>new ToolChoice(id switch{"cropImage"=>"crop","annotateImage"=>"annotate","mergePDF"=>"mergePDFs",_=>id},FeatureCatalog.ToolNames[id],ToolSymbol(id))).ToArray();
+        return FeatureCatalog.Tools(files).Select(id=>new ToolChoice(WheelCustomization.EditorToolId(id),FeatureCatalog.ToolNames[id],ToolSymbol(id))).ToArray();
     }
     private void Refresh()
     {
@@ -237,9 +237,10 @@ public sealed partial class MainWindow:Window
     private IReadOnlyList<ToolChoice> WheelChoices(string mode)
     {
         if(files.Count==0)return [];
-        if(mode=="actions")return [new("share","Share","◉"),new("float","Float","▣"),new("copy","Copy","▱"),new("move","Move","↗"),new("copyPath","Copy Path","↪"),new("terminal","Terminal",">_")];
-        if(mode=="convert")return FeatureCatalog.Formats(files).Select(format=>new ToolChoice("convert:"+format,format.ToUpperInvariant(),"↗")).ToArray();
-        var tools=Choices().ToList();if(FeatureCatalog.Formats(files).Length>0)tools.Insert(0,new("convert","Convert","⇄"));return tools;
+        // Items hidden in Settings › Wheels never appear; the Actions wheel always keeps at least one.
+        if(mode=="actions")return WheelPresentation.Visible(mode,WheelPresentation.ActionChoices);
+        if(mode=="convert")return ConversionChoices();
+        var tools=WheelPresentation.Visible(mode,Choices()).ToList();if(ConversionChoices().Count>0)tools.Insert(0,new("convert","Convert","⇄"));return tools;
     }
     private static readonly string[] FileActionIds=["share","float","copy","move","copyPath","terminal"];
     private async Task ChooseFromWheel(ToolChoice choice)
@@ -251,6 +252,7 @@ public sealed partial class MainWindow:Window
         if(busy)return;var mode=new[]{"tools","convert","actions"}.FirstOrDefault(m=>WheelChoices(m).Count>0);
         if(mode is not null)new WheelWindow(this,WheelChoices(mode),async choice=>await ChooseFromWheel(choice),modes:WheelChoices,initialMode:mode).Show();
     }
+    private IReadOnlyList<ToolChoice> ConversionChoices()=>WheelPresentation.Visible("convert",FeatureCatalog.Formats(files).Select(format=>new ToolChoice("convert:"+format,format.ToUpperInvariant(),"↗")).ToArray());
     private void ShowConversionWheel()
     {
         if(busy)return;var choices=WheelChoices("convert");
