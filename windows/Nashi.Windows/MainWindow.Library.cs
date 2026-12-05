@@ -38,9 +38,10 @@ public sealed partial class MainWindow
     private void RemoveLibraryEntry(Guid id)
     {
         if(busy)return;
-        var position=Array.FindIndex(SearchLibrary(search.Text).ToArray(),e=>e.Id==id);
+        var selected=selectedLibraryId;var position=Array.FindIndex(SearchLibrary(search.Text).ToArray(),e=>e.Id==id);
         try{library.Remove(id);RenderLibrary();
-            if(LibraryVisible){var entries=SearchLibrary(search.Text).ToArray();if(entries.Length>0&&libraryCards.TryGetValue(entries[Math.Clamp(position,0,entries.Length-1)].Id,out var card)){SelectCard(entries[Math.Clamp(position,0,entries.Length-1)].Id);card.Focus();card.BringIntoView();}else search.Focus();}
+            // Keep a selection the removal did not touch; only a removed selection moves to its neighbour.
+            if(LibraryVisible){var entries=SearchLibrary(search.Text).ToArray();var target=entries.FirstOrDefault(e=>e.Id==selected)??(entries.Length>0?entries[Math.Clamp(position,0,entries.Length-1)]:null);if(target is not null&&libraryCards.TryGetValue(target.Id,out var card)){SelectCard(target.Id);card.Focus();card.BringIntoView();}else search.Focus();}
             else recentSearch.Focus();
         }catch(Exception error)when(error is IOException or UnauthorizedAccessException){L10n.SetText(status,"Library history could not be saved.");}
     }

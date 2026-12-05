@@ -95,7 +95,7 @@ struct HomeView:View {
                     HStack {
                         Text("Your Library").font(.system(size:30,weight:.bold,design:.rounded))
                         Spacer()
-                        Button("Clear history") { clearHistoryConfirmation=true }.disabled(state.working || state.history.isEmpty)
+                        Button("Clear history") { clearHistoryConfirmation=true }.buttonStyle(NashiButtonStyle(.secondary,compact:true)).disabled(state.working || state.history.isEmpty)
                     }.confirmationDialog("Clear Library history?",isPresented:$clearHistoryConfirmation) {
                         Button("Clear history",role:.destructive) { state.clearHistory() }
                         Button("Cancel",role:.cancel) {}
