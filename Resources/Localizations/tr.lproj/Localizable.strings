@@ -1156,6 +1156,7 @@
 "FIT" = "SIĞDIR";
 "FIT WHOLE IMAGE" = "GÖRSELİN TAMAMINI SIĞDIR";
 "FITTING VIDEO TO THE SELECTED SIZE…" = "VİDEO SEÇİLEN BOYUTA SIĞDIRILIYOR…";
+"FIX THE TIMES FIRST: USE SECONDS SEPARATED BY SEMICOLONS." = "ÖNCE ZAMANLARI DÜZELT: SANİYELERİ NOKTALI VİRGÜLLE AYIR.";
 "FIXED PAGES" = "SABİT SAYFALAR";
 "FLEXIBLE, REFLOWABLE TEXT" = "ESNEK, YENİDEN AKABİLEN METİN";
 "FLIP" = "ÇEVİR";
@@ -1234,6 +1235,7 @@
 "Fitting image · attempt %@…" = "Görsel sığdırılıyor · deneme %@…";
 "Fitting image · attempt %lld…" = "Görsel sığdırılıyor · deneme %lld…";
 "Fitting video to the selected size…" = "Video seçilen boyuta sığdırılıyor…";
+"Fix the times first: use seconds separated by semicolons." = "Önce zamanları düzelt: saniyeleri noktalı virgülle ayır.";
 "Fixed pages" = "Sabit sayfalar";
 "Flexible, reflowable text" = "Esnek, yeniden akabilen metin";
 "Flip" = "Çevir";
@@ -1967,6 +1969,8 @@
 "Preview uses the first 12 seconds. Export includes the full recording." = "Önizleme ilk 12 saniyeyi kullanır. Dışa aktarma kaydın tamamını içerir.";
 "Previous frame" = "Önceki kare";
 "Previous page" = "Önceki sayfa";
+"Printing %@…" = "%@ yazdırılıyor…";
+"Printing %lld…" = "%lld yazdırılıyor…";
 "Private repository · Token saved in Keychain" = "Gizli depo · Token Anahtar Zinciri'nde kayıtlı";
 "Processed preview unavailable for this Windows codec." = "Bu Windows codec'i için işlenmiş önizleme kullanılamıyor.";
 "Processed preview · export uses the original file." = "İşlenmiş önizleme · dışa aktarmada orijinal dosya kullanılır.";
@@ -2865,6 +2869,7 @@
 "UPDATES ARE SIGNED AND VERIFIED BEFORE INSTALLATION. CHANGING REPOSITORIES KEEPS THE SAME TRUSTED SIGNING KEY. YOUR SETTINGS AND FILES STAY WITH YOU." = "GÜNCELLEMELER İMZALANIR VE KURULMADAN ÖNCE DOĞRULANIR. DEPO DEĞİŞSE DE GÜVENİLİR İMZA ANAHTARI AYNI KALIR. AYARLARIN VE DOSYALARIN KORUNUR.";
 "UPDATES ARE VERIFIED BEFORE INSTALLATION. YOUR SETTINGS AND RECENT HISTORY STAY WITH YOU." = "GÜNCELLEMELER KURULMADAN ÖNCE DOĞRULANIR. AYARLARIN VE SON İŞLEM GEÇMİŞİN KORUNUR.";
 "UPDATE…" = "GÜNCELLE…";
+"UPDATING THE WEB DOWNLOADER…" = "WEB İNDİRİCİ GÜNCELLENİYOR…";
 "UPSTREAM DOWNLOAD CHECKSUM MISMATCH. NOTHING WAS INSTALLED." = "İNDİRİLEN ARACIN SAĞLAMA TOPLAMI EŞLEŞMİYOR. HİÇBİR ŞEY KURULMADI.";
 "UPSTREAM VERSIONS, LICENSES AND SOURCE LINKS" = "ARAÇ SÜRÜMLERİ, LİSANSLAR VE KAYNAK BAĞLANTILARI";
 "USE A REGULAR WRITABLE FOLDER FOR PORTABLE UPDATES." = "TAŞINABİLİR GÜNCELLEMELER İÇİN YAZILABİLİR, NORMAL BİR KLASÖR KULLAN.";
@@ -2903,6 +2908,7 @@
 "Updates are signed and verified before installation. Changing repositories keeps the same trusted signing key. Your settings and files stay with you." = "Güncellemeler imzalanır ve kurulmadan önce doğrulanır. Depo değişse de güvenilir imza anahtarı aynı kalır. Ayarların ve dosyaların korunur.";
 "Updates are verified before installation. Your settings and recent history stay with you." = "Güncellemeler kurulmadan önce doğrulanır. Ayarların ve son işlem geçmişin korunur.";
 "Update…" = "Güncelle…";
+"Updating the web downloader…" = "Web indirici güncelleniyor…";
 "Upgraded from Tangerine? macOS may still show the previous name. Choose this Nashi app when adding it to %@." = "Tangerine'den mi geçtin? macOS eski adı gösterebilir. %@ iznine eklerken bu Nashi uygulamasını seç.";
 "Upgraded from Tangerine? macOS may still show the previous name. Choose this Nashi app when adding it to %lld." = "Tangerine'den mi geçtin? macOS eski adı gösterebilir. %lld iznine eklerken bu Nashi uygulamasını seç.";
 "Upstream download checksum mismatch. Nothing was installed." = "İndirilen aracın sağlama toplamı eşleşmiyor. Hiçbir şey kurulmadı.";
