@@ -40,10 +40,13 @@ public sealed class GlobalDragController:IDisposable
     }
     private void Register(){handle=new WindowInteropHelper(owner).Handle;source=HwndSource.FromHwnd(handle);source.AddHook(Hook);UpdateShortcut();}
     private bool IsExcludedApplication()=>foregroundIdentity.IsExcluded(preferences.Value.ShortcutExcludedApps);
+    // A registered hotkey swallows its key before the foreground app sees it, so a fullscreen game keeps Ctrl+Shift+D,
+    // and a topmost wheel above the game makes Windows compose its frames. Both pause while one is in front.
+    private bool ShortcutsActive()=>preferences.Value.Enabled&&!DesktopGeometry.FullscreenForeground()&&!IsExcludedApplication();
     private void UpdateShortcut()
     {
         if(handle==IntPtr.Zero)return;
-        var enabled=preferences.Value.Enabled&&!IsExcludedApplication();
+        var enabled=ShortcutsActive();
         if(shortcutEnabled!=enabled)
         {
             shortcutEnabled=enabled;
@@ -56,7 +59,7 @@ public sealed class GlobalDragController:IDisposable
         LinkShortcutRegistered=RegisterHotKey(handle,7701,0x4000|0x2|0x4,0x44);
         if(!LinkShortcutRegistered)hotkeyRetry.RecordFailure(now);
     }
-    private IntPtr Hook(IntPtr window,int message,IntPtr w,IntPtr l,ref bool handled){if(message==0x0312&&w.ToInt32()==7701){if(preferences.Value.Enabled&&!IsExcludedApplication()&&OwnerAvailable)link();handled=true;}return IntPtr.Zero;}
+    private IntPtr Hook(IntPtr window,int message,IntPtr w,IntPtr l,ref bool handled){if(message==0x0312&&w.ToInt32()==7701){if(ShortcutsActive()&&OwnerAvailable)link();handled=true;}return IntPtr.Zero;}
     private static bool Held(int key)=>(GetAsyncKeyState(key)&0x8000)!=0;
     private string Chord()=>DragChord.Name(Held(0x11),Held(0x10),Held(0x12));
     private void Poll()
