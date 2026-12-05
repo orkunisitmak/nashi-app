@@ -542,6 +542,7 @@
   "Start": "Début",
   "End": "Fin",
   "Seconds": "Secondes",
+  "Enter a valid timecode or seconds.": "Saisissez un code temporel valide ou une durée en secondes.",
   "Play Selected Range": "Lire la plage sélectionnée",
   "Set Start Here": "Début ici",
   "Set End Here": "Fin ici",

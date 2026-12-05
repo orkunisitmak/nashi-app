@@ -21,6 +21,12 @@ public static class DragChord
     /// never falls back to the Ctrl wheel while Tools is set to Ctrl.
     public static string? Wheel(string chord,Preferences p)=>chord==p.ToolsModifier?"tools":chord==p.ConvertModifier?"convert":chord==p.ActionsModifier?"actions":null;
 }
+public static class WheelDrop
+{
+    /// The tool a drop on the global wheel runs, or null. A link hint that settles only at the drop can rebuild the
+    /// choices (an image link turning into video downloads); the drop then runs nothing instead of a tool the user never saw.
+    public static string? Accepted(IEnumerable<string> shown,IEnumerable<string> dropped,string selection)=>selection.Length>0&&shown.SequenceEqual(dropped)?selection:null;
+}
 public sealed class PreferencesStore
 {
     private readonly string file;public Preferences Value{get;private set;}=new();public string? RecoveryNotice{get;private set;}
