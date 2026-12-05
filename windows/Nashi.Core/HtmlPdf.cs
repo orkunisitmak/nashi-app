@@ -62,7 +62,7 @@ public static class HtmlPdf
         {
             TcpClient client;
             try{client=await listener.AcceptTcpClientAsync(token);}catch(OperationCanceledException){break;}catch(ObjectDisposedException){break;}catch(SocketException){break;}
-            clients.Add(Task.Run(async()=>{using(client){try{await RespondAsync(client.GetStream(),folder,token);}catch(IOException){}catch(OperationCanceledException){}catch(SocketException){}}},CancellationToken.None));
+            clients.Add(Task.Run(async()=>{using(client){try{await RespondAsync(client.GetStream(),folder,token);}catch(IOException){}catch(UnauthorizedAccessException){}catch(OperationCanceledException){}catch(SocketException){}}},CancellationToken.None));
         }
         await Task.WhenAll(clients);
     }
@@ -75,9 +75,10 @@ public static class HtmlPdf
         for(var count=0;;count++){var line=await ReadLineAsync(reader,limit.Token);if(line is null||count>=100)return;if(line.Length==0)break;}
         var parts=request.Split(' ');
         var file=parts.Length==3&&(parts[0] is "GET" or "HEAD")?Resolve(folder,parts[1]):null;
-        if(file is null){await WriteAsync(stream,"404 Not Found","text/plain",[],token);return;}
-        byte[] body=parts[0]=="HEAD"?[]:await File.ReadAllBytesAsync(file,token);
-        await WriteAsync(stream,"200 OK",ContentType(file),body,token);
+        if(file is null){await WriteAsync(stream,"404 Not Found","text/plain",null,token);return;}
+        // Files are streamed, so large page assets never sit in memory whole.
+        await using var body=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read,81920,FileOptions.Asynchronous|FileOptions.SequentialScan);
+        await WriteAsync(stream,"200 OK",ContentType(file),body,token,parts[0]=="HEAD");
     }
     private const int MaxHeaderLine=8192;
     /// One CRLF- or LF-terminated line, or null when the connection ends first or the line is too long.
@@ -109,10 +110,18 @@ public static class HtmlPdf
         catch(IOException){return null;}catch(UnauthorizedAccessException){return null;}
         return full;
     }
-    private static async Task WriteAsync(NetworkStream stream,string status,string type,byte[] body,CancellationToken token)
+    private static async Task WriteAsync(NetworkStream stream,string status,string type,FileStream? body,CancellationToken token,bool headOnly=false)
     {
-        var head=Encoding.ASCII.GetBytes($"HTTP/1.1 {status}\r\nContent-Type: {type}\r\nContent-Length: {body.Length}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n");
-        await stream.WriteAsync(head,token);if(body.Length>0)await stream.WriteAsync(body,token);await stream.FlushAsync(token);
+        var length=body?.Length??0;
+        var head=Encoding.ASCII.GetBytes($"HTTP/1.1 {status}\r\nContent-Type: {type}\r\nContent-Length: {length}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n");
+        await stream.WriteAsync(head,token);
+        if(body is not null&&!headOnly)
+        {
+            // Exactly the announced length is sent, even if the file grows while it is being served.
+            var buffer=new byte[81920];var left=length;
+            while(left>0){var read=await body.ReadAsync(buffer.AsMemory(0,(int)Math.Min(buffer.Length,left)),token);if(read==0)break;await stream.WriteAsync(buffer.AsMemory(0,read),token);left-=read;}
+        }
+        await stream.FlushAsync(token);
     }
     private static string ContentType(string file)=>Path.GetExtension(file).ToLowerInvariant() switch
     {

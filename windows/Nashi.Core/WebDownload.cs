@@ -39,7 +39,7 @@ public sealed partial class WebDownload(Toolchain tools)
         await RunYtDlpAsync(args,progress,token,line=>
         {
             if(ProgressFraction(line) is {} fraction)progress?.Report(new(fraction,"Downloading media…"));
-        },()=>{foreach(var partial in Directory.GetFiles(tx.StagingDirectory))File.Delete(partial);});
+        });
         var files=Directory.GetFiles(tx.StagingDirectory).Where(p=>new FileInfo(p).Length>0).ToList();
         if(files.Count==0)throw new IOException("No public downloadable media found. Some sites require sign-in or do not expose downloadable media.");
         if(kind=="video"&&maximumHeight is {} limit)
@@ -61,26 +61,12 @@ public sealed partial class WebDownload(Toolchain tools)
         args.AddRange(photoPost?new[]{"--yes-playlist","--playlist-end","51"}:new[]{"--no-playlist","--playlist-items","1"});
         return args;
     }
-    /// Runs a yt-dlp that is at least the pinned release. When the site still rejects it (YouTube changes often),
-    /// Nashi's own copy updates itself once to the newest stable release and the request is retried.
-    internal async Task<ProcessResult> RunYtDlpAsync(List<string> args,IProgress<OperationProgress>? progress,CancellationToken token,Action<string>? outputLine=null,Action? beforeRetry=null)
+    /// Runs a yt-dlp that is at least the pinned release; a failure keeps the translated summary and cleaned details.
+    internal async Task<ProcessResult> RunYtDlpAsync(List<string> args,IProgress<OperationProgress>? progress,CancellationToken token,Action<string>? outputLine=null)
     {
         var executable=await tools.CurrentYtDlpAsync(progress,token);
         try{return await ProcessRunner.RunAsync(executable,args,token,outputLine);}
-        catch(IOException error)when(!token.IsCancellationRequested&&MayNeedNewerExtractor(error.Message))
-        {
-            progress?.Report(new(null,"Updating the web downloader…"));
-            if(!await tools.TryUpdateYtDlpAsync(token))throw Friendly(error);
-            beforeRetry?.Invoke();progress?.Report(new(null,"Resolving media…"));
-            try{return await ProcessRunner.RunAsync(await tools.CurrentYtDlpAsync(progress,token),args,token,outputLine);}
-            catch(IOException retry)when(!token.IsCancellationRequested){throw Friendly(retry);}
-        }
         catch(IOException error)when(!token.IsCancellationRequested){throw Friendly(error);}
-    }
-    internal static bool MayNeedNewerExtractor(string diagnostic)
-    {
-        var lower=diagnostic.ToLowerInvariant();
-        return lower.Contains("http error 403")||lower.Contains("older than 90 days")||lower.Contains("unable to extract")||lower.Contains("nsig")||lower.Contains("signature")||lower.Contains("precondition check failed")||lower.Contains("http error 400");
     }
     private static WebDownloadException Friendly(IOException error)=>new(FriendlyError(error.Message),Details(error.Message),error);
     /// Mirrors the Mac WebDownloadEngine.friendlyError wording, which is translated in the shared catalog.

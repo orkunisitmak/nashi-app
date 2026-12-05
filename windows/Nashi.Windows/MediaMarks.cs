@@ -28,7 +28,8 @@ public sealed partial class ToolEditor
     private static string[] MarkTokens(string text)=>text.Split(';',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
     private void AddMarkAtPlayhead()
     {
-        if(media is null||MarkField is not {} key||!fields.TryGetValue(key,out var box))return;
+        // The processed result has its own timeline (removed clips shift it), so marks come from the original, like I/O.
+        if(media is null||processingPreview||processedPlayback||MarkField is not {} key||!fields.TryGetValue(key,out var box))return;
         // Millisecond rounding can step past the last frame, which the engine rejects.
         var at=Math.Min(Math.Round(Math.Clamp(player.Position.TotalSeconds,0,duration),3),Math.Floor(duration*1000)/1000);
         var times=new List<double>();
