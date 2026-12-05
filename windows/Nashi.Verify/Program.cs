@@ -101,6 +101,11 @@ try
     var reopened=new LibraryStore(libraryDirectory);Check(reopened.Entries.Single().Paths.Single()==unicodeFile&&reopened.Appearance=="dark"&&!reopened.WindowManagementEnabled,"Library restart lost paths or settings");
     var invalidLibraryOrphan=Path.Combine(libraryDirectory,"library.json")+"."+Guid.NewGuid().ToString("N")+".tmp";File.WriteAllText(invalidLibraryOrphan,"{\"Appearance\":\"system\",\"Entries\":[{\"Id\":\"00000000-0000-0000-0000-000000000000\",\"Created\":\"2026-01-01T00:00:00Z\",\"Action\":\"\",\"Paths\":[]}] }");new LibraryStore(libraryDirectory);Check(new LibraryStore(libraryDirectory).Entries.Count==1,"Schema-invalid Library recovery candidate replaced valid Library");
     Check(reopened.Search("Türkçe").Count()==1&&reopened.Search("PASTED").Count()==1&&reopened.Search("absent").Count()==0,"Library search failed");
+    var historyControls=new LibraryStore(Path.Combine(root,"History controls"));historyControls.Record("First",[unicodeFile]);historyControls.Record("Second",[unicodeFile]);historyControls.SetAppearance("dark");historyControls.SetWindowManagement(false);
+    var removed=historyControls.Entries.Last().Id;historyControls.Remove(removed);var historyReloaded=new LibraryStore(historyControls.DirectoryPath);
+    Check(historyReloaded.Entries.Count==1&&historyReloaded.Entries.All(e=>e.Id!=removed),"History removal did not persist");
+    historyControls.Clear();historyReloaded=new LibraryStore(historyControls.DirectoryPath);
+    Check(historyReloaded.Entries.Count==0&&historyReloaded.Appearance=="dark"&&!historyReloaded.WindowManagementEnabled&&File.ReadAllText(unicodeFile)=="original","Clear history deleted files or settings, or did not persist");
     var namedLibrary=new LibraryStore(Path.Combine(root,"Named library"));var izmir=Path.Combine(root,"İzmir Café.txt");File.WriteAllText(izmir,"x");namedLibrary.Record("Resize Image",[izmir]);
     Check(new[]{"izmir","İZMİR","cafe"," İzmir "}.All(q=>namedLibrary.Search(q).Count()==1&&namedLibrary.Search(q,"tr").Count()==1)&&namedLibrary.Search("görseli boyut","tr").Count()==1&&namedLibrary.Search("Ankara","tr").Count()==0,"Library search missed a file name that differs only in case or accents, as macOS finds it");
     File.Delete(izmir);
