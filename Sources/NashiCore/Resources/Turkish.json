@@ -799,6 +799,9 @@
   "Downloading…": "İndiriliyor…",
   "Preparing media…": "Medya hazırlanıyor…",
   "Downloading media…": "Medya indiriliyor…",
+  "Updating the web downloader…": "Web indirici güncelleniyor…",
+  "Printing {0}…": "{0} yazdırılıyor…",
+  "Fix the times first: use seconds separated by semicolons.": "Önce zamanları düzelt: saniyeleri noktalı virgülle ayır.",
   "Downloading · {0}": "İndiriliyor · {0}",
   "Photo {0} of {1}…": "Fotoğraf {0}/{1}…",
   "File {0} of {1}": "Dosya {0}/{1}",
@@ -1508,5 +1511,10 @@
   "Details": "Ayrıntılar",
   "Copy details": "Ayrıntıları kopyala",
   "PDF password": "PDF parolası",
-  "Unlock PDF": "PDF’nin kilidini aç"
+  "Unlock PDF": "PDF’nin kilidini aç",
+  "Clear history": "Geçmişi temizle",
+  "Clear Library history?": "Kitaplık geçmişi temizlensin mi?",
+  "This removes history entries. Your files stay on disk.": "Bu işlem geçmiş kayıtlarını kaldırır. Dosyaların diskte kalır.",
+  "Remove from history": "Geçmişten kaldır",
+  "Library history could not be saved.": "Kitaplık geçmişi kaydedilemedi."
 }

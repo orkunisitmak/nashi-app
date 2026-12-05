@@ -29,9 +29,9 @@ public enum ExternalToolSetup {
     /// yt-dlp's folder build. The single-file build unpacks itself into a new
     /// temporary folder on every run, and macOS scans those files again each
     /// time, so every call waited about 15 seconds before doing any work.
-    static let webFolder="yt-dlp-2026.08.19"
-    static let webPackage=(url:URL(string:"https://github.com/yt-dlp/yt-dlp/releases/download/2026.08.19/yt-dlp_macos.zip")!,
-                           digest:"07e54b0865303c864006925913bce2604f8ee8cc6f18699bac9c309f9328a6d8")
+    static let webFolder="yt-dlp-2026.10.26"
+    static let webPackage=(url:URL(string:"https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/yt-dlp_macos.zip")!,
+                           digest:"20d98fa608998eff87d1d35a6e9fb65e4b874639a6cc89addc19da3becde3ef1")
     public static func installMedia(token:CancellationToken,progress:@escaping @Sendable (Double?,String)->Void) async throws {
         try token.check();try Task.checkCancellation()
         if mediaReady { progress(1,"Media tools are ready.");return }

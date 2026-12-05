@@ -795,6 +795,9 @@
   "Downloading…": "Téléchargement…",
   "Preparing media…": "Préparation du média…",
   "Downloading media…": "Téléchargement du média…",
+  "Updating the web downloader…": "Mise à jour du téléchargeur web…",
+  "Printing {0}…": "Impression de {0}…",
+  "Fix the times first: use seconds separated by semicolons.": "Corrige d’abord les temps : des secondes séparées par des points-virgules.",
   "Downloading · {0}": "Téléchargement · {0}",
   "Photo {0} of {1}…": "Photo {0} sur {1}…",
   "File {0} of {1}": "Fichier {0} sur {1}",
@@ -1504,5 +1507,10 @@
   "Details": "Détails",
   "Copy details": "Copier les détails",
   "PDF password": "Mot de passe PDF",
-  "Unlock PDF": "Déverrouiller le PDF"
+  "Unlock PDF": "Déverrouiller le PDF",
+  "Clear history": "Effacer l’historique",
+  "Clear Library history?": "Effacer l’historique de la bibliothèque ?",
+  "This removes history entries. Your files stay on disk.": "Les entrées de l’historique seront supprimées. Vos fichiers restent sur le disque.",
+  "Remove from history": "Retirer de l’historique",
+  "Library history could not be saved.": "L’historique de la bibliothèque n’a pas pu être enregistré."
 }
