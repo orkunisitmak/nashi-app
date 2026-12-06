@@ -4,8 +4,12 @@
 "%@  Convert" = "%@  Convert";
 "%@  File actions" = "%@  File actions";
 "%@  Tools" = "%@  Tools";
+"%@ (Not installed)" = "%@ (Not installed)";
 "%@ QR code found." = "%@ QR code found.";
 "%@ QR codes found." = "%@ QR codes found.";
+"%@ QR codes on page %@ were found, but the content is not text." = "%@ QR codes on page %@ were found, but the content is not text.";
+"%@ QR codes on page %lld were found, but the content is not text." = "%@ QR codes on page %lld were found, but the content is not text.";
+"%@ QR codes were found, but the content is not text." = "%@ QR codes were found, but the content is not text.";
 "%@ annotations" = "%@ annotations";
 "%@ areas selected" = "%@ areas selected";
 "%@ exports" = "%@ exports";
@@ -17,6 +21,8 @@
 "%@ is not installed." = "%@ is not installed.";
 "%@ is structural or read-only metadata." = "%@ is structural or read-only metadata.";
 "%@ items" = "%@ items";
+"%@ of %@ visible" = "%@ of %@ visible";
+"%@ of %lld visible" = "%@ of %lld visible";
 "%@ percent" = "%@ percent";
 "%@ photos" = "%@ photos";
 "%@ ready to paste." = "%@ ready to paste.";
@@ -35,8 +41,12 @@
 "%lld  Convert" = "%lld  Convert";
 "%lld  File actions" = "%lld  File actions";
 "%lld  Tools" = "%lld  Tools";
+"%lld (Not installed)" = "%lld (Not installed)";
 "%lld QR code found." = "%lld QR code found.";
 "%lld QR codes found." = "%lld QR codes found.";
+"%lld QR codes on page %@ were found, but the content is not text." = "%lld QR codes on page %@ were found, but the content is not text.";
+"%lld QR codes on page %lld were found, but the content is not text." = "%lld QR codes on page %lld were found, but the content is not text.";
+"%lld QR codes were found, but the content is not text." = "%lld QR codes were found, but the content is not text.";
 "%lld annotations" = "%lld annotations";
 "%lld areas selected" = "%lld areas selected";
 "%lld exports" = "%lld exports";
@@ -48,6 +58,8 @@
 "%lld is not installed." = "%lld is not installed.";
 "%lld is structural or read-only metadata." = "%lld is structural or read-only metadata.";
 "%lld items" = "%lld items";
+"%lld of %@ visible" = "%lld of %@ visible";
+"%lld of %lld visible" = "%lld of %lld visible";
 "%lld percent" = "%lld percent";
 "%lld photos" = "%lld photos";
 "%lld ready to paste." = "%lld ready to paste.";
@@ -133,6 +145,10 @@
 "A PHOTO IN THIS POST IS UNAVAILABLE. TRY A FRESH PUBLIC POST LINK." = "A PHOTO IN THIS POST IS UNAVAILABLE. TRY A FRESH PUBLIC POST LINK.";
 "A PHOTO IS UNAVAILABLE. TRY A FRESH PUBLIC POST LINK." = "A PHOTO IS UNAVAILABLE. TRY A FRESH PUBLIC POST LINK.";
 "A PLACE FOR FRESH FILES." = "A PLACE FOR FRESH FILES.";
+"A QR CODE WAS FOUND, BUT THE CONTENT IS NOT TEXT." = "A QR CODE WAS FOUND, BUT THE CONTENT IS NOT TEXT.";
+"A QR code on page %@ was found, but the content is not text." = "A QR code on page %@ was found, but the content is not text.";
+"A QR code on page %lld was found, but the content is not text." = "A QR code on page %lld was found, but the content is not text.";
+"A QR code was found, but the content is not text." = "A QR code was found, but the content is not text.";
 "A SELECTED ITEM IS MISSING." = "A SELECTED ITEM IS MISSING.";
 "A SNAPSHOT TIME IS OUTSIDE THE VIDEO." = "A SNAPSHOT TIME IS OUTSIDE THE VIDEO.";
 "A SPLIT POINT LIES OUTSIDE THE VIDEO." = "A SPLIT POINT LIES OUTSIDE THE VIDEO.";
@@ -235,6 +251,7 @@
 "ARROW" = "ARROW";
 "ASK EACH TIME" = "ASK EACH TIME";
 "ASPECT RATIO" = "ASPECT RATIO";
+"AT LEAST ONE ACTION STAYS VISIBLE." = "AT LEAST ONE ACTION STAYS VISIBLE.";
 "ATTACH TO EDGE" = "ATTACH TO EDGE";
 "AUDIO" = "AUDIO";
 "AUDIO BITRATE" = "AUDIO BITRATE";
@@ -331,6 +348,7 @@
 "Arrow" = "Arrow";
 "Ask each time" = "Ask each time";
 "Aspect ratio" = "Aspect ratio";
+"At least one action stays visible." = "At least one action stays visible.";
 "Attach to Edge" = "Attach to Edge";
 "Audio" = "Audio";
 "Audio Channels" = "Audio Channels";
@@ -500,7 +518,10 @@
 "CLARITY" = "CLARITY";
 "CLEAR" = "CLEAR";
 "CLEAR FLOAT" = "CLEAR FLOAT";
+"CLEAR HISTORY" = "CLEAR HISTORY";
+"CLEAR LIBRARY HISTORY?" = "CLEAR LIBRARY HISTORY?";
 "CLEAR SELECTION" = "CLEAR SELECTION";
+"CLICK AN ITEM TO HIDE OR SHOW IT." = "CLICK AN ITEM TO HIDE OR SHOW IT.";
 "CLIPBOARD IS BUSY. TRY AGAIN." = "CLIPBOARD IS BUSY. TRY AGAIN.";
 "CLIPBOARD IS BUSY. TRY PASTE AGAIN." = "CLIPBOARD IS BUSY. TRY PASTE AGAIN.";
 "CLOSE" = "CLOSE";
@@ -544,6 +565,7 @@
 "CONVERT · WHILE DRAGGING" = "CONVERT · WHILE DRAGGING";
 "CONVERT, FINE-TUNE, AND SEND THEM ON THEIR WAY." = "CONVERT, FINE-TUNE, AND SEND THEM ON THEIR WAY.";
 "CONVERTING DOWNLOADED AUDIO…" = "CONVERTING DOWNLOADED AUDIO…";
+"CONVERTING VIDEO FOR QUICKTIME…" = "CONVERTING VIDEO FOR QUICKTIME…";
 "COPIED ALL" = "COPIED ALL";
 "COPIED LINK" = "COPIED LINK";
 "COPY" = "COPY";
@@ -705,7 +727,10 @@
 "Clarity" = "Clarity";
 "Clear" = "Clear";
 "Clear Float" = "Clear Float";
+"Clear Library history?" = "Clear Library history?";
 "Clear Selection" = "Clear Selection";
+"Clear history" = "Clear history";
+"Click an item to hide or show it." = "Click an item to hide or show it.";
 "Clip %@" = "Clip %@";
 "Clip %lld" = "Clip %lld";
 "Clipboard is busy. Try Paste again." = "Clipboard is busy. Try Paste again.";
@@ -781,6 +806,7 @@
 "Convert · while dragging" = "Convert · while dragging";
 "Convert, fine-tune, and send them on their way." = "Convert, fine-tune, and send them on their way.";
 "Converting downloaded audio…" = "Converting downloaded audio…";
+"Converting video for QuickTime…" = "Converting video for QuickTime…";
 "Copied all" = "Copied all";
 "Copied link" = "Copied link";
 "Copy" = "Copy";
@@ -796,6 +822,10 @@
 "Copy path" = "Copy path";
 "Corner radius" = "Corner radius";
 "Corners" = "Corners";
+"Could not add page %@ of %@." = "Could not add page %@ of %@.";
+"Could not add page %@ of %lld." = "Could not add page %@ of %lld.";
+"Could not add page %lld of %@." = "Could not add page %lld of %@.";
+"Could not add page %lld of %lld." = "Could not add page %lld of %lld.";
 "Could not copy the QR code." = "Could not copy the QR code.";
 "Could not copy the QR codes." = "Could not copy the QR codes.";
 "Could not copy the selected file paths." = "Could not copy the selected file paths.";
@@ -900,6 +930,7 @@
 "DRAG EITHER EDGE TO RESIZE THE RANGE, OR DRAG ITS MIDDLE TO MOVE IT." = "DRAG EITHER EDGE TO RESIZE THE RANGE, OR DRAG ITS MIDDLE TO MOVE IT.";
 "DRAG INSIDE TO MOVE. DRAG NEAR A CORNER TO RESIZE. DRAG OUTSIDE TO START A NEW SELECTION." = "DRAG INSIDE TO MOVE. DRAG NEAR A CORNER TO RESIZE. DRAG OUTSIDE TO START A NEW SELECTION.";
 "DRAG ON THE PREVIEW TO ADD AN AREA. EACH AREA IS SAVED INTO THE NEW COPY." = "DRAG ON THE PREVIEW TO ADD AN AREA. EACH AREA IS SAVED INTO THE NEW COPY.";
+"DRAG OVER EACH AREA TO COVER, THEN PICK HOW IT IS HIDDEN." = "DRAG OVER EACH AREA TO COVER, THEN PICK HOW IT IS HIDDEN.";
 "DRAG SHORTCUTS" = "DRAG SHORTCUTS";
 "DRAG THE STACK TO CARRY ALL FILES. DRAG THE PAPERCLIP TO MOVE FLOAT." = "DRAG THE STACK TO CARRY ALL FILES. DRAG THE PAPERCLIP TO MOVE FLOAT.";
 "DRAG TO DRAW WITH THE SELECTED TOOL. USE SELECT / MOVE TO EDIT AN EXISTING ANNOTATION." = "DRAG TO DRAW WITH THE SELECTED TOOL. USE SELECT / MOVE TO EDIT AN EXISTING ANNOTATION.";
@@ -997,6 +1028,7 @@
 "Drag either edge to resize the range, or drag its middle to move it." = "Drag either edge to resize the range, or drag its middle to move it.";
 "Drag inside to move. Drag near a corner to resize. Drag outside to start a new selection." = "Drag inside to move. Drag near a corner to resize. Drag outside to start a new selection.";
 "Drag on the preview to add an area. Each area is saved into the new copy." = "Drag on the preview to add an area. Each area is saved into the new copy.";
+"Drag over each area to cover, then pick how it is hidden." = "Drag over each area to cover, then pick how it is hidden.";
 "Drag shortcuts" = "Drag shortcuts";
 "Drag the stack to carry all files. Drag the paperclip to move Float." = "Drag the stack to carry all files. Drag the paperclip to move Float.";
 "Drag to draw with the selected tool. Use Select / Move to edit an existing annotation." = "Drag to draw with the selected tool. Use Select / Move to edit an existing annotation.";
@@ -1029,6 +1061,7 @@
 "ENTER A FINITE NUMBER." = "ENTER A FINITE NUMBER.";
 "ENTER A POSITIVE, FINITE TARGET SIZE." = "ENTER A POSITIVE, FINITE TARGET SIZE.";
 "ENTER A REDUCTION GREATER THAN 0% AND LESS THAN 100%." = "ENTER A REDUCTION GREATER THAN 0% AND LESS THAN 100%.";
+"ENTER A VALID TIMECODE OR SECONDS." = "ENTER A VALID TIMECODE OR SECONDS.";
 "ENTER PAGE NUMBERS WITHIN THIS PDF, IN THE DESIRED ORDER." = "ENTER PAGE NUMBERS WITHIN THIS PDF, IN THE DESIRED ORDER.";
 "EPUB LAYOUT" = "EPUB LAYOUT";
 "EPUB layout" = "EPUB layout";
@@ -1065,6 +1098,7 @@
 "Enter a target of at least one byte and less than %lld bytes." = "Enter a target of at least one byte and less than %lld bytes.";
 "Enter a valid number for %@." = "Enter a valid number for %@.";
 "Enter a valid number for %lld." = "Enter a valid number for %lld.";
+"Enter a valid timecode or seconds." = "Enter a valid timecode or seconds.";
 "Enter page numbers within this PDF, in the desired order." = "Enter page numbers within this PDF, in the desired order.";
 "Equal clips: %@" = "Equal clips: %@";
 "Equal clips: %lld" = "Equal clips: %lld";
@@ -1130,6 +1164,7 @@
 "FIT" = "FIT";
 "FIT WHOLE IMAGE" = "FIT WHOLE IMAGE";
 "FITTING VIDEO TO THE SELECTED SIZE…" = "FITTING VIDEO TO THE SELECTED SIZE…";
+"FIX THE TIMES FIRST: USE SECONDS SEPARATED BY SEMICOLONS." = "FIX THE TIMES FIRST: USE SECONDS SEPARATED BY SEMICOLONS.";
 "FIXED PAGES" = "FIXED PAGES";
 "FLEXIBLE, REFLOWABLE TEXT" = "FLEXIBLE, REFLOWABLE TEXT";
 "FLIP" = "FLIP";
@@ -1208,6 +1243,7 @@
 "Fitting image · attempt %@…" = "Fitting image · attempt %@…";
 "Fitting image · attempt %lld…" = "Fitting image · attempt %lld…";
 "Fitting video to the selected size…" = "Fitting video to the selected size…";
+"Fix the times first: use seconds separated by semicolons." = "Fix the times first: use seconds separated by semicolons.";
 "Fixed pages" = "Fixed pages";
 "Flexible, reflowable text" = "Flexible, reflowable text";
 "Flip" = "Flip";
@@ -1280,6 +1316,8 @@
 "Grid" = "Grid";
 "HEIGHT" = "HEIGHT";
 "HELLO" = "HELLO";
+"HIDDEN" = "HIDDEN";
+"HIDE WHAT YOU NEVER USE. THE WHEELS SHARE THE SPACE AMONG THE REST." = "HIDE WHAT YOU NEVER USE. THE WHEELS SHARE THE SPACE AMONG THE REST.";
 "HIGHER QUALITY" = "HIGHER QUALITY";
 "HIGHLIGHT" = "HIGHLIGHT";
 "HIGHLIGHTS" = "HIGHLIGHTS";
@@ -1288,6 +1326,8 @@
 "HUE" = "HUE";
 "Height" = "Height";
 "Hello" = "Hello";
+"Hidden" = "Hidden";
+"Hide what you never use. The wheels share the space among the rest." = "Hide what you never use. The wheels share the space among the rest.";
 "Higher Quality" = "Higher Quality";
 "Highlight" = "Highlight";
 "Highlights" = "Highlights";
@@ -1418,6 +1458,7 @@
 "LET’S MAKE SOMETHING OF IT." = "LET’S MAKE SOMETHING OF IT.";
 "LET’S TRY THAT AGAIN." = "LET’S TRY THAT AGAIN.";
 "LIBRARY" = "LIBRARY";
+"LIBRARY HISTORY COULD NOT BE SAVED." = "LIBRARY HISTORY COULD NOT BE SAVED.";
 "LIBRARY IS TOO LARGE." = "LIBRARY IS TOO LARGE.";
 "LIBREOFFICE 26.8.1 ENABLES OFFICE DOCUMENT CONVERSIONS. A 285 MB DOWNLOAD; ABOUT 1 GB INSTALLED. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES." = "LIBREOFFICE 26.8.1 ENABLES OFFICE DOCUMENT CONVERSIONS. A 285 MB DOWNLOAD; ABOUT 1 GB INSTALLED. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES.";
 "LIBREOFFICE 26.8.1 ENABLES OFFICE DOCUMENT CONVERSIONS. APPROXIMATELY 360 MB TO DOWNLOAD. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES." = "LIBREOFFICE 26.8.1 ENABLES OFFICE DOCUMENT CONVERSIONS. APPROXIMATELY 360 MB TO DOWNLOAD. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES.";
@@ -1450,6 +1491,7 @@
 "Let’s make something of it." = "Let’s make something of it.";
 "Let’s try that again." = "Let’s try that again.";
 "Library" = "Library";
+"Library history could not be saved." = "Library history could not be saved.";
 "Library is too large." = "Library is too large.";
 "LibreOffice 26.8.1 enables Office document conversions. A 285 MB download; about 1 GB installed. MPL 2.0 and its included third-party licenses." = "LibreOffice 26.8.1 enables Office document conversions. A 285 MB download; about 1 GB installed. MPL 2.0 and its included third-party licenses.";
 "LibreOffice 26.8.1 enables Office document conversions. Approximately 360 MB to download. MPL 2.0 and its included third-party licenses." = "LibreOffice 26.8.1 enables Office document conversions. Approximately 360 MB to download. MPL 2.0 and its included third-party licenses.";
@@ -1579,6 +1621,7 @@
 "NASHI SETTINGS" = "NASHI SETTINGS";
 "NASHI TOOLS WHEEL" = "NASHI TOOLS WHEEL";
 "NASHI UPDATE" = "NASHI UPDATE";
+"NASHI UPDATE AVAILABLE" = "NASHI UPDATE AVAILABLE";
 "NASHI UPDATE COULD NOT FINISH" = "NASHI UPDATE COULD NOT FINISH";
 "NASHI WEB MEDIA WHEEL" = "NASHI WEB MEDIA WHEEL";
 "NASHI · FEATURES & SHORTCUTS" = "NASHI · FEATURES & SHORTCUTS";
@@ -1635,6 +1678,7 @@
 "Nashi saves results beside the originals. Allow a folder once to include every folder inside it." = "Nashi saves results beside the originals. Allow a folder once to include every folder inside it.";
 "Nashi tools wheel" = "Nashi tools wheel";
 "Nashi update" = "Nashi update";
+"Nashi update available" = "Nashi update available";
 "Nashi update could not finish" = "Nashi update could not finish";
 "Nashi web media wheel" = "Nashi web media wheel";
 "Nashi · Features & shortcuts" = "Nashi · Features & shortcuts";
@@ -1702,6 +1746,7 @@
 "ONE LAST STEP.\nSET UP YOUR TOOLS." = "ONE LAST STEP.\nSET UP YOUR TOOLS.";
 "ONE OR MORE MEDIA SETTINGS ARE OUTSIDE THEIR SUPPORTED RANGE." = "ONE OR MORE MEDIA SETTINGS ARE OUTSIDE THEIR SUPPORTED RANGE.";
 "ONE TOOL GROUP IS READY. DOWNLOAD THE REMAINING TOOLS TO FINISH SETUP." = "ONE TOOL GROUP IS READY. DOWNLOAD THE REMAINING TOOLS TO FINISH SETUP.";
+"ONLY WHAT YOU NEED." = "ONLY WHAT YOU NEED.";
 "OPEN" = "OPEN";
 "OPEN IN TERMINAL" = "OPEN IN TERMINAL";
 "OPEN LINK" = "OPEN LINK";
@@ -1746,6 +1791,7 @@
 "One last step.\nSet up your tools." = "One last step.\nSet up your tools.";
 "One or more media settings are outside their supported range." = "One or more media settings are outside their supported range.";
 "One tool group is ready. Download the remaining tools to finish setup." = "One tool group is ready. Download the remaining tools to finish setup.";
+"Only what you need." = "Only what you need.";
 "Open" = "Open";
 "Open Login Items" = "Open Login Items";
 "Open Nashi" = "Open Nashi";
@@ -1755,6 +1801,8 @@
 "Open wheel" = "Open wheel";
 "Opened in %@." = "Opened in %@.";
 "Opened in %lld." = "Opened in %lld.";
+"Opens with %@ while dragging files." = "Opens with %@ while dragging files.";
+"Opens with %lld while dragging files." = "Opens with %lld while dragging files.";
 "Optional. You can change this in Settings." = "Optional. You can change this in Settings.";
 "Organize PDF" = "Organize PDF";
 "Original" = "Original";
@@ -1846,6 +1894,7 @@
 "PREVIEW RIGHT" = "PREVIEW RIGHT";
 "PREVIEW USES THE FIRST 12 SECONDS. EXPORT INCLUDES THE FULL RECORDING." = "PREVIEW USES THE FIRST 12 SECONDS. EXPORT INCLUDES THE FULL RECORDING.";
 "PREVIEW VISUALIZATION" = "PREVIEW VISUALIZATION";
+"PREVIEW WITH" = "PREVIEW WITH";
 "PREVIOUS FRAME" = "PREVIOUS FRAME";
 "PREVIOUS PAGE" = "PREVIOUS PAGE";
 "PRIVATE REPOSITORY · TOKEN SAVED IN KEYCHAIN" = "PRIVATE REPOSITORY · TOKEN SAVED IN KEYCHAIN";
@@ -1935,8 +1984,11 @@
 "Preview unavailable: %@" = "Preview unavailable: %@";
 "Preview unavailable: %lld" = "Preview unavailable: %lld";
 "Preview uses the first 12 seconds. Export includes the full recording." = "Preview uses the first 12 seconds. Export includes the full recording.";
+"Preview with" = "Preview with";
 "Previous frame" = "Previous frame";
 "Previous page" = "Previous page";
+"Printing %@…" = "Printing %@…";
+"Printing %lld…" = "Printing %lld…";
 "Private repository · Token saved in Keychain" = "Private repository · Token saved in Keychain";
 "Processed preview unavailable for this Windows codec." = "Processed preview unavailable for this Windows codec.";
 "Processed preview · export uses the original file." = "Processed preview · export uses the original file.";
@@ -2002,6 +2054,7 @@
 "REMOVE CLIPS (NUMBERS; SEPARATED BY SEMICOLONS)" = "REMOVE CLIPS (NUMBERS; SEPARATED BY SEMICOLONS)";
 "REMOVE FOLDER ACCESS" = "REMOVE FOLDER ACCESS";
 "REMOVE FROM FLOAT" = "REMOVE FROM FLOAT";
+"REMOVE FROM HISTORY" = "REMOVE FROM HISTORY";
 "REMOVE FROM SELECTION" = "REMOVE FROM SELECTION";
 "REMOVE IMAGE" = "REMOVE IMAGE";
 "REMOVE METADATA" = "REMOVE METADATA";
@@ -2079,6 +2132,7 @@
 "Remove clips (numbers; separated by semicolons)" = "Remove clips (numbers; separated by semicolons)";
 "Remove folder access" = "Remove folder access";
 "Remove from Float" = "Remove from Float";
+"Remove from history" = "Remove from history";
 "Remove from selection" = "Remove from selection";
 "Remove selected area" = "Remove selected area";
 "Remove selected range" = "Remove selected range";
@@ -2210,11 +2264,13 @@
 "SHARPNESS" = "SHARPNESS";
 "SHIFT LOCKS THE RATIO · RETURN CROPS\nDRAG INSIDE TO MOVE; DRAG A HANDLE TO RESIZE." = "SHIFT LOCKS THE RATIO · RETURN CROPS\nDRAG INSIDE TO MOVE; DRAG A HANDLE TO RESIZE.";
 "SHIFT TO CONVERT" = "SHIFT TO CONVERT";
+"SHOW ALL" = "SHOW ALL";
 "SHOW IN EXPLORER" = "SHOW IN EXPLORER";
 "SHOW IN FINDER" = "SHOW IN FINDER";
 "SHOW LESS" = "SHOW LESS";
 "SHOW NASHI IN FINDER" = "SHOW NASHI IN FINDER";
 "SHOW ORIGINAL" = "SHOW ORIGINAL";
+"SHOWN" = "SHOWN";
 "SILENCE THRESHOLD" = "SILENCE THRESHOLD";
 "SKIP TOUR" = "SKIP TOUR";
 "SLIDES" = "SLIDES";
@@ -2225,6 +2281,7 @@
 "SMALLER FILES WITH STRONGER COMPRESSION." = "SMALLER FILES WITH STRONGER COMPRESSION.";
 "SMALLEST" = "SMALLEST";
 "SOLID" = "SOLID";
+"SOME TOOLS COULD NOT BE DOWNLOADED. TRY AGAIN IN A FEW MINUTES." = "SOME TOOLS COULD NOT BE DOWNLOADED. TRY AGAIN IN A FEW MINUTES.";
 "SOUND AND HAPTIC FEEDBACK" = "SOUND AND HAPTIC FEEDBACK";
 "SOUND FEEDBACK" = "SOUND FEEDBACK";
 "SOUND FOLLOWS YOUR MAC’S VOLUME. HAPTICS NEED A COMPATIBLE FORCE TOUCH TRACKPAD." = "SOUND FOLLOWS YOUR MAC’S VOLUME. HAPTICS NEED A COMPATIBLE FORCE TOUCH TRACKPAD.";
@@ -2390,10 +2447,12 @@
 "Show %lld in Finder" = "Show %lld in Finder";
 "Show Nashi in Finder" = "Show Nashi in Finder";
 "Show Original" = "Show Original";
+"Show all" = "Show all";
 "Show in Explorer" = "Show in Explorer";
 "Show in Finder" = "Show in Finder";
 "Show less" = "Show less";
 "Show original" = "Show original";
+"Shown" = "Shown";
 "Silence threshold" = "Silence threshold";
 "Skip tour" = "Skip tour";
 "Slides" = "Slides";
@@ -2404,6 +2463,7 @@
 "Smaller files with stronger compression." = "Smaller files with stronger compression.";
 "Smallest" = "Smallest";
 "Solid" = "Solid";
+"Some tools could not be downloaded. Try again in a few minutes." = "Some tools could not be downloaded. Try again in a few minutes.";
 "Sound and haptic feedback" = "Sound and haptic feedback";
 "Sound feedback" = "Sound feedback";
 "Sound follows your Mac’s volume. Haptics need a compatible Force Touch trackpad." = "Sound follows your Mac’s volume. Haptics need a compatible Force Touch trackpad.";
@@ -2473,6 +2533,7 @@
 "THE ARCHIVE HAS TOO MANY ENTRIES (100,000 LIMIT)." = "THE ARCHIVE HAS TOO MANY ENTRIES (100,000 LIMIT).";
 "THE CLIPPING EXCEEDS 200 MB." = "THE CLIPPING EXCEEDS 200 MB.";
 "THE CLIPPING HAS NO READABLE TEXT. INCLUDE ITS ORIGINAL RESOURCE FORK/APPLEDOUBLE SIDECAR, OR PASTE ITS TEXT INTO NASHI." = "THE CLIPPING HAS NO READABLE TEXT. INCLUDE ITS ORIGINAL RESOURCE FORK/APPLEDOUBLE SIDECAR, OR PASTE ITS TEXT INTO NASHI.";
+"THE COMPRESSED STREAM IS DAMAGED AND FAILS ITS INTEGRITY CHECK." = "THE COMPRESSED STREAM IS DAMAGED AND FAILS ITS INTEGRITY CHECK.";
 "THE DOCUMENT HAS NO EDITABLE BODY." = "THE DOCUMENT HAS NO EDITABLE BODY.";
 "THE DOCUMENT PACKAGE IS TOO LARGE OR CONTAINS DUPLICATE ENTRIES." = "THE DOCUMENT PACKAGE IS TOO LARGE OR CONTAINS DUPLICATE ENTRIES.";
 "THE DOCUMENT XML IS NOT SUPPORTED." = "THE DOCUMENT XML IS NOT SUPPORTED.";
@@ -2481,6 +2542,7 @@
 "THE DOWNLOADED FILE CONTAINS NO VIDEO." = "THE DOWNLOADED FILE CONTAINS NO VIDEO.";
 "THE DOWNLOADED FILE HAS NO READABLE VIDEO." = "THE DOWNLOADED FILE HAS NO READABLE VIDEO.";
 "THE DOWNLOADED TOOLS ARE INCOMPLETE. PLEASE TRY SETUP AGAIN." = "THE DOWNLOADED TOOLS ARE INCOMPLETE. PLEASE TRY SETUP AGAIN.";
+"THE DOWNLOADED VIDEO COULD NOT BE CONVERTED FOR QUICKTIME." = "THE DOWNLOADED VIDEO COULD NOT BE CONVERTED FOR QUICKTIME.";
 "THE EPUB CONTAINS NO READABLE CHAPTERS." = "THE EPUB CONTAINS NO READABLE CHAPTERS.";
 "THE EPUB CONTAINS XML ENTITY DECLARATIONS, WHICH ARE NOT SUPPORTED." = "THE EPUB CONTAINS XML ENTITY DECLARATIONS, WHICH ARE NOT SUPPORTED.";
 "THE EPUB HAS NO PACKAGE DOCUMENT." = "THE EPUB HAS NO PACKAGE DOCUMENT.";
@@ -2527,6 +2589,7 @@
 "THE VIDEO HAS NO READABLE DIMENSIONS." = "THE VIDEO HAS NO READABLE DIMENSIONS.";
 "THESE FILES HAVE MOVED OR WERE DELETED." = "THESE FILES HAVE MOVED OR WERE DELETED.";
 "THIS ARCHIVE IS PROTECTED. ENTER ITS PASSWORD." = "THIS ARCHIVE IS PROTECTED. ENTER ITS PASSWORD.";
+"THIS ARCHIVE NESTS A GZIP STREAM INSIDE ANOTHER COMPRESSION LAYER, WHICH CANNOT BE CHECKED FOR DAMAGE." = "THIS ARCHIVE NESTS A GZIP STREAM INSIDE ANOTHER COMPRESSION LAYER, WHICH CANNOT BE CHECKED FOR DAMAGE.";
 "THIS CROP APPLIES TO EVERY SELECTED IMAGE AND MUST FIT INSIDE EACH ONE." = "THIS CROP APPLIES TO EVERY SELECTED IMAGE AND MUST FIT INSIDE EACH ONE.";
 "THIS DOCUMENT NESTS ITS CONTENT TOO DEEPLY TO CONVERT." = "THIS DOCUMENT NESTS ITS CONTENT TOO DEEPLY TO CONVERT.";
 "THIS FILE HAS MOVED OR WAS DELETED." = "THIS FILE HAS MOVED OR WAS DELETED.";
@@ -2550,6 +2613,7 @@
 "THIS PAGES FILE IS TOO LARGE OR IS NOT A REGULAR DOCUMENT FILE." = "THIS PAGES FILE IS TOO LARGE OR IS NOT A REGULAR DOCUMENT FILE.";
 "THIS PDF CONTAINS ACCESSIBILITY TAGS. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED." = "THIS PDF CONTAINS ACCESSIBILITY TAGS. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED.";
 "THIS PDF CONTAINS CUSTOM PAGE LABELS. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED." = "THIS PDF CONTAINS CUSTOM PAGE LABELS. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED.";
+"THIS PDF CONTAINS DIGITAL SIGNATURES. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED." = "THIS PDF CONTAINS DIGITAL SIGNATURES. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED.";
 "THIS PDF CONTAINS DIGITAL SIGNATURES. THIS PAGE OPERATION CANNOT SAFELY PRESERVE THAT FEATURE. NO COPY WAS EXPORTED." = "THIS PDF CONTAINS DIGITAL SIGNATURES. THIS PAGE OPERATION CANNOT SAFELY PRESERVE THAT FEATURE. NO COPY WAS EXPORTED.";
 "THIS PDF CONTAINS EMBEDDED FILES. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED." = "THIS PDF CONTAINS EMBEDDED FILES. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED.";
 "THIS PDF CONTAINS FORM FIELDS. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED." = "THIS PDF CONTAINS FORM FIELDS. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED.";
@@ -2563,6 +2627,7 @@
 "THIS PDF REQUIRES A VALID PASSWORD." = "THIS PDF REQUIRES A VALID PASSWORD.";
 "THIS POST CONTAINS VIDEOS, NOT PHOTOS. USE ITS REEL LINK TO DOWNLOAD VIDEO." = "THIS POST CONTAINS VIDEOS, NOT PHOTOS. USE ITS REEL LINK TO DOWNLOAD VIDEO.";
 "THIS POST CONTAINS VIDEOS. USE ITS REEL LINK TO DOWNLOAD VIDEO." = "THIS POST CONTAINS VIDEOS. USE ITS REEL LINK TO DOWNLOAD VIDEO.";
+"THIS REMOVES HISTORY ENTRIES. YOUR FILES STAY ON DISK." = "THIS REMOVES HISTORY ENTRIES. YOUR FILES STAY ON DISK.";
 "THIS REPOSITORY IS PRIVATE" = "THIS REPOSITORY IS PRIVATE";
 "THIS RTFD ATTACHMENT SYNTAX COULD NOT BE PRESERVED." = "THIS RTFD ATTACHMENT SYNTAX COULD NOT BE PRESERVED.";
 "THIS SIZE CANNOT BE REACHED. CHOOSE A LARGER TARGET OR SMALLER DIMENSIONS." = "THIS SIZE CANNOT BE REACHED. CHOOSE A LARGER TARGET OR SMALLER DIMENSIONS.";
@@ -2645,6 +2710,7 @@
 "The archive has too many entries (100,000 limit)." = "The archive has too many entries (100,000 limit).";
 "The clipping exceeds 200 MB." = "The clipping exceeds 200 MB.";
 "The clipping has no readable text. Include its original resource fork/AppleDouble sidecar, or paste its text into Nashi." = "The clipping has no readable text. Include its original resource fork/AppleDouble sidecar, or paste its text into Nashi.";
+"The compressed stream is damaged and fails its integrity check." = "The compressed stream is damaged and fails its integrity check.";
 "The crop rectangle must fit completely inside the %@ × %@ pixel image." = "The crop rectangle must fit completely inside the %@ × %@ pixel image.";
 "The crop rectangle must fit completely inside the %@ × %lld pixel image." = "The crop rectangle must fit completely inside the %@ × %lld pixel image.";
 "The crop rectangle must fit completely inside the %lld × %@ pixel image." = "The crop rectangle must fit completely inside the %lld × %@ pixel image.";
@@ -2661,6 +2727,7 @@
 "The downloaded file contains no video." = "The downloaded file contains no video.";
 "The downloaded file has no readable video." = "The downloaded file has no readable video.";
 "The downloaded tools are incomplete. Please try setup again." = "The downloaded tools are incomplete. Please try setup again.";
+"The downloaded video could not be converted for QuickTime." = "The downloaded video could not be converted for QuickTime.";
 "The file has no audio track." = "The file has no audio track.";
 "The file has no playable audio or video track." = "The file has no playable audio or video track.";
 "The file has no video track." = "The file has no video track.";
@@ -2707,11 +2774,16 @@
 "The upstream download checksum did not match. Nothing was installed." = "The upstream download checksum did not match. Nothing was installed.";
 "The upstream download exceeds its size limit." = "The upstream download exceeds its size limit.";
 "The upstream download has an invalid size." = "The upstream download has an invalid size.";
+"The upstream server %@ returned HTTP %@." = "The upstream server %@ returned HTTP %@.";
+"The upstream server %@ returned HTTP %lld." = "The upstream server %@ returned HTTP %lld.";
+"The upstream server %lld returned HTTP %@." = "The upstream server %lld returned HTTP %@.";
+"The upstream server %lld returned HTTP %lld." = "The upstream server %lld returned HTTP %lld.";
 "The upstream server did not return a successful HTTPS download." = "The upstream server did not return a successful HTTPS download.";
 "The video has no readable dimensions." = "The video has no readable dimensions.";
 "These files have moved or were deleted." = "These files have moved or were deleted.";
 "This PDF contains accessibility tags. Metadata cleanup cannot safely preserve those features. No copy was exported." = "This PDF contains accessibility tags. Metadata cleanup cannot safely preserve those features. No copy was exported.";
 "This PDF contains custom page labels. Metadata cleanup cannot safely preserve those features. No copy was exported." = "This PDF contains custom page labels. Metadata cleanup cannot safely preserve those features. No copy was exported.";
+"This PDF contains digital signatures. Metadata cleanup cannot safely preserve those features. No copy was exported." = "This PDF contains digital signatures. Metadata cleanup cannot safely preserve those features. No copy was exported.";
 "This PDF contains digital signatures. This page operation cannot safely preserve that feature. No copy was exported." = "This PDF contains digital signatures. This page operation cannot safely preserve that feature. No copy was exported.";
 "This PDF contains embedded files. Metadata cleanup cannot safely preserve those features. No copy was exported." = "This PDF contains embedded files. Metadata cleanup cannot safely preserve those features. No copy was exported.";
 "This PDF contains form fields. Metadata cleanup cannot safely preserve those features. No copy was exported." = "This PDF contains form fields. Metadata cleanup cannot safely preserve those features. No copy was exported.";
@@ -2733,6 +2805,7 @@
 "This Word document contains duplicate style identifiers. It could not be converted to Pages." = "This Word document contains duplicate style identifiers. It could not be converted to Pages.";
 "This Word document has no editable body." = "This Word document has no editable body.";
 "This archive is protected. Enter its password." = "This archive is protected. Enter its password.";
+"This archive nests a GZIP stream inside another compression layer, which cannot be checked for damage." = "This archive nests a GZIP stream inside another compression layer, which cannot be checked for damage.";
 "This conversion is not available for %@." = "This conversion is not available for %@.";
 "This conversion is not available for %lld." = "This conversion is not available for %lld.";
 "This crop applies to every selected image and must fit inside each one." = "This crop applies to every selected image and must fit inside each one.";
@@ -2757,6 +2830,7 @@
 "This output format has no adjustable conversion defaults." = "This output format has no adjustable conversion defaults.";
 "This post contains videos, not photos. Use its Reel link to download video." = "This post contains videos, not photos. Use its Reel link to download video.";
 "This post contains videos. Use its Reel link to download video." = "This post contains videos. Use its Reel link to download video.";
+"This removes history entries. Your files stay on disk." = "This removes history entries. Your files stay on disk.";
 "This repository is private" = "This repository is private";
 "This size cannot be reached. Choose a larger target or smaller dimensions." = "This size cannot be reached. Choose a larger target or smaller dimensions.";
 "This source uses more than 32-bit integer audio. Choose an output bit depth in settings." = "This source uses more than 32-bit integer audio. Choose an output bit depth in settings.";
@@ -2817,6 +2891,7 @@
 "UPDATES ARE SIGNED AND VERIFIED BEFORE INSTALLATION. CHANGING REPOSITORIES KEEPS THE SAME TRUSTED SIGNING KEY. YOUR SETTINGS AND FILES STAY WITH YOU." = "UPDATES ARE SIGNED AND VERIFIED BEFORE INSTALLATION. CHANGING REPOSITORIES KEEPS THE SAME TRUSTED SIGNING KEY. YOUR SETTINGS AND FILES STAY WITH YOU.";
 "UPDATES ARE VERIFIED BEFORE INSTALLATION. YOUR SETTINGS AND RECENT HISTORY STAY WITH YOU." = "UPDATES ARE VERIFIED BEFORE INSTALLATION. YOUR SETTINGS AND RECENT HISTORY STAY WITH YOU.";
 "UPDATE…" = "UPDATE…";
+"UPDATING THE WEB DOWNLOADER…" = "UPDATING THE WEB DOWNLOADER…";
 "UPSTREAM DOWNLOAD CHECKSUM MISMATCH. NOTHING WAS INSTALLED." = "UPSTREAM DOWNLOAD CHECKSUM MISMATCH. NOTHING WAS INSTALLED.";
 "UPSTREAM VERSIONS, LICENSES AND SOURCE LINKS" = "UPSTREAM VERSIONS, LICENSES AND SOURCE LINKS";
 "USE A REGULAR WRITABLE FOLDER FOR PORTABLE UPDATES." = "USE A REGULAR WRITABLE FOLDER FOR PORTABLE UPDATES.";
@@ -2855,6 +2930,7 @@
 "Updates are signed and verified before installation. Changing repositories keeps the same trusted signing key. Your settings and files stay with you." = "Updates are signed and verified before installation. Changing repositories keeps the same trusted signing key. Your settings and files stay with you.";
 "Updates are verified before installation. Your settings and recent history stay with you." = "Updates are verified before installation. Your settings and recent history stay with you.";
 "Update…" = "Update…";
+"Updating the web downloader…" = "Updating the web downloader…";
 "Upgraded from Tangerine? macOS may still show the previous name. Choose this Nashi app when adding it to %@." = "Upgraded from Tangerine? macOS may still show the previous name. Choose this Nashi app when adding it to %@.";
 "Upgraded from Tangerine? macOS may still show the previous name. Choose this Nashi app when adding it to %lld." = "Upgraded from Tangerine? macOS may still show the previous name. Choose this Nashi app when adding it to %lld.";
 "Upstream download checksum mismatch. Nothing was installed." = "Upstream download checksum mismatch. Nothing was installed.";
@@ -2912,6 +2988,7 @@
 "WELCOME…" = "WELCOME…";
 "WHEEL FINISH" = "WHEEL FINISH";
 "WHEEL SIZE" = "WHEEL SIZE";
+"WHEELS" = "WHEELS";
 "WHITES" = "WHITES";
 "WIDTH" = "WIDTH";
 "WINDOW" = "WINDOW";
@@ -2929,6 +3006,7 @@
 "Welcome…" = "Welcome…";
 "Wheel finish" = "Wheel finish";
 "Wheel size" = "Wheel size";
+"Wheels" = "Wheels";
 "Whites" = "Whites";
 "Width" = "Width";
 "Window" = "Window";

@@ -1,4 +1,5 @@
 import Foundation
+import CoreFoundation
 
 enum SubtitleCodec {
     struct Cue: Equatable {
@@ -8,9 +9,9 @@ enum SubtitleCodec {
         var settings: String = ""
     }
 
-    static func convert(_ input: URL, to format: String, token: CancellationToken) throws -> String {
+    static func convert(_ input: URL, to format: String, token: CancellationToken, inputEncoding: String? = nil) throws -> String {
         try token.check()
-        let source = try DocumentText.read(input)
+        let source = try DocumentText.read(input, encoding: inputEncoding)
         // WebVTT requires cues in start-time order; the stable sort keeps the
         // file order of cues that start together.
         let cues = try parse(source).sorted { $0.start < $1.start }
@@ -137,23 +138,34 @@ enum SubtitleCodec {
         let withoutTags = text.replacingOccurrences(of: #"(?i)<(?:/?(?:(?:c|ruby|rt)(?:\.[^<>\s]*)?|(?:v|lang)(?:\.[^<>\s]*)?(?:[ \t\f][^<>\n]*)?)>|\d{2,}:\d{2}(?::\d{2})?\.\d{3}>)"#, with: "", options: .regularExpression)
             // SRT has no classes, so <b.loud> keeps its formatting as <b>.
             .replacingOccurrences(of: #"(?i)<(/?[biu])\.[^<>\s]*>"#, with: "<$1>", options: .regularExpression)
-        // WebVTT preserves no-break spaces and Unicode direction marks.
-        let webVTT = withoutTags.replacingOccurrences(of: "&nbsp;", with: "\u{00A0}")
-            .replacingOccurrences(of: "&lrm;", with: "\u{200E}")
-            .replacingOccurrences(of: "&rlm;", with: "\u{200F}")
-        return DocumentText.decodeEntities(webVTT, html: true)
+        return DocumentText.decodeEntities(withoutTags, html: true)
     }
     private static func plainText(_ text: String) -> String {
         // Only real cue tags are markup. "5 < 6 and 7 > 3" is text and must survive export.
         let withoutTags = withoutPositionTags(text).replacingOccurrences(of: "(?i)<(?:" + cueTag + ")", with: "", options: .regularExpression)
-        // Direction marks keep right-to-left lines readable in the exported text too.
-        return DocumentText.decodeEntities(withoutTags.replacingOccurrences(of: "&lrm;", with: "\u{200E}").replacingOccurrences(of: "&rlm;", with: "\u{200F}"), html: true)
+        return DocumentText.decodeEntities(withoutTags, html: true)
     }
 }
 
 enum DocumentText {
-    static func read(_ url: URL) throws -> String {
+    /// `encoding` names the source encoding the user chose; nil or "auto"
+    /// keeps the automatic detection below.
+    static func read(_ url: URL, encoding name: String? = nil) throws -> String {
         let data = try Data(contentsOf: url)
+        if let name, name != "auto" {
+            let encoding: String.Encoding
+            switch name {
+            case "utf-8": encoding = .utf8
+            case "windows-1252": encoding = .windowsCP1252
+            case "windows-1254": encoding = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.windowsLatin5.rawValue)))
+            case "mac-roman": encoding = .macOSRoman
+            default: throw NashiError.invalidInput("Unsupported input text encoding: \(name). Use auto, utf-8, windows-1252, windows-1254, or mac-roman.")
+            }
+            guard let text = String(data: data, encoding: encoding) else {
+                throw NashiError.invalidInput("The text encoding of \(url.lastPathComponent) could not be read.")
+            }
+            return text
+        }
         // The UTF-32LE byte order mark begins with the UTF-16LE one.
         if data.starts(with: [0xff, 0xfe, 0, 0]) || data.starts(with: [0, 0, 0xfe, 0xff]) {
             guard let text = String(data: data, encoding: .utf32) else {
@@ -205,9 +217,9 @@ enum DocumentText {
         for match in pattern.matches(in: result, range: NSRange(result.startIndex..., in: result)).reversed() {
             let name = (result as NSString).substring(with: match.range(at: 1))
             let replacement: String?
-            if let value = named[name] { replacement = value }
-            else if !name.hasPrefix("#") { replacement = htmlNamedReferences[name] }
-            else {
+            if !name.hasPrefix("#") {
+                replacement = html ? (htmlNamedReferences[name] ?? named[name]) : named[name]
+            } else {
                 let number = name.dropFirst()
                 let value = number.first == "x" || number.first == "X" ? UInt32(number.dropFirst(), radix: 16) : UInt32(number)
                 replacement = html ? htmlNumericReference(value) : value.flatMap(UnicodeScalar.init).map { String($0) }

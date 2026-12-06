@@ -44,8 +44,10 @@ try
     Check(AppLocalization.Turkish.ContainsKey("Pause Nashi shortcuts in these applications"), "App exclusion Settings title was not translated");
     var languageRoot=Path.Combine(root,"Language checks");Directory.CreateDirectory(languageRoot);
     try{LocalizationChecks.Run(Check,languageRoot);}finally{Directory.Delete(languageRoot,true);}
+    MediaTimecodeChecks.Run(Check);
     await DownloadChecks.Run(Check,root);
     ToolSetupChecks.Run(Check,root);
+    WheelCustomizationChecks.Run(Check,root);
     var parityRoot=Path.Combine(root,"Parity");Directory.CreateDirectory(parityRoot);try{ParityChecks.Run(Check,parityRoot);}finally{Directory.Delete(parityRoot,true);}
     Check(FeatureCatalog.IsVideo("Clip.m4v")&&FeatureCatalog.IsAudio("Clip.aac"),"Media preview classification differs from Mac aliases");
     foreach(var area in new[]{new WindowFrame(0,24,1511,910),new WindowFrame(-1920,-1030,1920,1006),new WindowFrame(1512,40,1727,1090)})
@@ -87,17 +89,41 @@ try
         catch (OperationCanceledException) { checks++; }
     }
     Check(!Directory.EnumerateDirectories(root).Any(), "Staging files survived cancellation");
+    {
+        // Cancelling a running tool ends it and returns within the grace period instead of waiting for it to finish.
+        var (sleeper, wait) = OperatingSystem.IsWindows() ? (Path.Combine(Environment.SystemDirectory, "ping.exe"), new[] { "-n", "60", "127.0.0.1" }) : ("/bin/sleep", new[] { "60" });
+        using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(300)); var clock = System.Diagnostics.Stopwatch.StartNew();
+        try { await ProcessRunner.RunAsync(sleeper, wait, cancel.Token); throw new Exception("Cancelled tool ran to completion"); }
+        catch (OperationCanceledException) { Check(clock.Elapsed < TimeSpan.FromSeconds(10), "Cancelling a running tool took " + clock.Elapsed.TotalSeconds + " s"); }
+    }
     var libraryDirectory=Path.Combine(root,"LibraryData");var library=new LibraryStore(libraryDirectory);
     var unicodeFile=Path.Combine(root,"Türkçe 🍐.txt");File.WriteAllText(unicodeFile,"original");library.Record("Pasted text",[unicodeFile]);library.SetAppearance("dark");
     library.SetWindowManagement(false);
     var reopened=new LibraryStore(libraryDirectory);Check(reopened.Entries.Single().Paths.Single()==unicodeFile&&reopened.Appearance=="dark"&&!reopened.WindowManagementEnabled,"Library restart lost paths or settings");
+    var invalidLibraryOrphan=Path.Combine(libraryDirectory,"library.json")+"."+Guid.NewGuid().ToString("N")+".tmp";File.WriteAllText(invalidLibraryOrphan,"{\"Appearance\":\"system\",\"Entries\":[{\"Id\":\"00000000-0000-0000-0000-000000000000\",\"Created\":\"2026-01-01T00:00:00Z\",\"Action\":\"\",\"Paths\":[]}] }");new LibraryStore(libraryDirectory);Check(new LibraryStore(libraryDirectory).Entries.Count==1,"Schema-invalid Library recovery candidate replaced valid Library");
     Check(reopened.Search("Türkçe").Count()==1&&reopened.Search("PASTED").Count()==1&&reopened.Search("absent").Count()==0,"Library search failed");
+    var historyControls=new LibraryStore(Path.Combine(root,"History controls"));historyControls.Record("First",[unicodeFile]);historyControls.Record("Second",[unicodeFile]);historyControls.SetAppearance("dark");historyControls.SetWindowManagement(false);
+    var removed=historyControls.Entries.Last().Id;historyControls.Remove(removed);var historyReloaded=new LibraryStore(historyControls.DirectoryPath);
+    Check(historyReloaded.Entries.Count==1&&historyReloaded.Entries.All(e=>e.Id!=removed),"History removal did not persist");
+    historyControls.Clear();historyReloaded=new LibraryStore(historyControls.DirectoryPath);
+    Check(historyReloaded.Entries.Count==0&&historyReloaded.Appearance=="dark"&&!historyReloaded.WindowManagementEnabled&&File.ReadAllText(unicodeFile)=="original","Clear history deleted files or settings, or did not persist");
     var namedLibrary=new LibraryStore(Path.Combine(root,"Named library"));var izmir=Path.Combine(root,"İzmir Café.txt");File.WriteAllText(izmir,"x");namedLibrary.Record("Resize Image",[izmir]);
     Check(new[]{"izmir","İZMİR","cafe"," İzmir "}.All(q=>namedLibrary.Search(q).Count()==1&&namedLibrary.Search(q,"tr").Count()==1)&&namedLibrary.Search("görseli boyut","tr").Count()==1&&namedLibrary.Search("Ankara","tr").Count()==0,"Library search missed a file name that differs only in case or accents, as macOS finds it");
     File.Delete(izmir);
     File.Delete(unicodeFile);Check(reopened.Entries.Single().AvailablePaths.Length==0,"Missing Library file was available");
     for(var i=0;i<55;i++)library.Record("ZIP "+i,[Path.Combine(root,"Output.txt")]);Check(library.Entries.Count==LibraryStore.Limit,"Library retention limit failed");
     Check(new LibraryStore(libraryDirectory).Entries.Count==LibraryStore.Limit,"Persisted Library limit failed");
+    var orphanDirectory=Path.Combine(root,"Preferences startup recovery");Directory.CreateDirectory(orphanDirectory);var orphanFile=Path.Combine(orphanDirectory,"preferences.json");File.WriteAllText(orphanFile+"."+Guid.NewGuid().ToString("N")+".tmp",System.Text.Json.JsonSerializer.Serialize(new Preferences()));new PreferencesStore(orphanDirectory);Check(File.Exists(orphanFile)&&new PreferencesStore(orphanDirectory).Value.Language=="en","Atomic preferences startup recovery failed");
+    var damagedPreferencesDirectory=Path.Combine(root,"Damaged preferences with orphan");Directory.CreateDirectory(damagedPreferencesDirectory);var damagedPreferences=Path.Combine(damagedPreferencesDirectory,"preferences.json");File.WriteAllText(damagedPreferences,"{broken");File.SetLastWriteTimeUtc(damagedPreferences,DateTime.UtcNow.AddMinutes(-2));var validPreferencesOrphan=damagedPreferences+"."+Guid.NewGuid().ToString("N")+".tmp";File.WriteAllText(validPreferencesOrphan,System.Text.Json.JsonSerializer.Serialize(new Preferences{Feedback=false}));File.SetLastWriteTimeUtc(validPreferencesOrphan,DateTime.UtcNow);var restoredPreferences=new PreferencesStore(damagedPreferencesDirectory);var damagedPreferencesCopies=Directory.GetFiles(damagedPreferencesDirectory,"preferences.json.recovered-*");Check(!restoredPreferences.Value.Feedback&&damagedPreferencesCopies.Length==1&&File.ReadAllText(damagedPreferencesCopies[0])=="{broken","Orphan recovery overwrote damaged preferences without preserving a copy");
+    var damagedLibraryDirectory=Path.Combine(root,"Damaged Library with orphan");Directory.CreateDirectory(damagedLibraryDirectory);var damagedLibrary=Path.Combine(damagedLibraryDirectory,"library.json");File.WriteAllText(damagedLibrary,"{broken");File.SetLastWriteTimeUtc(damagedLibrary,DateTime.UtcNow.AddMinutes(-2));var validLibraryOrphan=damagedLibrary+"."+Guid.NewGuid().ToString("N")+".tmp";File.WriteAllText(validLibraryOrphan,"{\"Appearance\":\"dark\",\"Entries\":[],\"WindowManagementEnabled\":true}");File.SetLastWriteTimeUtc(validLibraryOrphan,DateTime.UtcNow);var restoredLibrary=new LibraryStore(damagedLibraryDirectory);var damagedLibraryCopies=Directory.GetFiles(damagedLibraryDirectory,"library.json.recovered-*");Check(restoredLibrary.Appearance=="dark"&&damagedLibraryCopies.Length==1&&File.ReadAllText(damagedLibraryCopies[0])=="{broken","Orphan recovery overwrote damaged Library data without preserving a copy");
+    var oversizedPreferencesDirectory=Path.Combine(root,"Oversized preferences startup recovery");Directory.CreateDirectory(oversizedPreferencesDirectory);var oversizedPreference=Path.Combine(oversizedPreferencesDirectory,"preferences.json")+"."+Guid.NewGuid().ToString("N")+".tmp";File.WriteAllText(oversizedPreference,new string('x',1_000_001));new PreferencesStore(oversizedPreferencesDirectory);Check(!File.Exists(Path.Combine(oversizedPreferencesDirectory,"preferences.json")),"Oversized preferences recovery candidate replaced preferences");
+    var privateDirectory=AtomicFile.CreateTemporaryDirectory("Nashi-verify-");Check(Directory.Exists(privateDirectory)&&new DirectoryInfo(privateDirectory).Parent!.FullName.TrimEnd(Path.DirectorySeparatorChar)==Path.GetTempPath().TrimEnd(Path.DirectorySeparatorChar),"Secure temporary directory creation failed");Directory.Delete(privateDirectory,true);
+    var preferencesDirectory=Path.Combine(root,"Preferences recovery");Directory.CreateDirectory(preferencesDirectory);var preferencesFile=Path.Combine(preferencesDirectory,"preferences.json");File.WriteAllText(preferencesFile,"{broken");var preferencesRecovery=new PreferencesStore(preferencesDirectory);
+    Check(preferencesRecovery.Value.Language=="en"&&preferencesRecovery.RecoveryNotice is not null,"Corrupt preferences crashed or did not report recovery");
+    var preferenceCopies=Directory.GetFiles(preferencesDirectory,"preferences.json.recovered-*");Check(preferenceCopies.Length==1&&File.ReadAllText(preferenceCopies[0])=="{broken","Corrupt preferences recovery copy missing");
+    _ = new PreferencesStore(preferencesDirectory);
+    Check(Directory.GetFiles(preferencesDirectory,"preferences.json.recovered-*").Length==1&&!File.Exists(preferencesFile),"Corrupt preferences were copied or replayed repeatedly");
+    preferencesRecovery.Save(preferencesRecovery.Value with{Feedback=false});Check(!new PreferencesStore(preferencesDirectory).Value.Feedback,"Preferences did not recover after saving defaults");Directory.Delete(preferencesDirectory,true);
     var album=Path.Combine(root,"Exported album");Directory.CreateDirectory(album);library.Record("Extract ZIP",[album]);Check(new LibraryStore(libraryDirectory).Entries.First().AvailablePaths.Single()==album,"Library lost an exported directory");Directory.Delete(album);
     var broken=Path.Combine(libraryDirectory,"library.json");File.WriteAllText(broken,"{broken");var recovered=new LibraryStore(libraryDirectory);
     Check(recovered.Entries.Count==0&&recovered.RecoveryNotice is not null,"Corrupt Library crashed or did not report recovery");
@@ -314,6 +340,14 @@ if(Environment.GetEnvironmentVariable("NASHI_VERIFY_FFMPEG") is {} encoder && En
         var visualized=await engine.ToolAsync("audioToVideo",audio,directory,new(){Width=128,Height=72});Check((await engine.InspectAsync(visualized[0])).Video?.Width==128,"Audio visualization failed");
         var cover=Path.Combine(directory,"Cover.png");await ProcessRunner.RunAsync(encoder,["-v","error","-f","lavfi","-i","color=c=red:s=64x64","-frames:v","1",cover]);var still=await engine.ToolAsync("audioToVideo",audio,directory,new(){Width=128,Height=72,Visualization="image",VisualizationImage=cover});Check((await engine.InspectAsync(still[0])).Video?.Width==128,"Still-image visualization failed");
         var compressed=await engine.ToolAsync("compress",[source],directory,new(){TargetBytes=100000});Check(new FileInfo(compressed[0]).Length<=100000,"Compression ignored target");
+        // Recordings of a selected screen area are often odd-sized; H.264 4:2:0 output needs even dimensions.
+        var oddArea=Path.Combine(directory,"Odd area.mov");await ProcessRunner.RunAsync(encoder,["-v","error","-f","lavfi","-i","testsrc=size=97x65:rate=12:duration=2","-f","lavfi","-i","sine=duration=2:sample_rate=48000","-c:v","libx264","-pix_fmt","yuv444p","-c:a","aac","-shortest",oddArea]);Check((await engine.InspectAsync(oddArea)).Video is {Width:97,Height:65},"Odd-sized video fixture was rounded");
+        foreach(var (tool,oddOptions) in new (string,MediaOptions)[]{("trimVideo",new(){Start=.25,End=1.25}),("changeVideoSpeed",new(){Speed=2}),("redactVideo",new(){Regions=[new(0,0,32,32)]}),("splitVideo",new(){EqualClips=2}),("compress",new(){ReductionPercent=50})})
+        {var edited=await engine.ToolAsync(tool,[oddArea],directory,oddOptions);Check((await engine.InspectAsync(edited[0])).Video is {Width:98,Height:66},"An odd-sized video could not be edited with "+tool);}
+        // VP9 and MPEG-4 accept odd sizes, so WebM and AVI edits keep the original frame.
+        foreach(var (oddExt,oddCodec) in new[]{("webm","libvpx-vp9"),("avi","mpeg4")})
+        {var oddOther=Path.Combine(directory,"Odd area."+oddExt);await ProcessRunner.RunAsync(encoder,["-v","error","-f","lavfi","-i","testsrc=size=97x65:rate=12:duration=2","-c:v",oddCodec,oddOther]);foreach(var (tool,toolOptions) in new (string,MediaOptions)[]{("trimVideo",new(){Start=.25,End=1.25}),("changeVideoSpeed",new(){Speed=2}),("redactVideo",new(){Regions=[new(0,0,32,32)]})})
+        {var kept=await engine.ToolAsync(tool,[oddOther],directory,toolOptions);Check((await engine.InspectAsync(kept[0])).Video is {Width:97,Height:65},"An odd-sized "+oddExt+" "+tool+" edit was padded");}}
         var metadata=await engine.ToolAsync("removeMetadata",[source],directory,new());Check((await engine.InspectAsync(metadata[0])).Video is not null,"Metadata export failed");
         foreach(var ext in MediaEngine.AudioFormats)
         {
@@ -371,6 +405,12 @@ if(Environment.GetEnvironmentVariable("NASHI_VERIFY_DOWNLOAD_TOOLS")=="1"&&Envir
         var tagged=await metadata.WriteAsync([photo],directory,false,new Dictionary<string,string>{{"EXIF:Artist","Nashi fixture"}});
         Check((await metadata.ReadAsync(tagged[0])).GetValueOrDefault("EXIF:Artist")=="Nashi fixture","ExifTool did not write and read back a tag");
         Check(!(await metadata.ReadAsync(photo)).ContainsKey("EXIF:Artist"),"Metadata editing changed the original");
+        var tiff=Path.Combine(directory,"Fixture.tif");using(var image=new ImageMagick.MagickImage(ImageMagick.MagickColors.Gold,16,16))image.Write(tiff,ImageMagick.MagickFormat.Tiff);
+        var taggedTiff=await metadata.WriteAsync([tiff],directory,false,new Dictionary<string,string>{{"EXIF:Artist","Private TIFF author"},{"EXIF:Software","Private TIFF app"}});
+        Check((await metadata.ReadAsync(taggedTiff[0])).GetValueOrDefault("EXIF:Artist")=="Private TIFF author","ExifTool did not write TIFF IFD0 tags");
+        var cleanedTiff=await metadata.WriteAsync(taggedTiff,directory,true);
+        var cleanedTiffTags=await metadata.ReadAsync(cleanedTiff[0]);
+        Check(!cleanedTiffTags.ContainsKey("EXIF:Artist")&&!cleanedTiffTags.ContainsKey("EXIF:Software"),"Remove all metadata retained TIFF IFD0 identifying tags");
 
         // Regression check: Non-ASCII TMP/TEMP, non-ASCII and Turkish file paths, multiline with bare CR, and leading space
         var prevTmp = Environment.GetEnvironmentVariable("TMP");
@@ -416,4 +456,3 @@ sealed class InlineProgress(Action<OperationProgress> report):IProgress<Operatio
 {
     public void Report(OperationProgress value)=>report(value);
 }
-
