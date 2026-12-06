@@ -20,6 +20,42 @@ final class PagesDOCXFieldHyperlinkTests: XCTestCase {
         XCTAssertEqual(runs.filter { $0.link != nil }.map(\.text), ["the docs"])
     }
 
+    func testSimpleHyperlinkFieldKeepsItsLink() throws {
+        let simple = "<w:fldSimple w:instr=\" HYPERLINK &quot;https://example.com/simple&quot; \\o &quot;Tip&quot; \">\(run("the guide"))</w:fldSimple>"
+        let nonLink = "<w:fldSimple w:instr=\" DATE \">\(run(" today"))</w:fldSimple>"
+        let nestedInLink = "<w:hyperlink r:id=\"rIdLink\"><w:fldSimple w:instr=\" PAGE \">\(run(" p.3"))</w:fldSimple></w:hyperlink>"
+        let runs = try convert(name: "Simple field link", body: "<w:p>\(run("Read "))\(simple)\(nonLink)\(nestedInLink)</w:p>")
+        XCTAssertEqual(runs.map(\.text).joined(), "Read the guide today p.3")
+        XCTAssertEqual(runs.first { $0.text == "the guide" }?.link, "https://example.com/simple")
+        XCTAssertNil(runs.first { $0.text == " today" }?.link)
+        XCTAssertEqual(runs.first { $0.text == " p.3" }?.link, "https://example.com/site")
+    }
+
+    func testNestedSimpleAndComplexHyperlinkFieldsKeepInnermostLink() throws {
+        let complexInner = fieldRuns(instruction: " HYPERLINK \"https://example.com/inner-complex\" ", result: "inner-complex")
+        let simpleWrappingComplex = "<w:fldSimple w:instr=\" HYPERLINK &quot;https://example.com/outer-simple&quot; \">\(run("before "))\(complexInner)\(run(" after"))</w:fldSimple>"
+
+        let simpleInner = "<w:fldSimple w:instr=\" HYPERLINK &quot;https://example.com/inner-simple&quot; \">\(run("inner-simple"))</w:fldSimple>"
+        let complexWrappingSimple = "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> HYPERLINK \"https://example.com/outer-complex\" </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>\(run("start "))\(simpleInner)\(run(" tail"))<w:r><w:fldChar w:fldCharType=\"end\"/></w:r>"
+
+        let strayEnd = "<w:fldSimple w:instr=\" HYPERLINK &quot;https://example.com/stray&quot; \"><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>\(run("kept"))</w:fldSimple>"
+        let unclosedNonLink = "<w:fldSimple w:instr=\" HYPERLINK &quot;https://example.com/scoped&quot; \"><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText> DATE </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>\(run("inside"))</w:fldSimple>\(run(" outside"))"
+
+        let runs = try convert(
+            name: "Nested simple and complex fields",
+            body: "<w:p>\(simpleWrappingComplex)</w:p><w:p>\(complexWrappingSimple)</w:p><w:p>\(strayEnd)</w:p><w:p>\(unclosedNonLink)</w:p>"
+        )
+        XCTAssertEqual(runs.first { $0.text == "before " }?.link, "https://example.com/outer-simple")
+        XCTAssertEqual(runs.first { $0.text == "inner-complex" }?.link, "https://example.com/inner-complex")
+        XCTAssertEqual(runs.first { $0.text == " after" }?.link, "https://example.com/outer-simple")
+        XCTAssertEqual(runs.first { $0.text == "start " }?.link, "https://example.com/outer-complex")
+        XCTAssertEqual(runs.first { $0.text == "inner-simple" }?.link, "https://example.com/inner-simple")
+        XCTAssertEqual(runs.first { $0.text == " tail" }?.link, "https://example.com/outer-complex")
+        XCTAssertEqual(runs.first { $0.text == "kept" }?.link, "https://example.com/stray")
+        XCTAssertEqual(runs.first { $0.text == "inside" }?.link, "https://example.com/scoped")
+        XCTAssertNil(runs.first { $0.text == " outside" }?.link)
+    }
+
     // F1801
     func testSplitInstructionAndNestedFieldsKeepTheOuterLink() throws {
         let begin = "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r>"
@@ -39,6 +75,33 @@ final class PagesDOCXFieldHyperlinkTests: XCTestCase {
         XCTAssertEqual(runs.map(\.text).joined(), "Site Intro today")
         XCTAssertEqual(runs.filter { $0.link != nil }.map(\.text), ["Site"])
         XCTAssertEqual(runs.first?.link, "https://example.com/site")
+    }
+
+    /// A field's instruction ends at its first separate: instruction text after it does not add a link.
+    func testInstructionAfterTheFirstSeparateIsIgnored() throws {
+        let begin = "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> HYPERLINK </w:instrText></w:r>"
+        let separate = "<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>"
+        let late = "<w:r><w:instrText>\"https://example.com/late\"</w:instrText></w:r>"
+        let field = begin + separate + late + separate + run("Plain") + "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r>"
+        let runs = try convert(name: "Late instruction", body: "<w:p>\(field)</w:p>")
+        XCTAssertEqual(runs.map(\.text), ["Plain"])
+        XCTAssertEqual(runs.first?.link, nil)
+    }
+
+    /// Repeated separate markers, each after more instruction text, must not re-read the instruction every time.
+    func testRepeatedSeparatesResolveTheLinkOnce() throws {
+        var body = "<w:p><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r>"
+        body += "<w:r><w:instrText xml:space=\"preserve\"> HYPERLINK \"https://example.com/first\" " + String(repeating: "x", count: 20_000) + "</w:instrText></w:r>"
+        body += "<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>"
+        let repeated = "<w:r><w:instrText xml:space=\"preserve\"> \"https://example.com/late\"</w:instrText><w:fldChar w:fldCharType=\"separate\"/></w:r>"
+        body += String(repeating: repeated, count: 20_000)
+        body += run("Linked") + "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>"
+        let start = Date()
+        let runs = try convert(name: "Repeated separates", body: body)
+        let elapsed = Date().timeIntervalSince(start)
+        XCTAssertEqual(runs.map(\.text), ["Linked"])
+        XCTAssertEqual(runs.first?.link, "https://example.com/first")
+        XCTAssertLessThan(elapsed, 20, "Converting took \(elapsed) s")
     }
 
     private func run(_ text: String) -> String { "<w:r><w:t xml:space=\"preserve\">\(text)</w:t></w:r>" }

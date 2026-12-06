@@ -20,6 +20,29 @@ final class WebDownloadTests:XCTestCase {
         XCTAssertEqual(WebDownloadEngine.cleanFilename(".hidden.jpg",mime:"image/jpeg"),"hidden.jpg")
         XCTAssertFalse(WebDownloadEngine.cleanFilename("a\\b:c\n.jpg",mime:"image/jpeg").contains(":"))
         XCTAssertEqual(WebDownloadEngine.cleanFilename("Türkçe 🥭.png",mime:"image/png"),"Türkçe 🥭.png")
+        XCTAssertEqual(WebDownloadEngine.cleanFilename("clip.avi",mime:"video/x-msvideo"),"clip.avi")
+        XCTAssertEqual(WebDownloadEngine.cleanFilename("movie.wmv",mime:"video/x-ms-wmv"),"movie.wmv")
+        XCTAssertEqual(WebDownloadEngine.cleanFilename("song.wma",mime:"audio/x-ms-wma"),"song.wma")
+        XCTAssertEqual(WebDownloadEngine.cleanFilename("clip.avi",mime:nil),"clip.avi")
+        XCTAssertEqual(WebDownloadEngine.cleanFilename("clip.3gp",mime:"video/3gpp"),"clip.3gp")
+        XCTAssertEqual(WebDownloadEngine.cleanFilename("clip.mpg",mime:"video/mpeg"),"clip.mpg")
+        XCTAssertEqual(WebDownloadEngine.cleanFilename("clip.flv",mime:"video/x-flv"),"clip.flv")
+        XCTAssertEqual(WebDownloadEngine.cleanFilename("clip.exe",mime:"video/mp4"),"clip.mp4")
+        XCTAssertEqual(WebDownloadEngine.cleanFilename("notes.ts",mime:"text/plain"),"notes")
+    }
+    func testServerChosenNonMediaExtensionsAreDroppedWithoutMediaMIME() {
+        for mime in [nil,"","application/octet-stream","binary/octet-stream"] as [String?] {
+            XCTAssertEqual(WebDownloadEngine.cleanFilename("invoice.html",mime:mime),"invoice",mime ?? "nil")
+            XCTAssertEqual(WebDownloadEngine.cleanFilename("run.command",mime:mime),"run",mime ?? "nil")
+            XCTAssertEqual(WebDownloadEngine.cleanFilename("x.html.command",mime:mime),"x",mime ?? "nil")
+            XCTAssertEqual(WebDownloadEngine.cleanFilename("clip.mp4.html",mime:mime),"clip.mp4",mime ?? "nil")
+            XCTAssertEqual(WebDownloadEngine.cleanFilename("clip.avi.command",mime:mime),"clip.avi",mime ?? "nil")
+            XCTAssertEqual(WebDownloadEngine.cleanFilename("clip.mp4",mime:mime),"clip.mp4",mime ?? "nil")
+            XCTAssertEqual(WebDownloadEngine.cleanFilename("Artist.Name.Live.2024",mime:mime),"Artist.Name.Live",mime ?? "nil")
+        }
+        XCTAssertEqual(WebDownloadEngine.cleanFilename("x.html.command",mime:"image/x-unknown-subtype"),"x")
+        XCTAssertEqual(WebDownloadEngine.cleanFilename("clip.avi",mime:"video/x-msvideo"),"clip.avi")
+        XCTAssertEqual(WebDownloadEngine.cleanFilename("x.html.command",mime:"video/mp4"),"x.html.mp4")
     }
     func testMetadataModesQualityAndDuration() throws {
         let json=Data(#"{"title":"A test","duration":12.5,"extractor_key":"YouTube","formats":[{"height":1080,"vcodec":"avc1"},{"height":720},{"height":1080},{"height":-1},{"height":999999}]}"#.utf8)
@@ -94,6 +117,15 @@ final class WebDownloadTests:XCTestCase {
             XCTAssertEqual(failure?.details,"ERROR: Something specific broke")
         }
     }
+    func testTrimmedDiagnosticsKeepOnlyWholeLines() throws {
+        func progress(_ count:Int)->String { "i=0;while [ $i -lt \(count) ];do echo 'NASHI_PROGRESS:  12.3%' >&2;i=$((i+1));done;" }
+        let link="https://media.example.org/video?"+String(repeating:"p",count:1_450)+"&signature=secret"
+        // Only the last 16,000 bytes are kept; this trim lands near the end of the warning's link.
+        let script=progress(1_000)+"echo 'WARNING: Retrying \(link)' >&2;"+progress(690)+"echo 'ERROR: HTTP Error 403: Forbidden' >&2;exit 1"
+        XCTAssertThrowsError(try WebDownloadProcess.run(URL(fileURLWithPath:"/bin/sh"),["-c",script],token:.init(),timeout:30)) { error in
+            XCTAssertEqual((error as? WebDownloadFailure)?.details,"ERROR: HTTP Error 403: Forbidden")
+        }
+    }
     func testErrorsDoNotExposeSourceSecrets() {
         let message=WebDownloadEngine.friendlyError("ERROR 403: https://example.org/private?token=secret")
         XCTAssertFalse(message.contains("secret"));XCTAssertFalse(message.contains("https://"))
@@ -129,4 +161,120 @@ final class WebDownloadTests:XCTestCase {
         let files=try await WebDownloadEngine.download(info,mode:.video,maximumHeight:720,destination:root.appendingPathComponent("Downloads",isDirectory:true)) { _,_ in }
         XCTAssertEqual(files.map(\.lastPathComponent),["a.mp4"]);XCTAssertEqual(try String(contentsOf:files[0],encoding:.utf8),"H480")
     }
+    // Issue #804: Instagram and similar sites serve VP9 in MP4, which QuickTime cannot open.
+    func testVideoDownloadPrefersH264AndTranscodesVP9MP4ForQuickTime() async throws {
+        let info=try WebDownloadEngine.parseMetadata(Data(#"{"formats":[{"height":1080}]}"#.utf8),url:URL(string:"https://example.org/reel/1")!)
+        let args=try WebDownloadEngine.downloadArguments(info,mode:.video,maximumHeight:720,directory:URL(fileURLWithPath:"/tmp/stage"))
+        let sortIndex=try XCTUnwrap(args.firstIndex(of:"--format-sort"))
+        XCTAssertEqual(args[sortIndex+1],"res,vcodec:h264,acodec:m4a")
+
+        let fm=FileManager.default,root=fm.temporaryDirectory.appendingPathComponent("nashi-web-vp9-\(UUID().uuidString)",isDirectory:true)
+        try fm.createDirectory(at:root,withIntermediateDirectories:true)
+        addTeardownBlock { try? fm.removeItem(at:root) }
+        let ffmpegLog=root.appendingPathComponent("ffmpeg.log")
+        let modeFile=root.appendingPathComponent("mode")
+        let tools=[
+            "yt-dlp":"out=\"\";prev=\"\"\nfor a in \"$@\"; do [ \"$prev\" = --output ] && out=\"$a\";prev=\"$a\"; done\nstage=$(dirname \"$out\")\nmode=$(cat '\(modeFile.path)')\nprintf '%s' \"$mode\" > \"$stage/reel.mp4\"\necho NASHI_FILE:\\\"$stage/reel.mp4\\\"\n",
+            "ffprobe":"for f; do :; done\ncontent=$(cat \"$f\")\ncase \"$content\" in\n  VP9_DATA) vc=vp9; ac=aac; h=1280 ;;\n  VP9_ODD_DATA) vc=vp9; ac=aac; h=719 ;;\n  H264_718) vc=h264; ac=aac; h=718 ;;\n  OPUS_DATA) vc=h264; ac=opus; h=1280 ;;\n  *) vc=h264; ac=aac; h=1280 ;;\nesac\nprintf '{\"format\":{\"duration\":\"3\"},\"streams\":[{\"index\":0,\"codec_type\":\"video\",\"codec_name\":\"%s\",\"width\":720,\"height\":%s},{\"index\":1,\"codec_type\":\"audio\",\"codec_name\":\"%s\",\"channels\":2}]}' $vc $h $ac\n",
+            "ffmpeg":"echo \"$*\" >> '\(ffmpegLog.path)'\nfor o; do :; done\ncase \"$*\" in\n  *'min(719,ih)'*) printf H264_718 > \"$o\" ;;\n  *) printf H264_AAC > \"$o\" ;;\nesac\n",
+            "deno":"exit 0\n"
+        ]
+        for (name,body) in tools {
+            let tool=root.appendingPathComponent(name);try Data(("#!/bin/sh\n"+body).utf8).write(to:tool)
+            try fm.setAttributes([.posixPermissions:0o755],ofItemAtPath:tool.path)
+            let variable="NASHI_"+name.uppercased(),previous=ProcessInfo.processInfo.environment[variable]
+            setenv(variable,tool.path,1)
+            addTeardownBlock { if let previous { setenv(variable,previous,1) } else { unsetenv(variable) } }
+        }
+
+        // 1. VP9 video in MP4 is transcoded to H.264/AAC.
+        try Data("VP9_DATA".utf8).write(to:modeFile)
+        let files=try await WebDownloadEngine.download(info,mode:.video,maximumHeight:nil,destination:root.appendingPathComponent("DownloadsVP9",isDirectory:true)) { _,_ in }
+        XCTAssertEqual(files.map(\.lastPathComponent),["reel.mp4"])
+        XCTAssertEqual(try String(contentsOf:files[0],encoding:.utf8),"H264_AAC")
+        var calls=try String(contentsOf:ffmpegLog,encoding:.utf8).split(separator:"\n").map(String.init)
+        XCTAssertEqual(calls.count,1)
+        XCTAssertTrue(calls[0].contains("-c:v libx264"))
+
+        // 2. H.264 video with incompatible Opus audio copies the video stream and transcodes only audio.
+        try Data("OPUS_DATA".utf8).write(to:modeFile)
+        let remuxed=try await WebDownloadEngine.download(info,mode:.video,maximumHeight:nil,destination:root.appendingPathComponent("DownloadsOpus",isDirectory:true)) { _,_ in }
+        XCTAssertEqual(try String(contentsOf:remuxed[0],encoding:.utf8),"H264_AAC")
+        calls=try String(contentsOf:ffmpegLog,encoding:.utf8).split(separator:"\n").map(String.init)
+        XCTAssertEqual(calls.count,2)
+        XCTAssertTrue(calls[1].contains("-c:v copy"))
+        XCTAssertTrue(calls[1].contains("-c:a aac"))
+
+        // 3. Control: an already QuickTime-compatible H.264/AAC download skips ffmpeg completely.
+        try Data("H264_ORIG".utf8).write(to:modeFile)
+        let fastFiles=try await WebDownloadEngine.download(info,mode:.video,maximumHeight:nil,destination:root.appendingPathComponent("DownloadsFast",isDirectory:true)) { _,_ in }
+        XCTAssertEqual(try String(contentsOf:fastFiles[0],encoding:.utf8),"H264_ORIG")
+        calls=try String(contentsOf:ffmpegLog,encoding:.utf8).split(separator:"\n").map(String.init)
+        XCTAssertEqual(calls.count,2)
+
+        // 4. VP9 transcode at an odd height equal to maximumHeight still applies videoMaxHeight so even-padding does not exceed the limit.
+        try Data("VP9_ODD_DATA".utf8).write(to:modeFile)
+        let oddFiles=try await WebDownloadEngine.download(info,mode:.video,maximumHeight:719,destination:root.appendingPathComponent("DownloadsOdd",isDirectory:true)) { _,_ in }
+        XCTAssertEqual(try String(contentsOf:oddFiles[0],encoding:.utf8),"H264_718")
+        calls=try String(contentsOf:ffmpegLog,encoding:.utf8).split(separator:"\n").map(String.init)
+        XCTAssertEqual(calls.count,3)
+        XCTAssertTrue(calls[2].contains("trunc(min(719,ih)/2)*2"))
+    }
+    // F3510: presigned storage links are signed for GET only and some servers refuse HEAD; the photo went to yt-dlp.
+    func testDirectImageWhoseServerRefusesHEADStaysAPhoto() async throws {
+        let fm=FileManager.default,root=try OutputFiles.temporaryDirectory();addTeardownBlock { try? FileManager.default.removeItem(at:root) }
+        let argv=root.appendingPathComponent("yt-dlp.argv")
+        for (name,body) in ["yt-dlp":"echo \"$@\" > '\(argv.path)'\necho 'ERROR: Unsupported URL' >&2\nexit 1\n","deno":"exit 0\n","ffmpeg":"exit 0\n"] {
+            let tool=root.appendingPathComponent(name);try Data(("#!/bin/sh\n"+body).utf8).write(to:tool)
+            try fm.setAttributes([.posixPermissions:0o755],ofItemAtPath:tool.path)
+            let variable="NASHI_"+name.uppercased(),previous=ProcessInfo.processInfo.environment[variable]
+            setenv(variable,tool.path,1)
+            addTeardownBlock { if let previous { setenv(variable,previous,1) } else { unsetenv(variable) } }
+        }
+        let png=try XCTUnwrap(Data(base64Encoded:"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="))
+        for head in [200,403,405] {
+            let server=try LoopbackServer { method in
+                let ok=method=="GET" || head==200
+                return Data("HTTP/1.1 \(ok ? 200:head) X\r\nContent-Type: \(ok ? "image/png":"application/xml")\r\nContent-Length: \(png.count)\r\nConnection: close\r\n\r\n".utf8)+(method=="GET" ? png:Data())
+            }
+            defer { server.stop() }
+            guard let info=try? await WebDownloadEngine.inspect(URL(string:"http://127.0.0.1:\(server.port)/photo.png?X-Amz-Signature=abc")!) else {
+                XCTFail("HEAD \(head): the photo link was handed to yt-dlp (\(server.methods))");continue
+            }
+            XCTAssertEqual(info.kind,.image,"HEAD \(head)");XCTAssertTrue(info.direct,"HEAD \(head)");XCTAssertFalse(fm.fileExists(atPath:argv.path),"HEAD \(head)")
+            XCTAssertEqual(server.methods,head==200 ? ["HEAD"]:["HEAD","GET"])
+            let files=try await WebDownloadEngine.download(info,mode:.original,maximumHeight:nil,destination:root.appendingPathComponent("Downloads \(head)")) { _,_ in }
+            XCTAssertEqual(files.map(\.lastPathComponent),["photo.png"]);XCTAssertEqual(try Data(contentsOf:files[0]),png)
+        }
+    }
+}
+
+/// HTTP on 127.0.0.1 with an ephemeral port, one response per connection; no network.
+private final class LoopbackServer:@unchecked Sendable {
+    let port:UInt16
+    private let socketFD:Int32,lock=NSLock(),reply:(String)->Data
+    private var seen:[String]=[]
+    var methods:[String] { lock.lock();defer{lock.unlock()};return seen }
+    init(_ reply:@escaping(String)->Data) throws {
+        self.reply=reply;socketFD=socket(AF_INET,SOCK_STREAM,0)
+        var address=sockaddr_in();address.sin_family=sa_family_t(AF_INET);address.sin_addr.s_addr=inet_addr("127.0.0.1")
+        var length=socklen_t(MemoryLayout<sockaddr_in>.size)
+        let fd=socketFD
+        guard withUnsafeMutablePointer(to:&address,{ $0.withMemoryRebound(to:sockaddr.self,capacity:1) { bind(fd,$0,length)==0 && listen(fd,8)==0 && getsockname(fd,$0,&length)==0 } }) else {
+            close(fd);throw POSIXError(POSIXErrorCode(rawValue:errno) ?? .EIO)
+        }
+        port=UInt16(bigEndian:address.sin_port)
+        Thread.detachNewThread { [self] in
+            while case let client=accept(socketFD,nil,nil),client>=0 {
+                var noSignal:Int32=1;setsockopt(client,SOL_SOCKET,SO_NOSIGPIPE,&noSignal,socklen_t(MemoryLayout<Int32>.size))
+                var request=Data(),buffer=[UInt8](repeating:0,count:4_096)
+                while request.range(of:Data("\r\n\r\n".utf8))==nil { let count=read(client,&buffer,buffer.count);if count<=0 { break };request.append(buffer,count:count) }
+                let method=String(decoding:request.prefix{$0 != 32},as:UTF8.self)
+                lock.lock();seen.append(method);lock.unlock()
+                _=reply(method).withUnsafeBytes { write(client,$0.baseAddress,$0.count) }
+                close(client)
+            }
+        }
+    }
+    func stop() { shutdown(socketFD,SHUT_RDWR);close(socketFD) }
 }

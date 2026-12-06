@@ -49,7 +49,9 @@ enum HTMLPDFRenderer {
         nonisolated(unsafe) private var result: Result<Void, Error>?
         private let input: URL, output: URL, folder: URL, page: URL
         private var view: WKWebView?, window: NSWindow?, navigation: WKNavigation?, rules: URL?, printing = false
-        private lazy var info = Job.printInfo(output)
+        // AppKit saves into this file of the job's own, which a cancelled caller cannot remove while printing runs.
+        private let draft = FileManager.default.temporaryDirectory.appendingPathComponent("Nashi-\(UUID().uuidString).pdf")
+        private lazy var info = Job.printInfo(draft)
         // Points available for content once the margins are taken from the paper.
         private var printable: NSSize { NSSize(width: info.paperSize.width - info.leftMargin - info.rightMargin, height: info.paperSize.height - info.topMargin - info.bottomMargin) }
 
@@ -109,7 +111,16 @@ enum HTMLPDFRenderer {
             }
             let type = UTType(filenameExtension: file.pathExtension)
             let html = type?.conforms(to: .html) == true
-            task.didReceive(URLResponse(url: url, mimeType: html ? "text/html" : type?.preferredMIMEType ?? "application/octet-stream", expectedContentLength: data.count, textEncodingName: html ? HTMLPDFRenderer.charset(data) : nil))
+            let mime = html ? "text/html" : type?.preferredMIMEType ?? "application/octet-stream"
+            let charset = html ? HTMLPDFRenderer.charset(data).map { "; charset=" + $0 } ?? "" : ""
+            // Every document gets its own opaque origin, so a script cannot read a frame, style sheet
+            // or image that shows a file beside the page and copy it into the PDF.
+            var headers = ["Content-Type": mime + charset, "Content-Length": String(data.count), "Content-Security-Policy": "sandbox allow-scripts"]
+            // Module scripts beside the page load with CORS from that opaque origin. Only script files
+            // allow it, and scripts still cannot fetch them, so no other file's contents become readable.
+            if type?.conforms(to: .javaScript) == true { headers["Access-Control-Allow-Origin"] = "*" }
+            guard let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: headers) else { return task.didFailWithError(URLError(.cannotParseResponse)) }
+            task.didReceive(response)
             task.didReceive(data)
             task.didFinish()
         }
@@ -167,7 +178,9 @@ enum HTMLPDFRenderer {
 
         private func printed(success: Bool) {
             printing = false
-            guard success, let data = try? Data(contentsOf: output), let pdf = PDFDocument(data: data), pdf.pageCount > 0 else {
+            // A cancelled or timed-out job publishes nothing; finishing again only cleans up.
+            guard outcome == nil else { return finish(.failure(NashiError.cancelled)) }
+            guard success, let data = try? Data(contentsOf: draft), let pdf = PDFDocument(data: data), pdf.pageCount > 0 else {
                 return finish(.failure(NashiError.failed("WebKit could not print this HTML file to PDF.")))
             }
             // Forced page breaks add pages that the height estimate cannot see.
@@ -178,7 +191,7 @@ enum HTMLPDFRenderer {
                 guard let sheet = pdf.page(at: index) else { continue }
                 for link in sheet.annotations where link.url?.scheme == HTMLPDFRenderer.scheme { sheet.removeAnnotation(link); removed = true }
             }
-            guard !removed || pdf.write(to: output) else { return finish(.failure(NashiError.failed("WebKit could not print this HTML file to PDF."))) }
+            guard removed ? pdf.write(to: output) : (try? FileManager.default.moveItem(at: draft, to: output)) != nil else { return finish(.failure(NashiError.failed("WebKit could not print this HTML file to PDF."))) }
             finish(.success(()))
         }
 
@@ -197,6 +210,7 @@ enum HTMLPDFRenderer {
                 window?.contentView = nil; window?.close()
                 view = nil; window = nil; navigation = nil
                 if let rules { try? FileManager.default.removeItem(at: rules) }
+                try? FileManager.default.removeItem(at: draft)
                 rules = nil
             }
             lock.lock(); if result == nil { result = value }; lock.unlock()

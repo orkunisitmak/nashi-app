@@ -7,6 +7,38 @@ public struct ProcessResult: Sendable {
 }
 
 public enum ProcessRunner {
+    private static let protocolWhitelist = ["-protocol_whitelist", "file,pipe,crypto,data"]
+
+    static func withProtocolWhitelist(_ arguments: [String], for toolName: String) -> [String] {
+        if toolName == "ffprobe" {
+            return arguments.contains("-protocol_whitelist") ? arguments : protocolWhitelist + arguments
+        }
+        guard toolName == "ffmpeg" else { return arguments }
+        var result: [String] = []
+        result.reserveCapacity(arguments.count + 4)
+        var index = 0
+        var whitelisted = false
+        while index < arguments.count {
+            let argument = arguments[index]
+            if argument == "-protocol_whitelist", index + 1 < arguments.count {
+                result.append(argument)
+                result.append(arguments[index + 1])
+                whitelisted = true
+                index += 2
+            } else if argument == "-i", index + 1 < arguments.count {
+                if !whitelisted { result.append(contentsOf: protocolWhitelist) }
+                result.append(argument)
+                result.append(arguments[index + 1])
+                whitelisted = false
+                index += 2
+            } else {
+                result.append(argument)
+                index += 1
+            }
+        }
+        return result
+    }
+
     @discardableResult
     public static func run(_ executable: URL, _ arguments: [String], directory: URL? = nil, token: CancellationToken = .init(), environment: [String: String] = [:], onOutput: (@Sendable (Data) -> Void)? = nil) throws -> ProcessResult {
         try token.check()
@@ -14,7 +46,9 @@ public enum ProcessRunner {
         process.executableURL = executable
         // Conversion inputs stay local even if a media container references an
         // external playlist segment. Local pipes/data/encrypted files still work.
-        process.arguments = ["ffmpeg","ffprobe"].contains(executable.lastPathComponent) && !arguments.contains("-protocol_whitelist") ? ["-protocol_whitelist","file,pipe,crypto,data"]+arguments:arguments
+        // ffmpeg applies -protocol_whitelist only to the next -i input, so inject
+        // it before every -i that is not already whitelisted.
+        process.arguments = withProtocolWhitelist(arguments, for: executable.lastPathComponent)
         process.currentDirectoryURL = directory
         process.environment = ProcessInfo.processInfo.environment.merging(environment) { _, new in new }
         let output = Pipe(), errors = Pipe()
@@ -55,7 +89,9 @@ public enum ProcessRunner {
             }
             Thread.sleep(forTimeInterval: 0.03)
         }
-        process.waitUntilExit(); group.wait()
+        process.waitUntilExit()
+        // A descendant can inherit the pipes after the child exits; keep honouring cancellation.
+        while group.wait(timeout: .now() + 0.03) == .timedOut { if token.isCancelled { break } }
         try token.check()
         guard process.terminationStatus == 0 else {
             let diagnostic = String(decoding: captured.errors.suffix(6000), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -126,15 +162,19 @@ public enum OutputFiles {
     }
     public static func unique(for input: URL, extension ext: String, suffix: String = "", directory: URL? = nil) -> URL {
         let dir = directory ?? input.deletingLastPathComponent()
-        let stem = input.deletingPathExtension().lastPathComponent + suffix
+        let source = input.deletingPathExtension().lastPathComponent
         let cleanExt = ext.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
-        var candidate = dir.appendingPathComponent(stem).appendingPathExtension(cleanExt)
-        var index = 2
+        var candidate: URL, index = 1
         // lstat-based: a dangling link still occupies its name. fileExists would
         // report it free, so moves fail and atomic writes replace the link.
-        while (try? FileManager.default.attributesOfItem(atPath: candidate.path)) != nil {
-            candidate = dir.appendingPathComponent("\(stem) \(index)").appendingPathExtension(cleanExt); index += 1
-        }
+        repeat {
+            let tail = suffix + (index == 1 ? "" : " \(index)")
+            // macOS limits a name to 255 UTF-16 units of its decomposed form. The
+            // source part is shortened so the suffix and extension still fit.
+            var stem = source
+            while !stem.isEmpty, (stem + tail + (cleanExt.isEmpty ? "" : "." + cleanExt)).decomposedStringWithCanonicalMapping.utf16.count > 255 { stem.removeLast() }
+            candidate = dir.appendingPathComponent(stem + tail).appendingPathExtension(cleanExt); index += 1
+        } while (try? FileManager.default.attributesOfItem(atPath: candidate.path)) != nil
         return candidate
     }
     /// Moves `source` into `directory` under its own name, or "Name 2", "Name 3"…
@@ -146,8 +186,9 @@ public enum OutputFiles {
     static func move(_ source:URL,into directory:URL,willMove:((URL)->Void)?) throws -> URL {
         // attributesOfItem does not follow links, so a dangling link also takes a name.
         let taken={ (url:URL) in (try? FileManager.default.attributesOfItem(atPath:url.path)) != nil }
-        var target=directory.appendingPathComponent(source.lastPathComponent),index=2
-        func next() { target=directory.appendingPathComponent("\(source.deletingPathExtension().lastPathComponent) \(index)").appendingPathExtension(source.pathExtension.lowercased());index+=1 }
+        var target=directory.appendingPathComponent(source.lastPathComponent)
+        // unique skips taken names and shortens the stem so " 2" still fits in 255 units.
+        func next() { target=unique(for:source,extension:source.pathExtension,directory:directory) }
         while true {
             while taken(target) { next() }
             willMove?(target)
@@ -163,6 +204,14 @@ public enum OutputFiles {
             try FileManager.default.moveItem(at:source,to:target)
             return target
         }
+    }
+    /// Where `path` lives after the moves in `moved` (old path to new path). A
+    /// moved folder carries the paths inside it; only whole components match.
+    public static func relocated(_ path:String,moved:[String:String]) -> String {
+        if let target=moved[path] { return target }
+        // A folder and a folder inside it can both be moved: the longest source is the one that carried the file.
+        for (source,target) in moved.sorted(by:{$0.key.count>$1.key.count}) where path.hasPrefix(source+"/") { return target+path.dropFirst(source.count) }
+        return path
     }
     public static func temporaryDirectory() throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Nashi-\(UUID().uuidString)", isDirectory: true)

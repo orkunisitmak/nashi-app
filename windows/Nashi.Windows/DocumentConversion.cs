@@ -26,6 +26,14 @@ public sealed class DocumentConversion(OfficeRuntime runtime,Toolchain tools)
             if(ext=="textclipping")source=await MaterializeClipping(input,work,token);
             if(ext is "txt" or "md" or "csv" or "tsv"){var normalized=Path.Combine(work,Path.GetFileName(input));await LegacyTextCodec.ToUtf8Async(input,normalized,token);source=normalized;}
             if(ext=="epub")source=EpubToHtml(input,work,token);
+            // Like the Mac, print HTML with a browser engine so page scripts (for example e-invoice QR codes) render.
+            // Without Edge or Chrome, or if printing fails, the sanitized office conversion below still runs.
+            if(ext=="html"&&format=="pdf"&&HtmlPdf.Browser() is {} browser)
+            {
+                var printed=SafePaths.Unique(tx.StagingDirectory,Path.GetFileNameWithoutExtension(input)+".pdf");
+                try{progress?.Report(new(null,"Printing "+Path.GetFileName(input)+"…"));await HtmlPdf.PrintAsync(browser,input,printed,token);outputs.Add(printed);progress?.Report(new((i+1d)/inputs.Count*.98,"Saving document…"));continue;}
+                catch(Exception error)when(!token.IsCancellationRequested&&error is IOException or InvalidDataException or TimeoutException or System.ComponentModel.Win32Exception or UnauthorizedAccessException or InvalidOperationException or ArgumentException){if(File.Exists(printed))File.Delete(printed);}
+            }
             if(ext=="pdf"&&format is "txt" or "md")
             {var output=SafePaths.Unique(tx.StagingDirectory,Path.GetFileNameWithoutExtension(input)+"."+format);await File.WriteAllTextAsync(output,await PdfDocumentMedia.Text(input,options.Password,token),new UTF8Encoding(false),token);outputs.Add(output);continue;}
             if(ext=="pdf"&&format=="pptx")source=await PdfDocumentMedia.Slides(input,work,options.Dpi,options.Password,token);
@@ -63,12 +71,14 @@ public sealed class DocumentConversion(OfficeRuntime runtime,Toolchain tools)
     private static byte[]? CropRendered(byte[] png,OfficeDocuments.PdfArea area,int dpi)
     {
         var page=ImageEngine.FromPng(png);var scale=dpi/72d;var x=Math.Clamp((int)Math.Floor(area.Left*scale),0,page.PixelWidth);var y=Math.Clamp((int)Math.Floor(area.Top*scale),0,page.PixelHeight);
-        var width=Math.Min(page.PixelWidth-x,(int)Math.Ceiling(area.Width*scale));var height=Math.Min(page.PixelHeight-y,(int)Math.Ceiling(area.Height*scale));
+        var width=Math.Clamp((int)Math.Ceiling((area.Left+area.Width)*scale),0,page.PixelWidth)-x;var height=Math.Clamp((int)Math.Ceiling((area.Top+area.Height)*scale),0,page.PixelHeight)-y;
         return width<1||height<1?null:ImageEngine.PngBytes(new CroppedBitmap(page,new System.Windows.Int32Rect(x,y,width,height)));
     }
     private static async Task<string> PdfPreservedHtml(string input,string work,int dpi,CancellationToken token,string password="")
     {
-        var pages=await NativePdf.RenderAsync(input,dpi,token,password);return "<!DOCTYPE html><html><head><meta charset=\"utf-8\"/></head><body style=\"margin:0\">"+string.Join("",pages.Select(p=>"<p style=\"page-break-after:always;margin:0\"><img style=\"width:100%;height:auto\" src=\"data:image/png;base64,"+Convert.ToBase64String(p)+"\"/></p>"))+"</body></html>";
+        // Each page keeps its proportions: its size in points is the render's pixels at this DPI.
+        var pages=await NativePdf.RenderAsync(input,dpi,token,password);string Style(byte[] page)=>OfficeDocuments.PngSize(page) is {} size?OfficeDocuments.PictureStyle(size.Width*72d/dpi,size.Height*72d/dpi):"width:100%;height:auto";
+        return "<!DOCTYPE html><html><head><meta charset=\"utf-8\"/></head><body style=\"margin:0\">"+string.Join("",pages.Select(p=>"<p style=\"page-break-after:always;margin:0\"><img style=\""+Style(p)+"\" src=\"data:image/png;base64,"+Convert.ToBase64String(p)+"\"/></p>"))+"</body></html>";
     }
     private static string PdfTables(string input,string password)
     {

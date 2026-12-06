@@ -21,9 +21,11 @@ public sealed partial class MainWindow
     }
     private void OfferFirstRunTools()
     {
-        if(toolSetupOffered || busy || tools.Ready && officeRuntime.Executable is not null)return;
-        toolSetupOffered=true;ShowToolSetupMenu();
+        if(toolSetupOffered || preferences.Value.ToolsPromptSeen || busy || tools.Ready && officeRuntime.Executable is not null)return;
+        toolSetupOffered=true;RememberToolsPrompt();ShowToolSetupMenu();
     }
+    // The offer opens by itself once; "Finish setup" and Settings stay available afterwards.
+    private void RememberToolsPrompt(){try{preferences.Save(preferences.Value with{ToolsPromptSeen=true});}catch(Exception error)when(error is IOException or UnauthorizedAccessException or ArgumentException){}}
     private void BuildFileChips()
     {
         list.ItemsSource=files;list.SelectionMode=SelectionMode.Extended;var wrap=new FrameworkElementFactory(typeof(WrapPanel));list.ItemsPanel=new ItemsPanelTemplate(wrap);
@@ -32,6 +34,22 @@ public sealed partial class MainWindow
         var name=new FrameworkElementFactory(typeof(TextBlock));name.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding{Converter=new FileNameConverter()});name.SetValue(TextBlock.FontSizeProperty,10d);name.SetValue(TextBlock.TextTrimmingProperty,TextTrimming.CharacterEllipsis);name.SetValue(FrameworkElement.MaxWidthProperty,160d);name.SetValue(FrameworkElement.VerticalAlignmentProperty,VerticalAlignment.Center);row.AppendChild(name);
         var remove=new FrameworkElementFactory(typeof(Button));remove.SetValue(ContentControl.ContentProperty,"×");remove.SetValue(Control.PaddingProperty,new Thickness(4,0,4,0));remove.SetValue(Control.BorderThicknessProperty,new Thickness(0));remove.SetValue(FrameworkElement.ToolTipProperty,L10n.Text("Remove from selection"));remove.SetBinding(FrameworkElement.TagProperty,new System.Windows.Data.Binding());remove.AddHandler(System.Windows.Controls.Button.ClickEvent,new RoutedEventHandler((sender,e)=>{if(sender is Button{Tag:string path}){files.Remove(path);Refresh();e.Handled=true;}}));row.AppendChild(remove);
         list.ItemTemplate=new DataTemplate{VisualTree=border};list.ItemContainerStyle=new Style(typeof(ListBoxItem),(Style)Application.Current.FindResource(typeof(ListBoxItem)));list.ItemContainerStyle.Setters.Add(new Setter(Control.PaddingProperty,new Thickness(0)));list.ItemContainerStyle.Setters.Add(new Setter(FrameworkElement.MarginProperty,new Thickness(0,3,6,0)));
+    }
+    private void RemoveLibraryEntry(Guid id)
+    {
+        if(busy)return;
+        var selected=selectedLibraryId;var position=Array.FindIndex(SearchLibrary(search.Text).ToArray(),e=>e.Id==id);
+        try{library.Remove(id);RenderLibrary();
+            // Keep a selection the removal did not touch; only a removed selection moves to its neighbour.
+            if(LibraryVisible){var entries=SearchLibrary(search.Text).ToArray();var target=entries.FirstOrDefault(e=>e.Id==selected)??(entries.Length>0?entries[Math.Clamp(position,0,entries.Length-1)]:null);if(target is not null&&libraryCards.TryGetValue(target.Id,out var card)){SelectCard(target.Id);card.Focus();card.BringIntoView();}else search.Focus();}
+            else recentSearch.Focus();
+        }catch(Exception error)when(error is IOException or UnauthorizedAccessException){L10n.SetText(status,"Library history could not be saved.");}
+    }
+    private void ClearLibraryHistory()
+    {
+        if(busy||library.Entries.Count==0)return;
+        if(MessageBox.Show(this,L10n.Text("This removes history entries. Your files stay on disk."),L10n.Text("Clear Library history?"),MessageBoxButton.OKCancel,MessageBoxImage.Question)!=MessageBoxResult.OK)return;
+        try{library.Clear();RenderLibrary();search.Focus();}catch(Exception error)when(error is IOException or UnauthorizedAccessException){L10n.SetText(status,"Library history could not be saved.");}
     }
     private void ConfigureLibraryRow(Border card,LibraryEntry entry)
     {
@@ -45,9 +63,9 @@ public sealed partial class MainWindow
     private void SelectCard(Guid id){selectedLibraryId=id;foreach(var pair in libraryCards)pair.Value.BorderBrush=Theme.Brush(pair.Key==id?"Gold":"Line");}
     private void SelectLibrary(int direction)
     {
-        var entries=library.Search(search.Text).ToArray();if(entries.Length==0)return;var old=Array.FindIndex(entries,e=>e.Id==selectedLibraryId);var next=old<0?0:Math.Clamp(old+direction,0,entries.Length-1);SelectCard(entries[next].Id);if(libraryCards.TryGetValue(entries[next].Id,out var card)){card.Focus();card.BringIntoView();}
+        var entries=SearchLibrary(search.Text).ToArray();if(entries.Length==0)return;var old=Array.FindIndex(entries,e=>e.Id==selectedLibraryId);var next=old<0?0:Math.Clamp(old+direction,0,entries.Length-1);SelectCard(entries[next].Id);if(libraryCards.TryGetValue(entries[next].Id,out var card)){card.Focus();card.BringIntoView();}
     }
-    private LibraryEntry? SelectedLibrary()=>library.Search(search.Text).FirstOrDefault(e=>e.Id==selectedLibraryId)??library.Search(search.Text).FirstOrDefault();
+    private LibraryEntry? SelectedLibrary()=>SearchLibrary(search.Text).FirstOrDefault(e=>e.Id==selectedLibraryId)??SearchLibrary(search.Text).FirstOrDefault();
     private void PreviewSelectedLibrary(){if(SelectedLibrary() is {} entry)PreviewEntry(entry);}
     private void PreviewEntry(LibraryEntry entry){if(entry.AvailablePaths.Length>0)new FilePreviewWindow(this,entry.AvailablePaths).Show();else L10n.SetText(status,"These files have moved or were deleted.");}
     private void ReuseSelectedLibrary(){if(busy||SelectedLibrary() is not {} entry)return;files.Clear();Add(entry.AvailablePaths);ShowLibrary(false);}

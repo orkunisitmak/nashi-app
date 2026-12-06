@@ -48,11 +48,11 @@ enum PDFDocumentReconstruction {
         var fontSize: CGFloat { cells.map(\.fontSize).max() ?? 12 }
     }
     private enum Block {
-        case paragraph([Row]), table([Row]), image(CGRect)
+        case paragraph([Row]), table([Row]), image(CGRect, source: CGRect), annotation(CGRect, PDFAnnotation)
         var bounds: CGRect {
             switch self {
             case .paragraph(let rows), .table(let rows): return rows.dropFirst().reduce(rows.first?.bounds ?? .zero) { $0.union($1.bounds) }
-            case .image(let rect): return rect
+            case .image(let rect, _), .annotation(let rect, _): return rect
             }
         }
     }
@@ -130,7 +130,9 @@ enum PDFDocumentReconstruction {
         mutating func image(_ rect: CGRect, png: Data, page: CGRect, margin: CGFloat, gap: CGFloat) -> String {
             imageIndex += 1
             let left = max(0, rect.minX - page.minX - margin)
-            let scale = min(1, max(1, page.width - margin * 2 - left) / max(1, rect.width))
+            // Fit the height too: a full-page image on a landscape page is
+            // limited by the page height, not its width.
+            let scale = min(1, max(1, page.width - margin * 2 - left) / max(1, rect.width), max(1, page.height - margin * 2) / max(1, rect.height))
             let style = paragraphStyle(left: left, before: gap, size: 1)
             return "<text:p text:style-name=\"\(style)\"><draw:frame draw:name=\"PDF image \(imageIndex)\" text:anchor-type=\"as-char\" svg:width=\"\(rect.width * scale)pt\" svg:height=\"\(rect.height * scale)pt\"><draw:image><office:binary-data>\(png.base64EncodedString())</office:binary-data></draw:image></draw:frame></text:p>"
         }
@@ -141,17 +143,25 @@ enum PDFDocumentReconstruction {
         for index in 0..<pdf.pageCount {
             try token.check()
             guard let page = pdf.page(at: index) else { continue }
-            let box = page.bounds(for: .cropBox)
+            // Rows, reading order, images and the page size follow the page as
+            // displayed: a /Rotate 90 scan or report becomes a landscape page.
+            let (box, toVisual) = PDFOfficeCodec.displayed(page)
             // A fixed half-inch margin consumes most of a small PDF page.
             // Cap the ordinary margin while reserving at least 90% of a small
             // page's narrow dimension for editable content.
             let margin = min(36, min(box.width, box.height) * 0.05)
-            let rows = try textRows(page, token: token)
+            let rows = try textRows(page, toVisual: toVisual, token: token)
             var blocks = textBlocks(rows)
             let nativeText = !(page.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            for rect in try PDFPlacedImages.regions(page, token: token) {
+            for source in try PDFPlacedImages.regions(page, token: token) {
+                let rect = source.applying(toVisual).standardized
                 if !nativeText && !rows.isEmpty && rect.width * rect.height > box.width * box.height * 0.8 { continue }
-                blocks.append(.image(rect))
+                blocks.append(.image(rect, source: source))
+            }
+            let crop = page.bounds(for: .cropBox)
+            for annotation in PDFOfficeCodec.picturedAnnotations(page) {
+                let rect = annotation.bounds.intersection(crop).applying(toVisual).standardized
+                if !rect.isNull, rect.width > 1, rect.height > 1 { blocks.append(.annotation(rect, annotation)) }
             }
             blocks.sort { abs($0.bounds.maxY - $1.bounds.maxY) > 2 ? $0.bounds.maxY > $1.bounds.maxY : $0.bounds.minX < $1.bounds.minX }
             pageLayouts += "<style:page-layout style:name=\"PageLayout\(index)\"><style:page-layout-properties fo:page-width=\"\(box.width)pt\" fo:page-height=\"\(box.height)pt\" fo:margin=\"\(margin)pt\"/></style:page-layout>"
@@ -165,8 +175,11 @@ enum PDFDocumentReconstruction {
                 switch block {
                 case .paragraph(let rows): body += writer.paragraph(rows, page: box, margin: margin, gap: gap)
                 case .table(let rows): body += writer.table(rows, page: box, margin: margin, gap: gap)
-                case .image(let rect):
-                    let png = try PDFOfficeCodec.rasterPNG(page, rect: rect, dpi: options.dpi, token: token)
+                case .image(let rect, let source):
+                    let png = try visualPNG(page, source: source, rect: rect, toVisual: toVisual, dpi: options.dpi, token: token)
+                    body += writer.image(rect, png: png, page: box, margin: margin, gap: gap)
+                case .annotation(let rect, let annotation):
+                    let png = try annotationPNG(page, annotation, rect: rect, toVisual: toVisual, dpi: options.dpi, token: token)
                     body += writer.image(rect, png: png, page: box, margin: margin, gap: gap)
                 }
                 previousBottom = min(previousBottom, block.bounds.minY)
@@ -184,7 +197,50 @@ enum PDFDocumentReconstruction {
         return output
     }
 
-    private static func textRows(_ page: PDFPage, token: CancellationToken) throws -> [Row] {
+    /// Crops a placed image in unrotated page space and turns it with the
+    /// page, so the raster matches its displayed frame on rotated pages.
+    private static func visualPNG(_ page: PDFPage, source: CGRect, rect: CGRect, toVisual: CGAffineTransform, dpi: Int, token: CancellationToken) throws -> Data {
+        let png = try PDFOfficeCodec.rasterPNG(page, rect: source, dpi: dpi, token: token)
+        guard !toVisual.isIdentity else { return png }
+        guard let image = NSBitmapImageRep(data: png)?.cgImage else { throw NashiError.failed("The PDF page image could not be written.") }
+        let scale = CGFloat(image.width) / max(1, source.width)
+        guard let context = CGContext(data: nil, width: max(1, Int((rect.width * scale).rounded())), height: max(1, Int((rect.height * scale).rounded())), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+            throw NashiError.failed("The PDF page image could not be written.")
+        }
+        context.scaleBy(x: scale, y: scale)
+        context.translateBy(x: -rect.minX, y: -rect.minY)
+        context.concatenate(toVisual)
+        context.draw(image, in: source)
+        try token.check()
+        guard let turned = context.makeImage(), let data = NSBitmapImageRep(cgImage: turned).representation(using: .png, properties: [:]) else { throw NashiError.failed("The PDF page image could not be written.") }
+        return data
+    }
+
+    /// Draws only the annotation's appearance on a transparent background: the
+    /// page content beneath it is already editable text or its own image.
+    private static func annotationPNG(_ page: PDFPage, _ annotation: PDFAnnotation, rect: CGRect, toVisual: CGAffineTransform, dpi: Int, token: CancellationToken) throws -> Data {
+        try token.check()
+        let scale = CGFloat(max(36, min(600, dpi))) / 72
+        let w = ceil(rect.width * scale), h = ceil(rect.height * scale)
+        guard w.isFinite, h.isFinite, w <= 32000, h <= 32000,
+              let context = CGContext(data: nil, width: max(1, Int(w)), height: max(1, Int(h)), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+            throw NashiError.failed("The PDF page is too large to render at this resolution.")
+        }
+        context.scaleBy(x: scale, y: scale)
+        context.translateBy(x: -rect.minX, y: -rect.minY)
+        context.concatenate(toVisual)
+        // Annotations draw in the displayed MediaBox frame (origin moved, page
+        // rotation applied); undo that to draw them in unrotated page space.
+        context.concatenate(page.transform(for: .mediaBox).inverted())
+        annotation.draw(with: .mediaBox, in: context)
+        try token.check()
+        guard let image = context.makeImage(), let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { throw NashiError.failed("The PDF page image could not be written.") }
+        return data
+    }
+
+    /// OCR boxes are already in the displayed frame; glyph selections are
+    /// mapped into it with `toVisual`.
+    private static func textRows(_ page: PDFPage, toVisual: CGAffineTransform, token: CancellationToken) throws -> [Row] {
         guard let attributed = page.attributedString, attributed.length > 0,
               !attributed.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return try PDFOfficeCodec.recognizedCells(page, token: token).map { Row(cells: [Cell(runs: [.init(text: $0.text, style: TextStyle(size: max(8, Double($0.rect.height) * 0.85)))], bounds: $0.rect)]) }.sorted { $0.bounds.midY > $1.bounds.midY }
@@ -204,9 +260,13 @@ enum PDFDocumentReconstruction {
             // the normalized string indices and avoid losing a character at
             // every line boundary (also preserving composed Unicode glyphs).
             guard let selection = page.selection(for: range) else { continue }
-            let rect = selection.bounds(for: page)
+            let rect = selection.bounds(for: page).applying(toVisual).standardized
             if rect.isNull || rect.isInfinite || rect.width <= 0 || rect.height <= 0 { continue }
             glyphs.append(Cell(runs: [.init(text: value, style: style(attributes))], bounds: rect))
+        }
+        // Filled form fields and notes are annotations, not page text; place them like text.
+        for cell in PDFOfficeCodec.annotationCells(page, transform: toVisual) {
+            glyphs.append(Cell(runs: [.init(text: cell.text, style: TextStyle(size: max(8, (Double(cell.rect.height) / 1.25 * 10).rounded() / 10)))], bounds: cell.rect))
         }
         var groups: [[Cell]] = []
         for glyph in glyphs.sorted(by: { $0.bounds.midY > $1.bounds.midY }) {
@@ -298,8 +358,10 @@ enum PDFDocumentReconstruction {
 enum PDFPlacedImages {
     static func regions(_ page: PDFPage, token: CancellationToken) throws -> [CGRect] {
         guard let cgPage = page.pageRef, let dictionary = cgPage.dictionary else { return [] }
-        var resources: CGPDFDictionaryRef?
-        guard CGPDFDictionaryGetDictionary(dictionary, "Resources", &resources), let resources else { return [] }
+        // A page may inherit /Resources from its page-tree nodes; the bound stops /Parent cycles.
+        var resources: CGPDFDictionaryRef?, node: CGPDFDictionaryRef? = dictionary
+        for _ in 0..<64 where resources == nil { guard let current = node else { break }; node = nil; _ = CGPDFDictionaryGetDictionary(current, "Resources", &resources); _ = CGPDFDictionaryGetDictionary(current, "Parent", &node) }
+        guard let resources else { return [] }
         let content = CGPDFContentStreamCreateWithPage(cgPage)
         defer { CGPDFContentStreamRelease(content) }
         let scanner = Scanner(content: content, resources: resources, transform: .identity, token: token, depth: 0)
@@ -346,6 +408,11 @@ enum PDFPlacedImages {
                 var values = [CGPDFReal](repeating: 0, count: 6)
                 for index in (0..<6).reversed() { guard CGPDFScannerPopNumber(scanner, &values[index]) else { return } }
                 state.transform = CGAffineTransform(a: values[0], b: values[1], c: values[2], d: values[3], tx: values[4], ty: values[5]).concatenating(state.transform)
+            }
+            // An inline image (BI ... ID ... EI) fills the unit square like an Image XObject.
+            CGPDFOperatorTableSetCallback(table, "EI") { _, info in
+                guard let info else { return }; let state = Unmanaged<Scanner>.fromOpaque(info).takeUnretainedValue()
+                state.images.append(CGRect(x: 0, y: 0, width: 1, height: 1).applying(state.transform).standardized)
             }
             CGPDFOperatorTableSetCallback(table, "Do") { scanner, info in
                 guard let info else { return }; let state = Unmanaged<Scanner>.fromOpaque(info).takeUnretainedValue()

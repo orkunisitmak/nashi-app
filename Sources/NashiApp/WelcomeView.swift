@@ -15,6 +15,7 @@ struct WelcomeView:View {
     @State private var launchUnavailable=false
     @State private var launchError:String?
     private let names=["Hello","Convert","Fine-tune","Move & share","Folders","Ready"]
+    @AppStorage("appLanguage") private var language="en"
     private var toolsReady:Bool { ExternalToolSetup.status.ready }
     private var titles:[String] { ["Nice files.\nNo fuss.","A new form.\nIn a tap.","Little tweaks.\nBig difference.","Keep things\nmoving.","Right where\nyou want it.",toolsReady ? "You’re all set.\nMake something good.":"One last step.\nSet up your tools."] }
     var body:some View {
@@ -29,7 +30,7 @@ struct WelcomeView:View {
                     Circle().fill(page==4 ? NashiPalette.sage:NashiPalette.sand).frame(width:280,height:280)
                     if page==0 || page==5 { NashiMark(size:170,happy:page==5).rotationEffect(.degrees(page==5 ? -6:0)) }
                     else if page==4 { Image(systemName:folderAllowed ? "folder.badge.checkmark":"folder.fill").font(.system(size:112,weight:.light)).foregroundStyle(NashiPalette.forest).nashiAnimation(value:folderAllowed) }
-                    else { WelcomeWheelPreview(mode:page==1 ? .convert:page==2 ? .tools:.actions,items:page==1 ? converterItems:page==2 ? toolItems:actionItems).frame(width:300,height:300).allowsHitTesting(false).accessibilityHidden(true) }
+                    else { WheelPreview(mode:page==1 ? .convert:page==2 ? .tools:.actions,items:page==1 ? converterItems:page==2 ? toolItems:actionItems).frame(width:300,height:300).allowsHitTesting(false).accessibilityHidden(true) }
                 }.frame(width:310,height:330).id("art-\(page)").transition(.opacity)
                 VStack(alignment:.leading,spacing:17) {
                     NashiPill(title:names[page].uppercased(),symbol:page==5 ? "checkmark":"sparkle",color:page==5 ? NashiPalette.forest:.nashi)
@@ -38,7 +39,7 @@ struct WelcomeView:View {
                 }.frame(width:310,alignment:.leading).id("copy-\(page)").transition(.opacity)
             }.frame(maxWidth:.infinity,maxHeight:.infinity)
             HStack(spacing:10) {
-                HStack(spacing:6) { ForEach(0..<6,id:\.self) { index in Button { page=index } label:{ Capsule().fill(page==index ? Color.nashi:Color.secondary.opacity(0.22)).frame(width:page==index ? 23:6,height:6).frame(height:24) }.buttonStyle(.plain).accessibilityLabel("Step \(index+1) of 6: \(names[index])").accessibilityAddTraits(page==index ? .isSelected:[]) } }
+                HStack(spacing:6) { ForEach(0..<6,id:\.self) { index in Button { page=index } label:{ Capsule().fill(page==index ? Color.nashi:Color.secondary.opacity(0.22)).frame(width:page==index ? 23:6,height:6).frame(height:24) }.buttonStyle(.plain).accessibilityLabel("Step \(index+1) of 6: \(AppLocalization.text(names[index],language:language))").accessibilityAddTraits(page==index ? .isSelected:[]) } }
                 Text("\(page+1) / 6").font(.system(size:10,design:.rounded)).monospacedDigit().foregroundStyle(.secondary)
                 Spacer()
                 if page>0 { Button("Back") { page-=1 }.buttonStyle(NashiButtonStyle(.quiet)) }
@@ -131,24 +132,5 @@ struct WelcomeView:View {
             launchError = error.localizedDescription
         }
         readLaunchStatus()
-    }
-}
-
-private struct WelcomeWheelPreview: NSViewRepresentable {
-    let mode: WheelMode
-    let items: [WheelItem]
-    func makeNSView(context: Context) -> WheelView {
-        let view = WheelView(frame: NSRect(x: 0, y: 0, width: 300, height: 300))
-        view.setAccessibilityElement(false)
-        return view
-    }
-    func updateNSView(_ view: WheelView, context: Context) {
-        view.mode = mode
-        view.items = items
-        view.inputs = []
-        view.onSelect = nil
-        view.onCancel = nil
-        view.onDragInputs = nil
-        view.needsDisplay = true
     }
 }
