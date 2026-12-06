@@ -21,6 +21,8 @@
 "%@ is not installed." = "%@ n’est pas installé.";
 "%@ is structural or read-only metadata." = "%@ est une métadonnée structurelle ou en lecture seule.";
 "%@ items" = "%@ éléments";
+"%@ of %@ visible" = "%@ sur %@ visibles";
+"%@ of %lld visible" = "%@ sur %lld visibles";
 "%@ percent" = "%@ pour cent";
 "%@ photos" = "%@ photos";
 "%@ ready to paste." = "%@ prêts à coller.";
@@ -56,6 +58,8 @@
 "%lld is not installed." = "%lld n’est pas installé.";
 "%lld is structural or read-only metadata." = "%lld est une métadonnée structurelle ou en lecture seule.";
 "%lld items" = "%lld éléments";
+"%lld of %@ visible" = "%lld sur %@ visibles";
+"%lld of %lld visible" = "%lld sur %lld visibles";
 "%lld percent" = "%lld pour cent";
 "%lld photos" = "%lld photos";
 "%lld ready to paste." = "%lld prêts à coller.";
@@ -247,6 +251,7 @@
 "ARROW" = "FLÈCHE";
 "ASK EACH TIME" = "DEMANDER À CHAQUE FOIS";
 "ASPECT RATIO" = "PROPORTIONS";
+"AT LEAST ONE ACTION STAYS VISIBLE." = "AU MOINS UNE ACTION RESTE VISIBLE.";
 "ATTACH TO EDGE" = "FIXER AU BORD";
 "AUDIO" = "AUDIO";
 "AUDIO BITRATE" = "DÉBIT AUDIO";
@@ -343,6 +348,7 @@
 "Arrow" = "Flèche";
 "Ask each time" = "Demander à chaque fois";
 "Aspect ratio" = "Proportions";
+"At least one action stays visible." = "Au moins une action reste visible.";
 "Attach to Edge" = "Fixer au bord";
 "Audio" = "Audio";
 "Audio Channels" = "Canaux audio";
@@ -515,6 +521,7 @@
 "CLEAR HISTORY" = "EFFACER L’HISTORIQUE";
 "CLEAR LIBRARY HISTORY?" = "EFFACER L’HISTORIQUE DE LA BIBLIOTHÈQUE ?";
 "CLEAR SELECTION" = "EFFACER LA SÉLECTION";
+"CLICK AN ITEM TO HIDE OR SHOW IT." = "CLIQUEZ SUR UN ÉLÉMENT POUR LE MASQUER OU L’AFFICHER.";
 "CLIPBOARD IS BUSY. TRY AGAIN." = "LE PRESSE-PAPIERS EST OCCUPÉ. RÉESSAYEZ.";
 "CLIPBOARD IS BUSY. TRY PASTE AGAIN." = "LE PRESSE-PAPIERS EST OCCUPÉ. RÉESSAYEZ DE COLLER.";
 "CLOSE" = "FERMER";
@@ -723,6 +730,7 @@
 "Clear Library history?" = "Effacer l’historique de la bibliothèque ?";
 "Clear Selection" = "Effacer la sélection";
 "Clear history" = "Effacer l’historique";
+"Click an item to hide or show it." = "Cliquez sur un élément pour le masquer ou l’afficher.";
 "Clip %@" = "Clip %@";
 "Clip %lld" = "Clip %lld";
 "Clipboard is busy. Try Paste again." = "Le presse-papiers est occupé. Réessayez de coller.";
@@ -1308,6 +1316,8 @@
 "Grid" = "Grille";
 "HEIGHT" = "HAUTEUR";
 "HELLO" = "BONJOUR";
+"HIDDEN" = "MASQUÉ";
+"HIDE WHAT YOU NEVER USE. THE WHEELS SHARE THE SPACE AMONG THE REST." = "MASQUEZ CE QUE VOUS N’UTILISEZ JAMAIS. LES ROUES PARTAGENT L’ESPACE ENTRE LES AUTRES.";
 "HIGHER QUALITY" = "MEILLEURE QUALITÉ";
 "HIGHLIGHT" = "SURLIGNAGE";
 "HIGHLIGHTS" = "HAUTES LUMIÈRES";
@@ -1316,6 +1326,8 @@
 "HUE" = "TEINTE";
 "Height" = "Hauteur";
 "Hello" = "Bonjour";
+"Hidden" = "Masqué";
+"Hide what you never use. The wheels share the space among the rest." = "Masquez ce que vous n’utilisez jamais. Les roues partagent l’espace entre les autres.";
 "Higher Quality" = "Meilleure qualité";
 "Highlight" = "Surlignage";
 "Highlights" = "Hautes lumières";
@@ -1734,6 +1746,7 @@
 "ONE LAST STEP.\nSET UP YOUR TOOLS." = "UNE DERNIÈRE ÉTAPE.\nCONFIGUREZ VOS OUTILS.";
 "ONE OR MORE MEDIA SETTINGS ARE OUTSIDE THEIR SUPPORTED RANGE." = "UN OU PLUSIEURS RÉGLAGES MULTIMÉDIAS SONT EN DEHORS DE LEUR PLAGE PRISE EN CHARGE.";
 "ONE TOOL GROUP IS READY. DOWNLOAD THE REMAINING TOOLS TO FINISH SETUP." = "UN GROUPE D’OUTILS EST PRÊT. TÉLÉCHARGEZ LES OUTILS RESTANTS POUR TERMINER LA CONFIGURATION.";
+"ONLY WHAT YOU NEED." = "JUSTE L’ESSENTIEL.";
 "OPEN" = "OUVRIR";
 "OPEN IN TERMINAL" = "OUVRIR DANS TERMINAL";
 "OPEN LINK" = "OUVRIR LE LIEN";
@@ -1778,6 +1791,7 @@
 "One last step.\nSet up your tools." = "Une dernière étape.\nConfigurez vos outils.";
 "One or more media settings are outside their supported range." = "Un ou plusieurs réglages multimédias sont en dehors de leur plage prise en charge.";
 "One tool group is ready. Download the remaining tools to finish setup." = "Un groupe d’outils est prêt. Téléchargez les outils restants pour terminer la configuration.";
+"Only what you need." = "Juste l’essentiel.";
 "Open" = "Ouvrir";
 "Open Login Items" = "Ouvrir les éléments d’ouverture";
 "Open Nashi" = "Ouvrir Nashi";
@@ -1787,6 +1801,8 @@
 "Open wheel" = "Ouvrir la roue";
 "Opened in %@." = "Ouvert dans %@.";
 "Opened in %lld." = "Ouvert dans %lld.";
+"Opens with %@ while dragging files." = "S’ouvre avec %@ pendant le glissement de fichiers.";
+"Opens with %lld while dragging files." = "S’ouvre avec %lld pendant le glissement de fichiers.";
 "Optional. You can change this in Settings." = "Facultatif. Vous pouvez le modifier dans les Réglages.";
 "Organize PDF" = "Organiser un PDF";
 "Original" = "Original";
@@ -1878,6 +1894,7 @@
 "PREVIEW RIGHT" = "APERÇU À DROITE";
 "PREVIEW USES THE FIRST 12 SECONDS. EXPORT INCLUDES THE FULL RECORDING." = "L’APERÇU UTILISE LES 12 PREMIÈRES SECONDES. L’EXPORT INCLUT L’ENREGISTREMENT COMPLET.";
 "PREVIEW VISUALIZATION" = "APERÇU DE LA VISUALISATION";
+"PREVIEW WITH" = "APERÇU AVEC";
 "PREVIOUS FRAME" = "IMAGE PRÉCÉDENTE";
 "PREVIOUS PAGE" = "PAGE PRÉCÉDENTE";
 "PRIVATE REPOSITORY · TOKEN SAVED IN KEYCHAIN" = "DÉPÔT PRIVÉ · JETON ENREGISTRÉ DANS LE TROUSSEAU";
@@ -1967,6 +1984,7 @@
 "Preview unavailable: %@" = "Aperçu indisponible : %@";
 "Preview unavailable: %lld" = "Aperçu indisponible : %lld";
 "Preview uses the first 12 seconds. Export includes the full recording." = "L’aperçu utilise les 12 premières secondes. L’export inclut l’enregistrement complet.";
+"Preview with" = "Aperçu avec";
 "Previous frame" = "Image précédente";
 "Previous page" = "Page précédente";
 "Printing %@…" = "Impression de %@…";
@@ -2246,11 +2264,13 @@
 "SHARPNESS" = "NETTETÉ";
 "SHIFT LOCKS THE RATIO · RETURN CROPS\nDRAG INSIDE TO MOVE; DRAG A HANDLE TO RESIZE." = "MAJ VERROUILLE LES PROPORTIONS · RETOUR RECADRE\nFAITES GLISSER À L’INTÉRIEUR POUR DÉPLACER ; FAITES GLISSER UNE POIGNÉE POUR REDIMENSIONNER.";
 "SHIFT TO CONVERT" = "MAJ POUR CONVERTIR";
+"SHOW ALL" = "TOUT AFFICHER";
 "SHOW IN EXPLORER" = "AFFICHER DANS L’EXPLORATEUR";
 "SHOW IN FINDER" = "AFFICHER DANS LE FINDER";
 "SHOW LESS" = "AFFICHER MOINS";
 "SHOW NASHI IN FINDER" = "AFFICHER NASHI DANS LE FINDER";
 "SHOW ORIGINAL" = "AFFICHER L’ORIGINAL";
+"SHOWN" = "AFFICHÉ";
 "SILENCE THRESHOLD" = "SEUIL DE SILENCE";
 "SKIP TOUR" = "PASSER LA VISITE";
 "SLIDES" = "DIAPOSITIVES";
@@ -2427,10 +2447,12 @@
 "Show %lld in Finder" = "Afficher %lld dans le Finder";
 "Show Nashi in Finder" = "Afficher Nashi dans le Finder";
 "Show Original" = "Afficher l’original";
+"Show all" = "Tout afficher";
 "Show in Explorer" = "Afficher dans l’Explorateur";
 "Show in Finder" = "Afficher dans le Finder";
 "Show less" = "Afficher moins";
 "Show original" = "Afficher l’original";
+"Shown" = "Affiché";
 "Silence threshold" = "Seuil de silence";
 "Skip tour" = "Passer la visite";
 "Slides" = "Diapositives";
@@ -2966,6 +2988,7 @@
 "WELCOME…" = "BIENVENUE…";
 "WHEEL FINISH" = "FINITION DE LA ROUE";
 "WHEEL SIZE" = "TAILLE DE LA ROUE";
+"WHEELS" = "ROUES";
 "WHITES" = "BLANCS";
 "WIDTH" = "LARGEUR";
 "WINDOW" = "FENÊTRE";
@@ -2983,6 +3006,7 @@
 "Welcome…" = "Bienvenue…";
 "Wheel finish" = "Finition de la roue";
 "Wheel size" = "Taille de la roue";
+"Wheels" = "Roues";
 "Whites" = "Blancs";
 "Width" = "Largeur";
 "Window" = "Fenêtre";

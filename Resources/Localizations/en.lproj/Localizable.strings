@@ -21,6 +21,8 @@
 "%@ is not installed." = "%@ is not installed.";
 "%@ is structural or read-only metadata." = "%@ is structural or read-only metadata.";
 "%@ items" = "%@ items";
+"%@ of %@ visible" = "%@ of %@ visible";
+"%@ of %lld visible" = "%@ of %lld visible";
 "%@ percent" = "%@ percent";
 "%@ photos" = "%@ photos";
 "%@ ready to paste." = "%@ ready to paste.";
@@ -56,6 +58,8 @@
 "%lld is not installed." = "%lld is not installed.";
 "%lld is structural or read-only metadata." = "%lld is structural or read-only metadata.";
 "%lld items" = "%lld items";
+"%lld of %@ visible" = "%lld of %@ visible";
+"%lld of %lld visible" = "%lld of %lld visible";
 "%lld percent" = "%lld percent";
 "%lld photos" = "%lld photos";
 "%lld ready to paste." = "%lld ready to paste.";
@@ -247,6 +251,7 @@
 "ARROW" = "ARROW";
 "ASK EACH TIME" = "ASK EACH TIME";
 "ASPECT RATIO" = "ASPECT RATIO";
+"AT LEAST ONE ACTION STAYS VISIBLE." = "AT LEAST ONE ACTION STAYS VISIBLE.";
 "ATTACH TO EDGE" = "ATTACH TO EDGE";
 "AUDIO" = "AUDIO";
 "AUDIO BITRATE" = "AUDIO BITRATE";
@@ -343,6 +348,7 @@
 "Arrow" = "Arrow";
 "Ask each time" = "Ask each time";
 "Aspect ratio" = "Aspect ratio";
+"At least one action stays visible." = "At least one action stays visible.";
 "Attach to Edge" = "Attach to Edge";
 "Audio" = "Audio";
 "Audio Channels" = "Audio Channels";
@@ -515,6 +521,7 @@
 "CLEAR HISTORY" = "CLEAR HISTORY";
 "CLEAR LIBRARY HISTORY?" = "CLEAR LIBRARY HISTORY?";
 "CLEAR SELECTION" = "CLEAR SELECTION";
+"CLICK AN ITEM TO HIDE OR SHOW IT." = "CLICK AN ITEM TO HIDE OR SHOW IT.";
 "CLIPBOARD IS BUSY. TRY AGAIN." = "CLIPBOARD IS BUSY. TRY AGAIN.";
 "CLIPBOARD IS BUSY. TRY PASTE AGAIN." = "CLIPBOARD IS BUSY. TRY PASTE AGAIN.";
 "CLOSE" = "CLOSE";
@@ -723,6 +730,7 @@
 "Clear Library history?" = "Clear Library history?";
 "Clear Selection" = "Clear Selection";
 "Clear history" = "Clear history";
+"Click an item to hide or show it." = "Click an item to hide or show it.";
 "Clip %@" = "Clip %@";
 "Clip %lld" = "Clip %lld";
 "Clipboard is busy. Try Paste again." = "Clipboard is busy. Try Paste again.";
@@ -1308,6 +1316,8 @@
 "Grid" = "Grid";
 "HEIGHT" = "HEIGHT";
 "HELLO" = "HELLO";
+"HIDDEN" = "HIDDEN";
+"HIDE WHAT YOU NEVER USE. THE WHEELS SHARE THE SPACE AMONG THE REST." = "HIDE WHAT YOU NEVER USE. THE WHEELS SHARE THE SPACE AMONG THE REST.";
 "HIGHER QUALITY" = "HIGHER QUALITY";
 "HIGHLIGHT" = "HIGHLIGHT";
 "HIGHLIGHTS" = "HIGHLIGHTS";
@@ -1316,6 +1326,8 @@
 "HUE" = "HUE";
 "Height" = "Height";
 "Hello" = "Hello";
+"Hidden" = "Hidden";
+"Hide what you never use. The wheels share the space among the rest." = "Hide what you never use. The wheels share the space among the rest.";
 "Higher Quality" = "Higher Quality";
 "Highlight" = "Highlight";
 "Highlights" = "Highlights";
@@ -1734,6 +1746,7 @@
 "ONE LAST STEP.\nSET UP YOUR TOOLS." = "ONE LAST STEP.\nSET UP YOUR TOOLS.";
 "ONE OR MORE MEDIA SETTINGS ARE OUTSIDE THEIR SUPPORTED RANGE." = "ONE OR MORE MEDIA SETTINGS ARE OUTSIDE THEIR SUPPORTED RANGE.";
 "ONE TOOL GROUP IS READY. DOWNLOAD THE REMAINING TOOLS TO FINISH SETUP." = "ONE TOOL GROUP IS READY. DOWNLOAD THE REMAINING TOOLS TO FINISH SETUP.";
+"ONLY WHAT YOU NEED." = "ONLY WHAT YOU NEED.";
 "OPEN" = "OPEN";
 "OPEN IN TERMINAL" = "OPEN IN TERMINAL";
 "OPEN LINK" = "OPEN LINK";
@@ -1778,6 +1791,7 @@
 "One last step.\nSet up your tools." = "One last step.\nSet up your tools.";
 "One or more media settings are outside their supported range." = "One or more media settings are outside their supported range.";
 "One tool group is ready. Download the remaining tools to finish setup." = "One tool group is ready. Download the remaining tools to finish setup.";
+"Only what you need." = "Only what you need.";
 "Open" = "Open";
 "Open Login Items" = "Open Login Items";
 "Open Nashi" = "Open Nashi";
@@ -1787,6 +1801,8 @@
 "Open wheel" = "Open wheel";
 "Opened in %@." = "Opened in %@.";
 "Opened in %lld." = "Opened in %lld.";
+"Opens with %@ while dragging files." = "Opens with %@ while dragging files.";
+"Opens with %lld while dragging files." = "Opens with %lld while dragging files.";
 "Optional. You can change this in Settings." = "Optional. You can change this in Settings.";
 "Organize PDF" = "Organize PDF";
 "Original" = "Original";
@@ -1878,6 +1894,7 @@
 "PREVIEW RIGHT" = "PREVIEW RIGHT";
 "PREVIEW USES THE FIRST 12 SECONDS. EXPORT INCLUDES THE FULL RECORDING." = "PREVIEW USES THE FIRST 12 SECONDS. EXPORT INCLUDES THE FULL RECORDING.";
 "PREVIEW VISUALIZATION" = "PREVIEW VISUALIZATION";
+"PREVIEW WITH" = "PREVIEW WITH";
 "PREVIOUS FRAME" = "PREVIOUS FRAME";
 "PREVIOUS PAGE" = "PREVIOUS PAGE";
 "PRIVATE REPOSITORY · TOKEN SAVED IN KEYCHAIN" = "PRIVATE REPOSITORY · TOKEN SAVED IN KEYCHAIN";
@@ -1967,6 +1984,7 @@
 "Preview unavailable: %@" = "Preview unavailable: %@";
 "Preview unavailable: %lld" = "Preview unavailable: %lld";
 "Preview uses the first 12 seconds. Export includes the full recording." = "Preview uses the first 12 seconds. Export includes the full recording.";
+"Preview with" = "Preview with";
 "Previous frame" = "Previous frame";
 "Previous page" = "Previous page";
 "Printing %@…" = "Printing %@…";
@@ -2246,11 +2264,13 @@
 "SHARPNESS" = "SHARPNESS";
 "SHIFT LOCKS THE RATIO · RETURN CROPS\nDRAG INSIDE TO MOVE; DRAG A HANDLE TO RESIZE." = "SHIFT LOCKS THE RATIO · RETURN CROPS\nDRAG INSIDE TO MOVE; DRAG A HANDLE TO RESIZE.";
 "SHIFT TO CONVERT" = "SHIFT TO CONVERT";
+"SHOW ALL" = "SHOW ALL";
 "SHOW IN EXPLORER" = "SHOW IN EXPLORER";
 "SHOW IN FINDER" = "SHOW IN FINDER";
 "SHOW LESS" = "SHOW LESS";
 "SHOW NASHI IN FINDER" = "SHOW NASHI IN FINDER";
 "SHOW ORIGINAL" = "SHOW ORIGINAL";
+"SHOWN" = "SHOWN";
 "SILENCE THRESHOLD" = "SILENCE THRESHOLD";
 "SKIP TOUR" = "SKIP TOUR";
 "SLIDES" = "SLIDES";
@@ -2427,10 +2447,12 @@
 "Show %lld in Finder" = "Show %lld in Finder";
 "Show Nashi in Finder" = "Show Nashi in Finder";
 "Show Original" = "Show Original";
+"Show all" = "Show all";
 "Show in Explorer" = "Show in Explorer";
 "Show in Finder" = "Show in Finder";
 "Show less" = "Show less";
 "Show original" = "Show original";
+"Shown" = "Shown";
 "Silence threshold" = "Silence threshold";
 "Skip tour" = "Skip tour";
 "Slides" = "Slides";
@@ -2966,6 +2988,7 @@
 "WELCOME…" = "WELCOME…";
 "WHEEL FINISH" = "WHEEL FINISH";
 "WHEEL SIZE" = "WHEEL SIZE";
+"WHEELS" = "WHEELS";
 "WHITES" = "WHITES";
 "WIDTH" = "WIDTH";
 "WINDOW" = "WINDOW";
@@ -2983,6 +3006,7 @@
 "Welcome…" = "Welcome…";
 "Wheel finish" = "Wheel finish";
 "Wheel size" = "Wheel size";
+"Wheels" = "Wheels";
 "Whites" = "Whites";
 "Width" = "Width";
 "Window" = "Window";

@@ -21,6 +21,8 @@
 "%@ is not installed." = "%@ kurulu değil.";
 "%@ is structural or read-only metadata." = "%@ yapısal ya da salt okunur bir meta veri.";
 "%@ items" = "%@ öğe";
+"%@ of %@ visible" = "%@ öğeden %@ tanesi görünüyor";
+"%@ of %lld visible" = "%lld öğeden %@ tanesi görünüyor";
 "%@ percent" = "Yüzde %@";
 "%@ photos" = "%@ fotoğraf";
 "%@ ready to paste." = "%@ kod yapıştırmaya hazır.";
@@ -56,6 +58,8 @@
 "%lld is not installed." = "%lld kurulu değil.";
 "%lld is structural or read-only metadata." = "%lld yapısal ya da salt okunur bir meta veri.";
 "%lld items" = "%lld öğe";
+"%lld of %@ visible" = "%@ öğeden %lld tanesi görünüyor";
+"%lld of %lld visible" = "%lld öğeden %lld tanesi görünüyor";
 "%lld percent" = "Yüzde %lld";
 "%lld photos" = "%lld fotoğraf";
 "%lld ready to paste." = "%lld kod yapıştırmaya hazır.";
@@ -247,6 +251,7 @@
 "ARROW" = "OK";
 "ASK EACH TIME" = "HER SEFERİNDE SOR";
 "ASPECT RATIO" = "EN BOY ORANI";
+"AT LEAST ONE ACTION STAYS VISIBLE." = "EN AZ BİR EYLEM GÖRÜNÜR KALIR.";
 "ATTACH TO EDGE" = "KENARA SABİTLE";
 "AUDIO" = "SES";
 "AUDIO BITRATE" = "SES BİT HIZI";
@@ -343,6 +348,7 @@
 "Arrow" = "Ok";
 "Ask each time" = "Her seferinde sor";
 "Aspect ratio" = "En boy oranı";
+"At least one action stays visible." = "En az bir eylem görünür kalır.";
 "Attach to Edge" = "Kenara Sabitle";
 "Audio" = "Ses";
 "Audio Channels" = "Ses Kanalları";
@@ -515,6 +521,7 @@
 "CLEAR HISTORY" = "GEÇMİŞİ TEMİZLE";
 "CLEAR LIBRARY HISTORY?" = "KİTAPLIK GEÇMİŞİ TEMİZLENSİN Mİ?";
 "CLEAR SELECTION" = "SEÇİMİ TEMİZLE";
+"CLICK AN ITEM TO HIDE OR SHOW IT." = "GİZLEMEK VEYA GÖSTERMEK İÇİN BİR ÖĞEYE TIKLA.";
 "CLIPBOARD IS BUSY. TRY AGAIN." = "PANO MEŞGUL. TEKRAR DENE.";
 "CLIPBOARD IS BUSY. TRY PASTE AGAIN." = "PANO MEŞGUL. YENİDEN YAPIŞTIRMAYI DENE.";
 "CLOSE" = "KAPAT";
@@ -723,6 +730,7 @@
 "Clear Library history?" = "Kitaplık geçmişi temizlensin mi?";
 "Clear Selection" = "Seçimi Temizle";
 "Clear history" = "Geçmişi temizle";
+"Click an item to hide or show it." = "Gizlemek veya göstermek için bir öğeye tıkla.";
 "Clip %@" = "Klip %@";
 "Clip %lld" = "Klip %lld";
 "Clipboard is busy. Try Paste again." = "Pano meşgul. Yeniden yapıştırmayı dene.";
@@ -1308,6 +1316,8 @@
 "Grid" = "Izgara";
 "HEIGHT" = "YÜKSEKLİK";
 "HELLO" = "MERHABA";
+"HIDDEN" = "GİZLİ";
+"HIDE WHAT YOU NEVER USE. THE WHEELS SHARE THE SPACE AMONG THE REST." = "HİÇ KULLANMADIKLARINI GİZLE. ÇARKLAR ALANI KALANLARA PAYLAŞTIRIR.";
 "HIGHER QUALITY" = "DAHA YÜKSEK KALİTE";
 "HIGHLIGHT" = "VURGU";
 "HIGHLIGHTS" = "PARLAK ALANLAR";
@@ -1316,6 +1326,8 @@
 "HUE" = "RENK TONU";
 "Height" = "Yükseklik";
 "Hello" = "Merhaba";
+"Hidden" = "Gizli";
+"Hide what you never use. The wheels share the space among the rest." = "Hiç kullanmadıklarını gizle. Çarklar alanı kalanlara paylaştırır.";
 "Higher Quality" = "Daha Yüksek Kalite";
 "Highlight" = "Vurgu";
 "Highlights" = "Parlak alanlar";
@@ -1734,6 +1746,7 @@
 "ONE LAST STEP.\nSET UP YOUR TOOLS." = "SON BİR ADIM.\nARAÇLARINI KUR.";
 "ONE OR MORE MEDIA SETTINGS ARE OUTSIDE THEIR SUPPORTED RANGE." = "BİR VEYA DAHA FAZLA MEDYA AYARI DESTEKLENEN ARALIĞIN DIŞINDA.";
 "ONE TOOL GROUP IS READY. DOWNLOAD THE REMAINING TOOLS TO FINISH SETUP." = "BİR ARAÇ GRUBU HAZIR. KURULUMU TAMAMLAMAK İÇİN KALAN ARAÇLARI İNDİR.";
+"ONLY WHAT YOU NEED." = "SADECE İHTİYACIN OLANLAR.";
 "OPEN" = "AÇ";
 "OPEN IN TERMINAL" = "TERMINAL'DE AÇ";
 "OPEN LINK" = "BAĞLANTIYI AÇ";
@@ -1778,6 +1791,7 @@
 "One last step.\nSet up your tools." = "Son bir adım.\nAraçlarını kur.";
 "One or more media settings are outside their supported range." = "Bir veya daha fazla medya ayarı desteklenen aralığın dışında.";
 "One tool group is ready. Download the remaining tools to finish setup." = "Bir araç grubu hazır. Kurulumu tamamlamak için kalan araçları indir.";
+"Only what you need." = "Sadece ihtiyacın olanlar.";
 "Open" = "Aç";
 "Open Login Items" = "Giriş Öğelerini Aç";
 "Open Nashi" = "Nashi'yi Aç";
@@ -1787,6 +1801,8 @@
 "Open wheel" = "Çarkı aç";
 "Opened in %@." = "%@ ile açıldı.";
 "Opened in %lld." = "%lld ile açıldı.";
+"Opens with %@ while dragging files." = "Dosya sürüklerken %@ ile açılır.";
+"Opens with %lld while dragging files." = "Dosya sürüklerken %lld ile açılır.";
 "Optional. You can change this in Settings." = "İsteğe bağlı. Ayarlardan değiştirebilirsin.";
 "Organize PDF" = "PDF'yi Düzenle";
 "Original" = "Orijinal";
@@ -1878,6 +1894,7 @@
 "PREVIEW RIGHT" = "SAĞI ÖNİZLE";
 "PREVIEW USES THE FIRST 12 SECONDS. EXPORT INCLUDES THE FULL RECORDING." = "ÖNİZLEME İLK 12 SANİYEYİ KULLANIR. DIŞA AKTARMA KAYDIN TAMAMINI İÇERİR.";
 "PREVIEW VISUALIZATION" = "GÖRSELLEŞTİRMEYİ ÖNİZLE";
+"PREVIEW WITH" = "ÖNİZLEME ÖRNEĞİ";
 "PREVIOUS FRAME" = "ÖNCEKİ KARE";
 "PREVIOUS PAGE" = "ÖNCEKİ SAYFA";
 "PRIVATE REPOSITORY · TOKEN SAVED IN KEYCHAIN" = "GİZLİ DEPO · TOKEN ANAHTAR ZİNCİRİ'NDE KAYITLI";
@@ -1967,6 +1984,7 @@
 "Preview unavailable: %@" = "Önizleme kullanılamıyor: %@";
 "Preview unavailable: %lld" = "Önizleme kullanılamıyor: %lld";
 "Preview uses the first 12 seconds. Export includes the full recording." = "Önizleme ilk 12 saniyeyi kullanır. Dışa aktarma kaydın tamamını içerir.";
+"Preview with" = "Önizleme örneği";
 "Previous frame" = "Önceki kare";
 "Previous page" = "Önceki sayfa";
 "Printing %@…" = "%@ yazdırılıyor…";
@@ -2246,11 +2264,13 @@
 "SHARPNESS" = "KESKİNLİK";
 "SHIFT LOCKS THE RATIO · RETURN CROPS\nDRAG INSIDE TO MOVE; DRAG A HANDLE TO RESIZE." = "SHIFT ORANI KİLİTLER · ENTER KIRPAR\nTAŞIMAK İÇİN ALANIN İÇİNİ, BOYUTLANDIRMAK İÇİN TUTAMAĞI SÜRÜKLE.";
 "SHIFT TO CONVERT" = "DÖNÜŞTÜRMEK İÇİN SHIFT";
+"SHOW ALL" = "TÜMÜNÜ GÖSTER";
 "SHOW IN EXPLORER" = "DOSYA GEZGİNİ'NDE GÖSTER";
 "SHOW IN FINDER" = "FINDER'DA GÖSTER";
 "SHOW LESS" = "DAHA AZ GÖSTER";
 "SHOW NASHI IN FINDER" = "NASHI'Yİ FINDER'DA GÖSTER";
 "SHOW ORIGINAL" = "ORİJİNALİ GÖSTER";
+"SHOWN" = "GÖSTERİLİYOR";
 "SILENCE THRESHOLD" = "SESSİZLİK EŞİĞİ";
 "SKIP TOUR" = "TURU GEÇ";
 "SLIDES" = "SUNUMLAR";
@@ -2427,10 +2447,12 @@
 "Show %lld in Finder" = "%lld öğesini Finder'da göster";
 "Show Nashi in Finder" = "Nashi'yi Finder'da Göster";
 "Show Original" = "Orijinali Göster";
+"Show all" = "Tümünü göster";
 "Show in Explorer" = "Dosya Gezgini'nde Göster";
 "Show in Finder" = "Finder'da Göster";
 "Show less" = "Daha az göster";
 "Show original" = "Orijinali göster";
+"Shown" = "Gösteriliyor";
 "Silence threshold" = "Sessizlik eşiği";
 "Skip tour" = "Turu geç";
 "Slides" = "Sunumlar";
@@ -2966,6 +2988,7 @@
 "WELCOME…" = "HOŞ GELDİN…";
 "WHEEL FINISH" = "ÇARK GÖRÜNÜMÜ";
 "WHEEL SIZE" = "ÇARK BOYUTU";
+"WHEELS" = "ÇARKLAR";
 "WHITES" = "BEYAZLAR";
 "WIDTH" = "GENİŞLİK";
 "WINDOW" = "PENCERE";
@@ -2983,6 +3006,7 @@
 "Welcome…" = "Hoş Geldin…";
 "Wheel finish" = "Çark görünümü";
 "Wheel size" = "Çark boyutu";
+"Wheels" = "Çarklar";
 "Whites" = "Beyazlar";
 "Width" = "Genişlik";
 "Window" = "Pencere";

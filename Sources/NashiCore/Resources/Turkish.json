@@ -1511,9 +1511,20 @@
   "Copy details": "Ayrıntıları kopyala",
   "PDF password": "PDF parolası",
   "Unlock PDF": "PDF’nin kilidini aç",
+  "Wheels": "Çarklar",
+  "Only what you need.": "Sadece ihtiyacın olanlar.",
+  "Hide what you never use. The wheels share the space among the rest.": "Hiç kullanmadıklarını gizle. Çarklar alanı kalanlara paylaştırır.",
+  "Click an item to hide or show it.": "Gizlemek veya göstermek için bir öğeye tıkla.",
+  "Preview with": "Önizleme örneği",
+  "{0} of {1} visible": "{1} öğeden {0} tanesi görünüyor",
+  "At least one action stays visible.": "En az bir eylem görünür kalır.",
+  "Show all": "Tümünü göster",
+  "Opens with {0} while dragging files.": "Dosya sürüklerken {0} ile açılır.",
   "Clear history": "Geçmişi temizle",
   "Clear Library history?": "Kitaplık geçmişi temizlensin mi?",
   "This removes history entries. Your files stay on disk.": "Bu işlem geçmiş kayıtlarını kaldırır. Dosyaların diskte kalır.",
   "Remove from history": "Geçmişten kaldır",
-  "Library history could not be saved.": "Kitaplık geçmişi kaydedilemedi."
+  "Library history could not be saved.": "Kitaplık geçmişi kaydedilemedi.",
+  "Shown": "Gösteriliyor",
+  "Hidden": "Gizli"
 }

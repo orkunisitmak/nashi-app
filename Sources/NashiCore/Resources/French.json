@@ -1507,9 +1507,20 @@
   "Copy details": "Copier les détails",
   "PDF password": "Mot de passe PDF",
   "Unlock PDF": "Déverrouiller le PDF",
+  "Wheels": "Roues",
+  "Only what you need.": "Juste l’essentiel.",
+  "Hide what you never use. The wheels share the space among the rest.": "Masquez ce que vous n’utilisez jamais. Les roues partagent l’espace entre les autres.",
+  "Click an item to hide or show it.": "Cliquez sur un élément pour le masquer ou l’afficher.",
+  "Preview with": "Aperçu avec",
+  "{0} of {1} visible": "{0} sur {1} visibles",
+  "At least one action stays visible.": "Au moins une action reste visible.",
+  "Show all": "Tout afficher",
+  "Opens with {0} while dragging files.": "S’ouvre avec {0} pendant le glissement de fichiers.",
   "Clear history": "Effacer l’historique",
   "Clear Library history?": "Effacer l’historique de la bibliothèque ?",
   "This removes history entries. Your files stay on disk.": "Les entrées de l’historique seront supprimées. Vos fichiers restent sur le disque.",
   "Remove from history": "Retirer de l’historique",
-  "Library history could not be saved.": "L’historique de la bibliothèque n’a pas pu être enregistré."
+  "Library history could not be saved.": "L’historique de la bibliothèque n’a pas pu être enregistré.",
+  "Shown": "Affiché",
+  "Hidden": "Masqué"
 }
