@@ -30,6 +30,9 @@ internal static class LocalizationChecks
         check(DragChord.Wheel("",chords) is null&&DragChord.Wheel("Ctrl+Shift",chords) is null&&DragChord.Wheel("Ctrl+Alt",chords) is null&&DragChord.Wheel("Ctrl+Shift+Alt",chords) is null,"An unassigned drag chord opened a wheel");
         var custom=chords with{ToolsModifier="Ctrl+Shift",ConvertModifier="Ctrl+Alt",ActionsModifier="Shift+Alt"};
         check(DragChord.Wheel("Ctrl+Shift",custom)=="tools"&&DragChord.Wheel("Ctrl+Alt",custom)=="convert"&&DragChord.Wheel("Shift+Alt",custom)=="actions"&&DragChord.Wheel("Ctrl",custom) is null,"Custom drag chords open the wrong wheel");
+        check(WheelDrop.Accepted(["download:image"],["download:image"],"download:image")=="download:image"&&WheelDrop.Accepted(["copy","move"],["copy","move"],"move")=="move","A drop on an unchanged wheel did not run its tool");
+        check(WheelDrop.Accepted(["download:image"],["download:video","download:audio"],"download:video") is null&&WheelDrop.Accepted([],["download:video","download:audio"],"download:video") is null,"A drop ran a tool the link hint added after the wheel was shown");
+        check(WheelDrop.Accepted(["copy","move"],["copy","move"],"") is null,"A drop outside the wheel's segments ran a tool");
         var old=Path.Combine(root,"Legacy language preferences");Directory.CreateDirectory(old);File.WriteAllText(Path.Combine(old,"preferences.json"),"{\"Feedback\":false}");var legacy=new PreferencesStore(old);
         check(legacy.Value.Language=="en"&&!legacy.Value.Feedback,"Legacy preference migration changed other values");
         check(AppLocalization.Normalize("fr")=="en"&&AppLocalization.Text("Home","en")=="Home","Unsupported language or English fallback failed");

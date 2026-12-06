@@ -53,7 +53,21 @@ public sealed class MetadataService(string root,string? perlSearchPath=null)
         {
             token.ThrowIfCancellationRequested();var output=SafePaths.Unique(tx.StagingDirectory,Path.GetFileNameWithoutExtension(input)+" Metadata"+Path.GetExtension(input));
             if(FeatureCatalog.Extension(input)=="pdf"&&removeAll){var fresh=DocumentEngine.Pdf("removeMetadata",[input],tx.StagingDirectory,token:token)[0];File.Move(fresh,output);}else File.Copy(input,output);
-            var args=new List<string>{"-overwrite_original","-P","-charset","filename=UTF8"};if(removeAll){args.Add("-all=");if(FeatureCatalog.IsImage(input)||FeatureCatalog.Extension(input)=="gif")args.AddRange(["-tagsfromfile","@","-Orientation","-ICC_Profile"]);}if(removals is not null)args.AddRange(removals.Select(k=>"-"+k+"="));
+            var ext=FeatureCatalog.Extension(input);
+            var args=new List<string>{"-overwrite_original","-P","-charset","filename=UTF8"};
+            if(removeAll)
+            {
+                args.Add("-all=");
+                if(ext=="tiff")
+                {
+                    args.Add("-CommonIFD0=");
+                    var raw=await ReadAsync(input,token);
+                    foreach(var name in new[]{"DocumentName","HostComputer","ImageID"})
+                        if(raw.Keys.Any(k=>k.EndsWith(":"+name,StringComparison.OrdinalIgnoreCase)))args.Add("-IFD0:"+name+"=");
+                }
+                if(FeatureCatalog.IsImage(input)||ext=="gif")args.AddRange(["-tagsfromfile","@","-Orientation","-ICC_Profile","-ColorSpaceTags"]);
+            }
+            if(removals is not null)args.AddRange(removals.Select(k=>"-"+k+"="));
             if(updates is not null)
             {
                 var needsE = updates.Values.Any(v => v.Contains('\n') || v.Contains('\r') || v.StartsWith(' '));
@@ -83,12 +97,13 @@ public sealed class MetadataService(string root,string? perlSearchPath=null)
 
     private async Task<ProcessResult> RunExifToolAsync(string exe, IReadOnlyList<string> args, CancellationToken token)
     {
+        // Empty -config must be the first CLI argument to disable loading any user ~/.ExifTool_config Perl script.
         if (!OperatingSystem.IsWindows())
         {
-            return await ProcessRunner.RunAsync(exe, args, token);
+            return await ProcessRunner.RunAsync(exe, ["-config", "", .. args], token);
         }
 
         var input = string.Join("\n", args);
-        return await ProcessRunner.RunAsync(exe, ["-charset", "filename=UTF8", "-@", "-"], token, standardInput: input);
+        return await ProcessRunner.RunAsync(exe, ["-config", "", "-charset", "filename=UTF8", "-@", "-"], token, standardInput: input);
     }
 }

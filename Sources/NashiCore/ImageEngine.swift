@@ -8,6 +8,13 @@ import Vision
 
 public enum ImageEngine {
     private static let imageColorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
+    /// Keeps a Display P3 or Adobe RGB source's own color space so renders do not clip it to sRGB.
+    /// Everything else, including linear, PQ, HLG and unnamed spaces, renders in sRGB: the canvases are
+    /// 8-bit, and a linear or HDR space would band its dark tones there.
+    private static func outputColorSpace(_ image:CGImage)->CGColorSpace {
+        guard let space=image.colorSpace,let name=space.name,[CGColorSpace.displayP3,CGColorSpace.adobeRGB1998].contains(name) else { return imageColorSpace }
+        return space
+    }
     private static let imageContext = CIContext(options: [.cacheIntermediates: false])
     private static func rasterize(_ image:NSImage) throws -> CGImage? {
         guard image.size.width.isFinite,image.size.height.isFinite,image.size.width<=32000,image.size.height<=32000,image.size.width*image.size.height<=100_000_000 else { throw NashiError.invalidInput("This image is too large to convert.") }
@@ -18,20 +25,23 @@ public enum ImageEngine {
         image.draw(in:NSRect(x:0,y:0,width:width,height:height))
         return rep.cgImage
     }
-    public static func load(_ url: URL) throws -> CGImage {
+    public static func load(_ url: URL) throws -> CGImage { try load(url,page:0) }
+    /// Later pages only come from ImageIO: the AppKit and FFmpeg fallbacks below decode the first frame.
+    public static func load(_ url: URL, page: Int) throws -> CGImage {
         if let source = CGImageSourceCreateWithURL(url as CFURL, nil) {
             // The thumbnail transform also applies the pixel aspect ratio implied by unequal
             // horizontal and vertical DPI, which resamples the stored pixels. Orient those files here.
-            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString:Any]
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, page, nil) as? [CFString:Any]
             let squarePixels = (properties?[kCGImagePropertyDPIWidth] as? Double) == (properties?[kCGImagePropertyDPIHeight] as? Double)
-            if let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways:true, kCGImageSourceCreateThumbnailWithTransform:squarePixels, kCGImageSourceThumbnailMaxPixelSize:32000] as CFDictionary) {
+            if let image = CGImageSourceCreateThumbnailAtIndex(source, page, [kCGImageSourceCreateThumbnailFromImageAlways:true, kCGImageSourceCreateThumbnailWithTransform:squarePixels, kCGImageSourceThumbnailMaxPixelSize:32000] as CFDictionary) {
                 let orientation = (properties?[kCGImagePropertyOrientation] as? NSNumber)?.int32Value ?? 1
                 if squarePixels || !(2...8).contains(orientation) { return image }
                 let oriented = CIImage(cgImage: image).oriented(forExifOrientation: orientation)
-                guard let result = imageContext.createCGImage(oriented, from: oriented.extent) else { throw NashiError.failed("Could not orient image.") }
+                guard let result = imageContext.createCGImage(oriented, from: oriented.extent, format: .RGBA8, colorSpace: outputColorSpace(image)) else { throw NashiError.failed("Could not orient image.") }
                 return result
             }
         }
+        guard page == 0 else { throw NashiError.invalidInput("This image could not be decoded.") }
         if let image = NSImage(contentsOf: url) {
             // A vector image drawn without a context takes the display's scale, so size it from its own width and height.
             if image.representations.allSatisfy({ !($0 is NSBitmapImageRep) }), let cg = try rasterize(image) { return cg }
@@ -43,6 +53,12 @@ public enum ImageEngine {
         try ProcessRunner.run(Dependencies.executable("ffmpeg"), ["-v","error","-i",url.path,"-frames:v","1",png.path])
         guard let source=CGImageSourceCreateWithURL(png as CFURL,nil),let cg=CGImageSourceCreateImageAtIndex(source,0,nil) else { throw NashiError.invalidInput("This image could not be decoded.") }
         return cg
+    }
+
+    /// Pages of a multi-page TIFF (scanned or faxed documents). Every other image, including animations, is one page.
+    public static func pageCount(_ url: URL) -> Int {
+        guard let source=CGImageSourceCreateWithURL(url as CFURL,nil),CGImageSourceGetType(source) as String? == UTType.tiff.identifier else { return 1 }
+        return max(1,CGImageSourceGetCount(source))
     }
 
     public static func convert(_ input: URL, to format: String, options: OperationOptions, token: CancellationToken) throws -> [URL] {
@@ -87,7 +103,8 @@ public enum ImageEngine {
         } else {
             let temp=try OutputFiles.temporaryDirectory(); defer { try? FileManager.default.removeItem(at:temp) }
             let png=temp.appendingPathComponent("image.png")
-            try write(image,to:png,quality:1)
+            // FFmpeg drops the PNG's ICC profile, so a viewer would read wide-gamut values as sRGB.
+            try write(try sRGBImage(image),to:png,quality:1)
             var args=["-v","error","-i",png.path,"-frames:v","1"]
             if ext == "webp" { args += ["-c:v","libwebp","-quality",String(Int(quality*100))] }
             if ext == "avif" { args += ["-c:v","libaom-av1","-still-picture","1","-cpu-used","6","-crf",String(Int((1-quality)*50)+8)] }
@@ -98,6 +115,12 @@ public enum ImageEngine {
             try ProcessRunner.run(Dependencies.executable("ffmpeg"),args,token:token)
             try FileManager.default.moveItem(at:encoded,to:url)
         }
+    }
+
+    private static func sRGBImage(_ image:CGImage) throws -> CGImage {
+        if image.colorSpace?.name == CGColorSpace.sRGB { return image }
+        let ctx=try canvas(image.width,image.height);ctx.setBlendMode(.copy);ctx.draw(image,in:CGRect(x:0,y:0,width:image.width,height:image.height))
+        guard let result=ctx.makeImage() else { throw NashiError.failed("Could not convert image to sRGB.") }; return result
     }
 
     public static func tool(_ kind: ToolKind, inputs: [URL], options: OperationOptions, token: CancellationToken) throws -> [URL] {
@@ -148,7 +171,7 @@ public enum ImageEngine {
     }
 
     public static func resized(_ image: CGImage, width: Int, height: Int) throws -> CGImage {
-        guard width>0,height>0,width<=32000,height<=32000,let ctx=CGContext(data:nil,width:width,height:height,bitsPerComponent:8,bytesPerRow:0,space:imageColorSpace,bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else { throw NashiError.invalidInput("Image dimensions must be between 1 and 32,000 pixels.") }
+        guard width>0,height>0,width<=32000,height<=32000,let ctx=CGContext(data:nil,width:width,height:height,bitsPerComponent:8,bytesPerRow:0,space:outputColorSpace(image),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else { throw NashiError.invalidInput("Image dimensions must be between 1 and 32,000 pixels.") }
         ctx.interpolationQuality = .high
         ctx.draw(image,in:CGRect(x:0,y:0,width:width,height:height))
         guard let result=ctx.makeImage() else { throw NashiError.failed("Could not resize image.") }; return result
@@ -257,12 +280,12 @@ public enum ImageEngine {
         case 270: ci=ci.oriented(.left)
         default: ci=ci.transformed(by:CGAffineTransform(rotationAngle:-CGFloat(rotation) * .pi / 180))
         }
-        guard let output=imageContext.createCGImage(ci,from:ci.extent.integral) else { throw NashiError.failed("Could not edit image.") }
+        guard let output=imageContext.createCGImage(ci,from:ci.extent.integral,format:.RGBA8,colorSpace:outputColorSpace(image)) else { throw NashiError.failed("Could not edit image.") }
         return try resizeUsingOptions(output,options:options)
     }
 
-    private static func canvas(_ width:Int,_ height:Int) throws -> CGContext {
-        guard width>0,height>0,width<=32000,height<=32000,let ctx=CGContext(data:nil,width:width,height:height,bitsPerComponent:8,bytesPerRow:0,space:imageColorSpace,bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else { throw NashiError.failed("Could not allocate image canvas.") }; return ctx
+    private static func canvas(_ width:Int,_ height:Int,space:CGColorSpace=imageColorSpace) throws -> CGContext {
+        guard width>0,height>0,width<=32000,height<=32000,let ctx=CGContext(data:nil,width:width,height:height,bitsPerComponent:8,bytesPerRow:0,space:space,bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else { throw NashiError.failed("Could not allocate image canvas.") }; return ctx
     }
     /// Reads #RGB, #RGBA, #RRGGBB or #RRGGBBAA (the "#" is optional); nil for anything else.
     public static func parsedColor(_ hex: String) -> CGColor? {
@@ -288,7 +311,7 @@ public enum ImageEngine {
     public static func annotatedImage(_ image: CGImage, options: OperationOptions) throws -> CGImage { try annotate(image,options:options) }
 
     private static func annotate(_ image: CGImage, options: OperationOptions) throws -> CGImage {
-        let ctx=try canvas(image.width,image.height); ctx.draw(image,in:CGRect(x:0,y:0,width:image.width,height:image.height))
+        let ctx=try canvas(image.width,image.height,space:outputColorSpace(image)); ctx.draw(image,in:CGRect(x:0,y:0,width:image.width,height:image.height))
         var annotations = options.annotations.map { legacy -> ImageAnnotation in
             var item = ImageAnnotation(kind:ImageAnnotationKind(rawValue:legacy.kind) ?? .text,rect:legacy.rect)
             item.text=legacy.text;item.color=legacy.color;item.fontSize=max(12,legacy.rect.height*0.7);item.strokeWidth=max(2,legacy.rect.height/15)
@@ -406,7 +429,7 @@ public enum ImageEngine {
                 throw NashiError.invalidInput("Every redaction area must have positive dimensions and fit completely inside the \(image.width) × \(image.height) pixel image. Adjust the areas for this image and try again.")
             }
         }
-        let ctx=try canvas(image.width,image.height);ctx.draw(image,in:CGRect(x:0,y:0,width:image.width,height:image.height))
+        let ctx=try canvas(image.width,image.height,space:outputColorSpace(image));ctx.draw(image,in:CGRect(x:0,y:0,width:image.width,height:image.height))
         for rect in regions {
             let pixels=CGRect(x:rect.x,y:rect.y,width:rect.width,height:rect.height).integral
             let target=CGRect(x:pixels.minX,y:CGFloat(image.height)-pixels.maxY,width:pixels.width,height:pixels.height)
@@ -418,7 +441,7 @@ public enum ImageEngine {
                 let filtered:CIImage
                 if settings.style == .blur { filtered=original.clampedToExtent().applyingFilter("CIGaussianBlur",parameters:[kCIInputRadiusKey:max(1,settings.blurRadius)]).cropped(to:bounds) }
                 else { filtered=original.clampedToExtent().applyingFilter("CIPixellate",parameters:[kCIInputScaleKey:max(2,settings.pixelSize),kCIInputCenterKey:CIVector(x:bounds.midX,y:bounds.midY)]).cropped(to:bounds) }
-                guard let cg=imageContext.createCGImage(filtered,from:bounds) else { throw NashiError.failed("Could not render the redaction.") }
+                guard let cg=imageContext.createCGImage(filtered,from:bounds,format:.RGBA8,colorSpace:outputColorSpace(image)) else { throw NashiError.failed("Could not render the redaction.") }
                 // Replace the area. Drawing over it would let the original show
                 // through every transparent or translucent filtered pixel.
                 ctx.saveGState();ctx.setBlendMode(.copy);ctx.draw(cg,in:target);ctx.restoreGState()
@@ -474,7 +497,7 @@ public enum ImageEngine {
                 else { height=try dimension(Double(width)/ratio) }
             }
         }
-        let ctx=try canvas(width,height),bounds=CGRect(x:0,y:0,width:width,height:height)
+        let ctx=try canvas(width,height,space:outputColorSpace(image)),bounds=CGRect(x:0,y:0,width:width,height:height)
         ctx.setFillColor(try validatedColor(settings.backgroundColor));ctx.fill(bounds)
         switch settings.backdrop {
         case .solid: break
@@ -488,7 +511,7 @@ public enum ImageEngine {
             var backdrop=try load(url)
             if settings.backgroundBlur > 0 {
                 let ci=CIImage(cgImage:backdrop),blur=ci.clampedToExtent().applyingFilter("CIGaussianBlur",parameters:[kCIInputRadiusKey:settings.backgroundBlur]).cropped(to:ci.extent)
-                guard let rendered=imageContext.createCGImage(blur,from:ci.extent) else { throw NashiError.failed("Could not blur background.") };backdrop=rendered
+                guard let rendered=imageContext.createCGImage(blur,from:ci.extent,format:.RGBA8,colorSpace:ctx.colorSpace ?? imageColorSpace) else { throw NashiError.failed("Could not blur background.") };backdrop=rendered
             }
             drawFitted(backdrop,in:bounds,context:ctx,fit:.fill)
         }
@@ -535,6 +558,10 @@ public enum ImageEngine {
         try write(ctx.makeImage()!,to:output);return [output]
     }
 
+    /// Whole-pixel cell edges for `count` cells sharing `total` pixels. Neighbours read the same edge value, so
+    /// they can never round a shared edge apart and leave a hairline of background or an overlap between them.
+    private static func pixelEdges(_ total:Double,_ count:Int) -> [Double] { (0...count).map { (total*Double($0)/Double(count)).rounded() } }
+
     public static func collageImage(_ inputs:[CGImage],settings:CollageOptions) throws -> CGImage {
         guard inputs.count>=2 else { throw NashiError.invalidInput("Choose at least two images for a collage.") }
         guard settings.aspectRatio.isFinite,settings.aspectRatio>0,settings.cornerRadius.isFinite else { throw NashiError.invalidInput("Collage ratio and corner radius must be valid.") }
@@ -557,13 +584,18 @@ public enum ImageEngine {
         if settings.layout == .featured {
             let featureWidth=(area.width-gap)*2/3,otherWidth=area.width-gap-featureWidth,otherHeight=(area.height-gap*Double(images.count-2))/Double(images.count-1)
             guard featureWidth>0,otherWidth>0,otherHeight>0 else { throw NashiError.invalidInput("Reduce collage spacing or increase the canvas.") }
-            cells.append(CGRect(x:area.minX,y:area.minY,width:featureWidth,height:area.height))
-            for index in 1..<images.count { cells.append(CGRect(x:area.minX+featureWidth+gap,y:area.maxY-Double(index)*otherHeight-Double(index-1)*gap,width:otherWidth,height:otherHeight)) }
+            let split=featureWidth.rounded(),ys=pixelEdges(area.height-gap*Double(images.count-2),images.count-1)
+            cells.append(CGRect(x:area.minX,y:area.minY,width:split,height:area.height))
+            for index in 1..<images.count { cells.append(CGRect(x:area.minX+split+gap,y:area.maxY-ys[index]-Double(index-1)*gap,width:area.width-gap-split,height:ys[index]-ys[index-1])) }
         } else {
             let columns=settings.layout == .row ? images.count : settings.layout == .column ? 1 : max(1,min(images.count,settings.columns))
             let rows=(images.count+columns-1)/columns,cellWidth=(area.width-gap*Double(columns-1))/Double(columns),cellHeight=(area.height-gap*Double(rows-1))/Double(rows)
             guard cellWidth>0,cellHeight>0 else { throw NashiError.invalidInput("Reduce collage spacing or increase the canvas.") }
-            for index in images.indices { cells.append(CGRect(x:area.minX+Double(index%columns)*(cellWidth+gap),y:area.maxY-Double(index/columns+1)*cellHeight-Double(index/columns)*gap,width:cellWidth,height:cellHeight)) }
+            let xs=pixelEdges(area.width-gap*Double(columns-1),columns),ys=pixelEdges(area.height-gap*Double(rows-1),rows)
+            for index in images.indices {
+                let column=index%columns,row=index/columns
+                cells.append(CGRect(x:area.minX+xs[column]+Double(column)*gap,y:area.maxY-ys[row+1]-Double(row)*gap,width:xs[column+1]-xs[column],height:ys[row+1]-ys[row]))
+            }
         }
         for (image,cell) in zip(images,cells) {
             ctx.saveGState();let radius=max(0,min(settings.cornerRadius,min(cell.width,cell.height)/2));ctx.addPath(CGPath(roundedRect:cell,cornerWidth:radius,cornerHeight:radius,transform:nil));ctx.clip();drawFitted(image,in:cell,context:ctx,fit:settings.imageFit);ctx.restoreGState()
