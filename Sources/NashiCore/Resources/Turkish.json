@@ -799,6 +799,9 @@
   "Downloading…": "İndiriliyor…",
   "Preparing media…": "Medya hazırlanıyor…",
   "Downloading media…": "Medya indiriliyor…",
+  "Updating the web downloader…": "Web indirici güncelleniyor…",
+  "Printing {0}…": "{0} yazdırılıyor…",
+  "Fix the times first: use seconds separated by semicolons.": "Önce zamanları düzelt: saniyeleri noktalı virgülle ayır.",
   "Downloading · {0}": "İndiriliyor · {0}",
   "Photo {0} of {1}…": "Fotoğraf {0}/{1}…",
   "File {0} of {1}": "Dosya {0}/{1}",
@@ -1516,5 +1519,10 @@
   "{0} of {1} visible": "{1} öğeden {0} tanesi görünüyor",
   "At least one action stays visible.": "En az bir eylem görünür kalır.",
   "Show all": "Tümünü göster",
-  "Opens with {0} while dragging files.": "Dosya sürüklerken {0} ile açılır."
+  "Opens with {0} while dragging files.": "Dosya sürüklerken {0} ile açılır.",
+  "Clear history": "Geçmişi temizle",
+  "Clear Library history?": "Kitaplık geçmişi temizlensin mi?",
+  "This removes history entries. Your files stay on disk.": "Bu işlem geçmiş kayıtlarını kaldırır. Dosyaların diskte kalır.",
+  "Remove from history": "Geçmişten kaldır",
+  "Library history could not be saved.": "Kitaplık geçmişi kaydedilemedi."
 }
