@@ -14,7 +14,7 @@ public sealed partial class ToolEditor:Window
     private readonly string tool;private readonly BitmapSource? bitmap;private readonly Dictionary<string,TextBox> fields=[];private readonly Dictionary<string,string> defaults=[];
     private readonly ComboBox format=new();private readonly ComboBox drawingTool=new(){ItemsSource=new[]{"Marker","Rectangle"},SelectedIndex=0};
     private readonly Canvas drawing=new(){Background=Brushes.Transparent,Focusable=true};private Rectangle? selection,activeRectangle;private Polyline? activeStroke;private Point origin;private bool dragging;
-    private readonly MediaElement player=new(){LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Close,Stretch=Stretch.Uniform,Height=260};private bool playing;private bool syncingScrubber;private DateTime scrubHoldUntil;
+    private readonly MediaElement player=new(){LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Close,Stretch=Stretch.Uniform,Height=260};private bool playing;private bool syncingScrubber;private long scrubHoldUntil;
     private readonly Slider scrubber=new(){Minimum=0,IsMoveToPointEnabled=true,Margin=new(4,12,4,8),ToolTip="Preview position"};
     private readonly StackPanel previewStack=new();
     private readonly RangeTimeline timeline=new();private readonly TextBlock time=new(){Margin=new(4,6,4,10)};private double duration=1;
@@ -65,7 +65,7 @@ public sealed partial class ToolEditor:Window
             {
                 var comparison=new StackPanel{Orientation=Orientation.Horizontal};comparison.Children.Add(MainWindow.Button("Original",PlayOriginalPreview));processedButton=MainWindow.Button(tool=="splitVideo"?"Play Result":tool=="audioToVideo"?"Preview Visualization":"Preview Processed",async()=>await PreviewProcessed());comparison.Children.Add(processedButton);previewStack.Children.Add(comparison);
             }
-            scrubber.Maximum=duration;scrubber.ValueChanged+=(_,_)=>{if(!syncingScrubber){scrubHoldUntil=DateTime.UtcNow.AddMilliseconds(700);Seek(scrubber.Value);}};previewStack.Children.Add(scrubber);
+            syncingScrubber=true;scrubber.Maximum=duration;syncingScrubber=false;scrubber.ValueChanged+=(_,_)=>{if(!syncingScrubber){Seek(scrubber.Value);scrubHoldUntil=Environment.TickCount64+700;}};previewStack.Children.Add(scrubber);
             if(tool is "trimAudio" or "trimVideo" or "redactAudio")previewStack.Children.Add(MainWindow.Button("Play selected range",PlayRange));
             previewStack.Children.Add(L10n.Label(new TextBlock{Text=MediaShortcutHint,TextWrapping=TextWrapping.Wrap,Foreground=Theme.Brush("Muted")}));
         }
@@ -102,7 +102,7 @@ public sealed partial class ToolEditor:Window
         if(options.Children.Count==1)options.Children.Add(L10n.Label(new TextBlock{Text="Ready to make a fresh copy. No extra settings needed.",TextWrapping=TextWrapping.Wrap,Margin=new(4,20,4,0)}));
         var footer=new DockPanel{Margin=new(0,20,0,0),LastChildFill=false};Grid.SetRow(footer,2);grid.Children.Add(footer);var save=MainWindow.Button("Save new copy  ↗",Save);save.Background=Theme.Primary;save.Foreground=new SolidColorBrush(Color.FromRgb(43,54,28));DockPanel.SetDock(save,Dock.Right);footer.Children.Add(save);var cancel=MainWindow.Button("Cancel",()=>DialogResult=false);DockPanel.SetDock(cancel,Dock.Left);footer.Children.Add(cancel);var reset=MainWindow.Button("↶ Reset",Reset);DockPanel.SetDock(reset,Dock.Left);footer.Children.Add(reset);var safe=L10n.Label(new TextBlock{Text="Original stays safe",Foreground=Theme.Brush("Muted"),FontSize=12,VerticalAlignment=VerticalAlignment.Center,Margin=new(0,0,16,0)});DockPanel.SetDock(safe,Dock.Right);footer.Children.Add(safe);
         var clock=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(100)};
-        clock.Tick+=(_,_)=>{if(!scrubber.IsMouseCaptureWithin&&DateTime.UtcNow>=scrubHoldUntil){syncingScrubber=true;scrubber.Value=Math.Clamp(player.Position.TotalSeconds,0,duration);syncingScrubber=false;}if(playing){time.Text=$"{player.Position:mm\\:ss\\.fff} / {TimeSpan.FromSeconds(duration):mm\\:ss\\.fff}";if(playingRange&&player.Position.TotalSeconds>=rangePlaybackEnd){player.Pause();playing=false;playingRange=false;}}};
+        clock.Tick+=(_,_)=>{if(!scrubber.IsMouseCaptureWithin&&Environment.TickCount64>=scrubHoldUntil){syncingScrubber=true;scrubber.Value=Math.Clamp(player.Position.TotalSeconds,0,duration);syncingScrubber=false;}if(playing){time.Text=$"{player.Position:mm\\:ss\\.fff} / {TimeSpan.FromSeconds(duration):mm\\:ss\\.fff}";if(playingRange&&player.Position.TotalSeconds>=rangePlaybackEnd){player.Pause();playing=false;playingRange=false;}}};
         player.MediaEnded+=(_,_)=>{playing=false;player.Pause();};clock.Start();
         PreviewKeyDown+=OnKey;Closed+=(_,_)=>{clock.Stop();player.Close();previewLifetime.Cancel();DeletePreviewFiles();};
     }
@@ -121,7 +121,7 @@ public sealed partial class ToolEditor:Window
     private void UsePlayerDuration()
     {
         if(media is not {Duration:<=0}||!player.NaturalDuration.HasTimeSpan)return;
-        duration=player.NaturalDuration.TimeSpan.TotalSeconds;scrubber.Maximum=duration;
+        duration=player.NaturalDuration.TimeSpan.TotalSeconds;syncingScrubber=true;scrubber.Maximum=duration;syncingScrubber=false;
         if(fields.TryGetValue("End",out var end)&&end.Text==defaults["End"])end.Text=defaults["End"]=MediaTimecode.Format(duration);
         try{SyncTimeline();}catch(ArgumentException){}
     }
@@ -225,7 +225,7 @@ public sealed partial class ToolEditor:Window
             dragging=false;cropGesture=null;activeStroke=null;activeRectangle=null;annotationShape=null;drawing.ReleaseMouseCapture();e.Handled=true;
         }
     }
-    private void Seek(double seconds){playingRange=false;player.Position=TimeSpan.FromSeconds(Math.Clamp(seconds,0,duration));time.Text=$"{player.Position:mm\\:ss\\.fff} / {TimeSpan.FromSeconds(duration):mm\\:ss\\.fff}";}
+    private void Seek(double seconds){scrubHoldUntil=0;playingRange=false;player.Position=TimeSpan.FromSeconds(Math.Clamp(seconds,0,duration));time.Text=$"{player.Position:mm\\:ss\\.fff} / {TimeSpan.FromSeconds(duration):mm\\:ss\\.fff}";}
     // Seek clears the range limit, so pause first instead of playing past the selected end.
     private void ShowRangeEdge(double seconds){if(playing){player.Pause();playing=false;}Seek(seconds);}
     private void TogglePlayback(){playingRange=false;if(playing){player.Pause();playing=false;}else{if(player.Position.TotalSeconds>=duration-.001)Seek(0);player.Play();playing=true;}}
