@@ -1511,5 +1511,10 @@
   "Clear Library history?": "Effacer l’historique de la bibliothèque ?",
   "This removes history entries. Your files stay on disk.": "Les entrées de l’historique seront supprimées. Vos fichiers restent sur le disque.",
   "Remove from history": "Retirer de l’historique",
-  "Library history could not be saved.": "L’historique de la bibliothèque n’a pas pu être enregistré."
+  "Library history could not be saved.": "L’historique de la bibliothèque n’a pas pu être enregistré.",
+  "Priority": "Priorité",
+  "Size": "Taille",
+  "Size may lower the resolution.": "La priorité Taille peut réduire la résolution.",
+  "Quality keeps the resolution.": "La priorité Qualité conserve la résolution.",
+  "This size can't be reached without lowering the resolution. Choose a larger target or Size priority.": "Impossible d’atteindre cette taille sans réduire la résolution. Choisissez une cible plus grande ou la priorité Taille."
 }
