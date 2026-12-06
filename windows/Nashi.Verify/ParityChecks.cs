@@ -19,6 +19,22 @@ internal static class ParityChecks
             foreach(var index in new[]{0,1}){var character=runs[index].GetProperty("character");var color=character.GetProperty("backgroundColor");check(color.GetProperty("r").GetDouble()==0&&color.GetProperty("g").GetDouble()==1&&color.GetProperty("b").GetDouble()==1&&character.GetProperty("fontSize").GetDouble()==22,"A character style reapplied document defaults over paragraph formatting");}
             check(runs[0].GetProperty("character").GetProperty("italic").GetBoolean()&&runs[2].GetProperty("character").GetProperty("backgroundColor").GetProperty("b").GetDouble()==0,"Character style inheritance or direct highlighting was lost");
         }
+        foreach(var (flag,expected) in new[]{("0",1),("false",1),("off",1),("1",0),("true",0),("on",0),("",0)})
+        {
+            var styleStrike=Path.Combine(root,"Style strike "+flag+".docx");using(var archive=ZipFile.Open(styleStrike,ZipArchiveMode.Create))
+            {
+                void Part(string name,string text){using var writer=new StreamWriter(archive.CreateEntry(name).Open(),new UTF8Encoding(false));writer.Write(text);}
+                var strike="<w:strike"+(flag.Length==0?"":" w:val=\""+flag+"\"")+"/>";
+                Part("word/styles.xml","<w:styles xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:style w:styleId=\"Parent\"><w:rPr><w:strike/></w:rPr></w:style><w:style w:styleId=\"Child\"><w:basedOn w:val=\"Parent\"/><w:rPr>"+strike+"</w:rPr></w:style><w:style w:type=\"character\" w:styleId=\"RunToggle\"><w:rPr>"+strike+"</w:rPr></w:style></w:styles>");
+                Part("word/document.xml","<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body><w:p><w:pPr><w:pStyle w:val=\"Child\"/></w:pPr><w:r><w:t>Style toggle</w:t></w:r><w:r><w:rPr><w:strike w:val=\"false\"/></w:rPr><w:t>Direct off</w:t></w:r><w:r><w:rPr><w:strike/></w:rPr><w:t>Direct on</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val=\"Parent\"/></w:pPr><w:r><w:rPr><w:rStyle w:val=\"RunToggle\"/></w:rPr><w:t>Character toggle</w:t></w:r></w:p></w:body></w:document>");
+            }
+            using var model=System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(OfficeDocuments.ReadDocx(styleStrike)));var runs=model.RootElement.GetProperty("blocks")[0].GetProperty("runs");
+            check(runs[0].GetProperty("character").GetProperty("strikethru").GetInt32()==expected,"Word style strikethrough toggle '"+flag+"' lost its inherited state");
+            check(runs[1].GetProperty("character").GetProperty("strikethru").GetInt32()==0&&runs[2].GetProperty("character").GetProperty("strikethru").GetInt32()==1,"Direct strikethrough did not override style formatting");
+            check(model.RootElement.GetProperty("blocks")[1].GetProperty("runs")[0].GetProperty("character").GetProperty("strikethru").GetInt32()==expected,"Character style strikethrough did not toggle the paragraph's state");
+            var paragraph=System.Xml.Linq.XDocument.Parse(OfficeDocuments.ModelHtml(model.RootElement)).Descendants("p").First();var spans=paragraph.Elements("span").ToArray();
+            check(!paragraph.Attribute("style")!.Value.Contains("text-decoration:")&&!spans[1].Attribute("style")!.Value.Contains("line-through")&&spans[2].Attribute("style")!.Value.Contains("line-through"),"Paragraph-level text decoration prevented a run from clearing inherited strikethrough");
+        }
         check(FeatureCatalog.Conversions.Count==46&&FeatureCatalog.ToolNames.Count==27,"Mac/Windows catalog count diverged");
         if (OperatingSystem.IsWindows())
         {
@@ -77,6 +93,11 @@ internal static class ParityChecks
             check(opensWithoutPassword==(userPassword.Length==0)&&reopened.SecurityHandler.Elements.ContainsKey("/Filter")&&reopened.PageCount==1,"Compressing a protected PDF saved a copy without its password or permissions");
         }
         using(var cleaned=PdfSharp.Pdf.IO.PdfReader.Open(DocumentEngine.Pdf("removeMetadata",[titledPdf],root)[0],PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import))check(cleaned.Info is {Title:"",Author:"",Subject:"",Keywords:""},"Remove Metadata kept the title, author, subject or keywords");
+        // Like the Mac, Remove All drops page-level XMP /Metadata streams in addition to document Info/catalog XMP.
+        var pageMetadataPdf=Pdf("Page metadata.pdf","BT /F1 24 Tf 72 700 Td (Public) Tj ET",pdf=>{var xmp=new PdfSharp.Pdf.PdfDictionary(pdf);xmp.Elements.SetName("/Type","/Metadata");xmp.Elements.SetName("/Subtype","/XML");xmp.CreateStream(Encoding.UTF8.GetBytes("<?xpacket begin=''?><dc:creator>SECRET_PAGE_AUTHOR</dc:creator><?xpacket end='w'?>"));pdf.Internals.AddObject(xmp);pdf.Pages[0].Elements.SetReference("/Metadata",xmp);});
+        check(Encoding.Latin1.GetString(File.ReadAllBytes(pageMetadataPdf)).Contains("SECRET_PAGE_AUTHOR",StringComparison.Ordinal),"Page metadata fixture did not store uncompressed XMP");
+        var cleanedPageMetadataPath=DocumentEngine.Pdf("removeMetadata",[pageMetadataPdf],root)[0];
+        using(var cleanedPageMetadata=PdfSharp.Pdf.IO.PdfReader.Open(cleanedPageMetadataPath,PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import))check(!cleanedPageMetadata.Pages[0].Elements.ContainsKey("/Metadata")&&!Encoding.Latin1.GetString(File.ReadAllBytes(cleanedPageMetadataPath)).Contains("SECRET_PAGE_AUTHOR",StringComparison.Ordinal),"Remove Metadata kept a page-level XMP /Metadata stream");
         // Like the Mac, Remove All drops each review annotation's author (/T) and its dates, of every type, and keeps the note text.
         var reviewedPdf=Pdf("Reviewed.pdf","BT /F1 24 Tf 72 700 Td (Draft) Tj ET",pdf=>{var reviewAnnots=new PdfSharp.Pdf.PdfArray(pdf);pdf.Pages[0].Elements["/Annots"]=reviewAnnots;foreach(var reviewType in new[]{"/Text","/Highlight","/Caret","/Squiggly","/Polygon","/PolyLine","/FreeText","/Ink"}){var reviewNote=new PdfSharp.Pdf.PdfDictionary(pdf);reviewNote.Elements.SetName("/Type","/Annot");reviewNote.Elements.SetName("/Subtype",reviewType);reviewNote.Elements["/Rect"]=new PdfSharp.Pdf.PdfArray(pdf,new PdfSharp.Pdf.PdfInteger(72),new PdfSharp.Pdf.PdfInteger(72),new PdfSharp.Pdf.PdfInteger(144),new PdfSharp.Pdf.PdfInteger(144));reviewNote.Elements.SetString("/T","Ayşe Yılmaz");reviewNote.Elements.SetString("/M","D:20260101120000Z");reviewNote.Elements.SetString("/CreationDate","D:20260101120000Z");reviewNote.Elements.SetString("/Contents","Check "+reviewType);pdf.Internals.AddObject(reviewNote);reviewAnnots.Elements.Add(reviewNote.Reference!);}});
         var reviewedBefore=File.ReadAllBytes(reviewedPdf);
@@ -148,11 +169,13 @@ internal static class ParityChecks
             File.WriteAllBytes(unsignedLaterPdf,[..original,..Encoding.Latin1.GetBytes(update)]);
         }
         const string signedMessage="This PDF contains digital signatures. This page operation cannot safely preserve that feature. No copy was exported.";
+        const string signedMetadataMessage="This PDF contains digital signatures. Metadata cleanup cannot safely preserve those features. No copy was exported.";
         bool RefusedSigned(Func<IReadOnlyList<string>> run){try{run();return false;}catch(InvalidDataException error){return error.Message==signedMessage;}}
+        bool RefusedSignedMetadata(Func<IReadOnlyList<string>> run){try{run();return false;}catch(InvalidDataException error){return error.Message==signedMetadataMessage;}}
         check(Refused(()=>DocumentEngine.Pdf("mergePDFs",[textPdf,unsignedFieldPdf],root))&&!RefusedSigned(()=>DocumentEngine.Pdf("mergePDFs",[textPdf,unsignedFieldPdf],root)),"An unsigned signature field was not refused as a form field");
-        check(DocumentEngine.Pdf("mergePDFs",[textPdf,unsignedLaterPdf],root).Count==1&&DocumentEngine.Pdf("splitPDF",[unsignedLaterPdf],root).Count==1,"A signature an incremental update left unreachable still refused the PDF");
+        check(DocumentEngine.Pdf("mergePDFs",[textPdf,unsignedLaterPdf],root).Count==1&&DocumentEngine.Pdf("splitPDF",[unsignedLaterPdf],root).Count==1&&DocumentEngine.Pdf("removeMetadata",[unsignedLaterPdf],root).Count==1,"A signature an incremental update left unreachable still refused the PDF");
         check(new[]{signedPdf,certifiedPdf,directCertifiedPdf,untypedCertifiedPdf}.All(pdf=>RefusedSigned(()=>DocumentEngine.Pdf("mergePDFs",[textPdf,pdf],root))&&RefusedSigned(()=>DocumentEngine.Pdf("splitPDF",[pdf],root))&&RefusedSigned(()=>DocumentEngine.Pdf("organizePDF",[pdf],root,[1]))),"A signed PDF was not refused by name when merging, splitting or reordering pages");
-        check(Refused(()=>DocumentEngine.Pdf("removeMetadata",[signedPdf],root))&&!RefusedSigned(()=>DocumentEngine.Pdf("mergePDFs",[textPdf,formPdf],root))&&AppLocalization.Text(signedMessage,"tr")!=signedMessage,"The signature refusal changed metadata cleanup or unsigned forms, or has no Turkish copy");
+        check(new[]{signedPdf,certifiedPdf,directCertifiedPdf,untypedCertifiedPdf}.All(pdf=>RefusedSignedMetadata(()=>DocumentEngine.Pdf("removeMetadata",[pdf],root)))&&!RefusedSigned(()=>DocumentEngine.Pdf("mergePDFs",[textPdf,formPdf],root))&&AppLocalization.Text(signedMessage,"tr")!=signedMessage&&AppLocalization.Text(signedMetadataMessage,"tr")!=signedMetadataMessage,"The signature refusal did not protect metadata cleanup, changed unsigned forms, or has no Turkish copy");
         check(new[]{formPdf,attachmentPdf}.All(pdf=>Refused(()=>DocumentEngine.Pdf("splitPDF",[pdf],root))&&Refused(()=>DocumentEngine.Pdf("organizePDF",[pdf],root,[1]))&&Refused(()=>DocumentEngine.Pdf("removeMetadata",[pdf],root))&&Refused(()=>DocumentEngine.Pdf("mergePDFs",[textPdf,pdf],root))),"Rebuilding a PDF silently dropped its form fields or attachments");
         // A name typed for a combined PDF: safe stem, own extension, reserved names and paths neutralised.
         check(SafePaths.FileStem("Tax papers 2026.pdf","Merged",".pdf")=="Tax papers 2026"&&SafePaths.FileStem("  ..\\evil/name?.PDF ","Merged",".pdf")=="..evilname"&&SafePaths.FileStem("","Merged",".pdf")=="Merged"&&SafePaths.FileStem("CON","Merged",".pdf")=="CON_"&&SafePaths.FileStem("report v1.2","Merged",".pdf")=="report v1.2"&&SafePaths.FileStem("CON.report","Merged",".pdf")=="CON_.report"&&SafePaths.FileStem("COM\u00b9","Merged",".pdf")=="COM\u00b9_"&&SafePaths.FileStem("lpt\u00b2.txt","Merged",".pdf")=="lpt\u00b2_.txt"&&SafePaths.FileStem("a?b*c:d","Merged",".pdf")=="abcd"&&SafePaths.FileStem("one\ntwo\tthree","Merged",".pdf")=="onetwothree"&&SafePaths.FileStem(new string('a',300),"x").Length==120,"File name stem was not made safe");
@@ -304,6 +327,34 @@ internal static class ParityChecks
             var paragraph=System.Xml.Linq.XDocument.Parse(OfficeDocuments.ModelHtml(model.RootElement)).Descendants("p").Single();var spans=paragraph.Elements("span").ToArray();
             check(!paragraph.Attribute("style")!.Value.Contains("background-color:")&&spans[0].Attribute("style")!.Value.Contains("background-color:rgb(255,255,0)")&&!spans[1].Attribute("style")!.Value.Contains("background-color:"),"Explicitly cleared Word highlighting remained visible behind the run");
         }
+        // Like the Mac, a Word HYPERLINK field (instruction possibly split across runs) links its visible text; \l bookmark links and other fields do not.
+        string FieldRuns(string first,string second,string text,string inner="")=>"<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\">"+first+"</w:instrText></w:r>"+(second.Length>0?"<w:r><w:instrText xml:space=\"preserve\">"+second+"</w:instrText></w:r>":"")+"<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t xml:space=\"preserve\">"+text+"</w:t></w:r>"+inner+"<w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
+        var fieldLinksDocx=Path.Combine(root,"Field hyperlinks.docx");using(var archive=ZipFile.Open(fieldLinksDocx,ZipArchiveMode.Create))
+        {
+            void Part(string name,string text){using var writer=new StreamWriter(archive.CreateEntry(name).Open(),new UTF8Encoding(false));writer.Write(text);}
+            Part("word/_rels/document.xml.rels","<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rL\" Target=\"https://example.com/element\" TargetMode=\"External\"/></Relationships>");
+            Part("word/document.xml","<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><w:body><w:p>"+FieldRuns(" HYPERLINK \"https://exa","mple.com/split\" \\o \"Tip\" ","Split")+"</w:p><w:p><w:hyperlink r:id=\"rL\">"+FieldRuns(" HYPERLINK \"https://example.com/field\" ","","Inside")+"</w:hyperlink></w:p><w:p>"+FieldRuns(" hyperlink \"https://example.com/nested\" ","","See page ",FieldRuns(" PAGE ","","7"))+"</w:p><w:p>"+FieldRuns(" HYPERLINK \\l \"Bookmark\" ","","Bookmark")+FieldRuns(" DATE \\@ \"yyyy\" ","","2026")+"<w:r><w:t xml:space=\"preserve\"> after</w:t></w:r></w:p></w:body></w:document>");
+        }
+        using(var fieldLinksModel=System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(OfficeDocuments.ReadDocx(fieldLinksDocx))))
+        {
+            var fieldLinkRuns=string.Join("|",fieldLinksModel.RootElement.GetProperty("blocks").EnumerateArray().Select(b=>string.Concat(b.GetProperty("runs").EnumerateArray().Select(r=>r.GetProperty("text").GetString()+"{"+(r.TryGetProperty("link",out var link)&&link.ValueKind==System.Text.Json.JsonValueKind.String?link.GetString():"")+"}"))));
+            check(fieldLinkRuns=="Split{https://example.com/split}|Inside{https://example.com/element}|See page {https://example.com/nested}7{https://example.com/nested}|Bookmark{}2026{} after{}","Pages interchange lost or misread links from Word HYPERLINK fields: "+fieldLinkRuns);
+        }
+        // A field's instruction ends at its first separate. Repeated separate markers with more instruction text after them
+        // must neither change the link nor re-read the whole instruction each time (crafted files stayed linear on the Mac's side too).
+        var repeatedSeparatesDocx=Path.Combine(root,"Repeated separates.docx");using(var archive=ZipFile.Open(repeatedSeparatesDocx,ZipArchiveMode.Create))
+        {
+            var repeated=new StringBuilder("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body><w:p><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> HYPERLINK \"https://example.com/first\" "+new string('x',20000)+"</w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>");
+            for(var n=0;n<20000;n++)repeated.Append("<w:r><w:instrText xml:space=\"preserve\"> \"https://example.com/late\"</w:instrText><w:fldChar w:fldCharType=\"separate\"/></w:r>");
+            repeated.Append("<w:r><w:t>Linked</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p></w:body></w:document>");
+            using var writer=new StreamWriter(archive.CreateEntry("word/document.xml").Open(),new UTF8Encoding(false));writer.Write(repeated.ToString());
+        }
+        var repeatedWatch=System.Diagnostics.Stopwatch.StartNew();
+        using(var repeatedModel=System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(OfficeDocuments.ReadDocx(repeatedSeparatesDocx))))
+        {
+            var repeatedRuns=string.Join("|",repeatedModel.RootElement.GetProperty("blocks").EnumerateArray().SelectMany(b=>b.GetProperty("runs").EnumerateArray()).Select(r=>r.GetProperty("text").GetString()+"{"+(r.TryGetProperty("link",out var link)&&link.ValueKind==System.Text.Json.JsonValueKind.String?link.GetString():"")+"}"));
+            check(repeatedRuns=="Linked{https://example.com/first}"&&repeatedWatch.Elapsed<TimeSpan.FromSeconds(10),$"Repeated HYPERLINK separate markers changed the link or re-read the instruction ({repeatedRuns}, {repeatedWatch.Elapsed.TotalSeconds:0.0} s)");
+        }
         var clipping=LegacyTextCodec.Clipping(Encoding.UTF8.GetBytes("<?xml version=\"1.0\"?><plist><dict><key>public.utf8-plain-text</key><data>VMO8cmvDp2U=</data></dict></plist>"));check(Encoding.UTF8.GetString(clipping.Bytes)=="Türkçe","Text clipping plist lost content");
         var binary=LegacyTextCodec.Clipping(System.Convert.FromBase64String("YnBsaXN0MDDRAQJfEBZwdWJsaWMudXRmOC1wbGFpbi10ZXh0aQBUAPwAcgBrAOcAZQAg2DzfUAgLJAAAAAAAAAEBAAAAAAAAAAMAAAAAAAAAAAAAAAAAAAA3"));check(Encoding.UTF8.GetString(binary.Bytes)=="Türkçe 🍐","Binary text clipping lost Unicode");
         // Like the Mac, a manual page break (w:br w:type="page") splits the paragraph and the next part starts a new page; other breaks stay line breaks.
@@ -322,6 +373,14 @@ internal static class ParityChecks
         // Word stores a non-breaking hyphen as its own w:noBreakHyphen element; like the Mac, it is U+2011 in the Pages text.
         using(var hyphenModel=System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(OfficeDocuments.ReadDocx(Nested("Non-breaking hyphen.docx","<w:p><w:r><w:t>555</w:t><w:noBreakHyphen/><w:t>0100</w:t></w:r></w:p>")))))
             check(string.Concat(hyphenModel.RootElement.GetProperty("blocks")[0].GetProperty("runs").EnumerateArray().Select(r=>r.GetProperty("text").GetString()))=="555\u20110100","Pages interchange dropped a Word non-breaking hyphen");
+        const string softHyphenWord = "<w:p><w:r><w:t>co</w:t><w:softHyphen/><w:t>operate</w:t></w:r></w:p>";
+        var softHyphenDoc = Nested("Optional hyphen.docx", softHyphenWord + "<w:tbl><w:tr><w:tc>" + softHyphenWord + "</w:tc></w:tr></w:tbl>", softHyphenWord);
+        var softHyphenModel = System.Text.Json.JsonSerializer.SerializeToElement(OfficeDocuments.ReadDocx(softHyphenDoc));
+        var softHyphenBlocks = softHyphenModel.GetProperty("blocks");
+        const string expectedWord = "co\u00ADoperate";
+        check(string.Concat(softHyphenBlocks[0].GetProperty("runs").EnumerateArray().Select(r => r.GetProperty("text").GetString())) == expectedWord
+            && softHyphenBlocks[1].GetProperty("rows")[0][0].GetProperty("text").GetString() == expectedWord
+            && softHyphenModel.GetProperty("header").GetString() == expectedWord, "Pages interchange lost a Word optional hyphen");
         var controls=Path.Combine(root,"Controls.docx");using(var archive=ZipFile.Open(controls,ZipArchiveMode.Create)){using var writer=new StreamWriter(archive.CreateEntry("word/document.xml").Open(),new UTF8Encoding(false));writer.Write("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body><w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val=\"Table of Contents\"/></w:docPartObj></w:sdtPr><w:sdtContent><w:p><w:r><w:t>Contents entry</w:t></w:r></w:p></w:sdtContent></w:sdt><w:customXml><w:p><w:r><w:t>Custom block</w:t></w:r></w:p></w:customXml><w:tbl><w:tr><w:tc><w:sdt><w:sdtContent><w:p><w:r><w:t>Cell choice</w:t></w:r></w:p></w:sdtContent></w:sdt></w:tc></w:tr></w:tbl></w:body></w:document>");}
         var controlled=System.Text.Json.JsonSerializer.Serialize(OfficeDocuments.ReadDocx(controls));check(controlled.Contains("Contents entry")&&controlled.Contains("Custom block")&&controlled.Contains("Cell choice"),"Pages interchange dropped text inside Word content controls");
         // Like the Mac, runs inside simple fields, custom XML, tracked moves and direction wrappers are text; deleted and moved-away text is not.
@@ -380,6 +439,18 @@ internal static class ParityChecks
             (new[]{MergeCell("A","<w:hMerge w:val=\"restart\"/>")+MergeCell("B",vRestart+"<w:hMerge/>")},"A,B;"),
         })check(MergedTable("Merged table",mergeRows) is var mergeActual&&mergeActual==mergeExpected,"Word table merges differ from the Mac: "+mergeActual+" instead of "+mergeExpected);
         try{MergedTable("Wide gridBefore","<w:trPr><w:gridBefore w:val=\"1024\"/></w:trPr>"+MergeCell("A"));throw new Exception("A row past 1,024 grid columns was accepted");}catch(InvalidDataException){check(true,"w:gridBefore column limit");}
+        foreach(var (value,enabled) in new[]{("false",false),("off",false),("0",false),("true",true),("on",true),("1",true),("",true)})
+        {
+            var strikeDocx=Path.Combine(root,"Strike flag "+(value.Length==0?"implicit":value)+".docx");
+            using(var archive=ZipFile.Open(strikeDocx,ZipArchiveMode.Create))
+            {
+                using var writer=new StreamWriter(archive.CreateEntry("word/document.xml").Open(),new UTF8Encoding(false));
+                writer.Write("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body><w:p><w:r><w:rPr><w:strike"+(value.Length==0?"":" w:val=\""+value+"\"")+"/></w:rPr><w:t>Retained text</w:t></w:r></w:p></w:body></w:document>");
+            }
+            using var model=System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(OfficeDocuments.ReadDocx(strikeDocx)));
+            var html=OfficeDocuments.ModelHtml(model.RootElement);
+            check(html.Contains("Retained text")&&html.Contains("line-through")==enabled,"Word strikethrough flag '"+value+"' changed the exported text's formatting");
+        }
         var srt="1\r\n00:00:01,005 --> 00:00:02,230\r\n<b>Türkçe 🍐</b>\r\n\r\n2\r\n00:00:03,000 --> 00:00:04,000\r\nSecond line\r\n";
         var vtt=SubtitleCodec.Convert(srt,"vtt");check(vtt.StartsWith("WEBVTT",StringComparison.Ordinal)&&vtt.Contains("00:00:01.005"),"SRT/VTT timestamps changed");check(SubtitleCodec.Parse(SubtitleCodec.Convert(vtt,"srt")).Length==2,"Subtitle round trip lost cues");check(SubtitleCodec.Convert(vtt,"txt").Contains("Türkçe 🍐")&&!SubtitleCodec.Convert(vtt,"txt").Contains("<b>"),"Subtitle plain text failed");
         foreach(var header in new[]{"WEBVTT","\uFEFFWEBVTT captions"})foreach(var newline in new[]{"\n","\r\n"})foreach(var payload in new[]{"42","Year\n1999"})

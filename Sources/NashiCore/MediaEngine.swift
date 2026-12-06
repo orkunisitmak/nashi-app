@@ -35,7 +35,7 @@ public struct MediaInfo: Sendable, Equatable {
     public let streams: [MediaStream]
     public let chapters: [MediaChapter]
     public let metadata: [String: String]
-    public var video: MediaStream? { streams.first { $0.kind == "video" && ($0.width ?? 0) > 0 } }
+    public var video: MediaStream? { streams.first { $0.kind == "video" && !$0.isAttachedPicture && ($0.width ?? 0) > 0 } }
     public var audio: MediaStream? { streams.first { $0.kind == "audio" } }
     public var hasVideo: Bool { video != nil }
     public var hasAudio: Bool { audio != nil }
@@ -113,14 +113,20 @@ public enum MediaEngine {
         let output = try outputURL(input, ext: ext, suffix: " Metadata", options: options)
         var arguments = ["-i", input.path, "-map", "0", "-c", "copy"]
         if removeAll {
-            // Timed data tracks can retain chapter text, GPS, or camera telemetry after tag removal.
-            arguments += ["-map", "-0:d?", "-map_metadata", "-1", "-map_metadata:s", "-1", "-map_chapters", "-1", "-fflags", "+bitexact", "-flags:v", "+bitexact", "-flags:a", "+bitexact"]
+            // Timed data tracks and container attachments (e.g. MKV embedded files/fonts) can retain
+            // telemetry, filenames or embedded payloads after tag removal (and break MKV muxing once
+            // stream metadata like mimetype is cleared).
+            arguments += ["-map", "-0:d?", "-map", "-0:t?", "-map_metadata", "-1", "-map_metadata:s", "-1", "-map_chapters", "-1", "-fflags", "+bitexact", "-flags:v", "+bitexact", "-flags:a", "+bitexact"]
             // Album artwork is stored as an attached video stream rather than
             // a text tag. Remove that metadata image while retaining real video.
             for stream in info.streams where stream.isAttachedPicture {
                 arguments += ["-map", "-0:\(stream.index)"]
             }
         }
+        // The MP4 muxer has no sample entry for codec-less data tracks (such as GoPro timecode and
+        // firmware data) and refuses the whole copy, so those tracks cannot be kept in this container.
+        let unwritable = !removeAll && ["mp4", "m4a", "m4v"].contains(ext) ? info.streams.filter { $0.kind == "data" && ["unknown", "none"].contains($0.codec) } : []
+        for stream in unwritable { arguments += ["-map", "-0:\(stream.index)"] }
         for key in metadata.keys.sorted() {
             guard let value = metadata[key], !key.isEmpty, !key.contains("\0"), !value.contains("\0") else { throw NashiError.invalidInput("Metadata fields cannot be empty or contain null characters.") }
             // Remove All already clears every tag and drops chapters, artwork and data tracks; the
@@ -131,9 +137,18 @@ public enum MediaEngine {
             guard !field.isEmpty, !field.contains("=") else { throw NashiError.invalidInput("Invalid metadata field: \(key)") }
             if removeAll, specifier.hasPrefix("-metadata:s:"), let index = Int(specifier.dropFirst("-metadata:s:".count)) {
                 // Stream specifiers address output streams; unmapped tracks shift later ones down.
-                let removed = Set(info.streams.filter { $0.kind == "data" || $0.isAttachedPicture }.map(\.index))
+                let removed = Set(info.streams.filter { $0.kind == "data" || $0.kind == "attachment" || $0.isAttachedPicture }.map(\.index))
                 guard !removed.contains(index) else { throw NashiError.invalidInput("Track \(index) is removed with all metadata: \(key)") }
                 specifier = "-metadata:s:\(index - removed.filter { $0 < index }.count)"
+            }
+            if !unwritable.isEmpty, specifier.hasPrefix("-metadata:s:"), let index = Int(specifier.dropFirst("-metadata:s:".count)) {
+                if let stream = unwritable.first(where: { $0.index == index }) {
+                    // The editor sends every listed field; an unchanged one is not an edit, but a
+                    // save must not report success for a change to a track that is left out.
+                    guard value == stream.metadata[field] ?? "" else { throw NashiError.invalidInput("Track \(index) cannot be kept in \(ext.uppercased()) files, so its \(field) cannot be changed: \(key)") }
+                    continue
+                }
+                specifier = "-metadata:s:\(index - unwritable.filter { $0.index < index }.count)"
             }
             arguments += [specifier, "\(field)=\(value)"]
         }
@@ -192,6 +207,21 @@ public enum MediaEngine {
         arguments += metadataArguments(options.metadata)
         try render(arguments, to: output, token: token, duration: info.duration, progress: progress)
         return [output]
+    }
+
+    /// Copies a QuickTime-compatible video stream unchanged while transcoding only incompatible audio to AAC in MP4.
+    static func remuxVideoWithAACAudio(_ input: URL, options: OperationOptions, token: CancellationToken, progress: @escaping ProgressHandler = {_,_ in}) throws -> URL {
+        let info = try inspect(input, token: token)
+        try requireVideo(info)
+        try validateQuality(options.quality)
+        try validateMediaPreferences(options)
+        let output = try outputURL(input, ext: "mp4", options: options)
+        var arguments = ["-i", input.path, "-map", "0:v:0", "-c:v", "copy", "-map", "0:a:0?"]
+        arguments += audioEncoding("m4a", quality: options.quality, bitrate: options.audioBitrate * 1000, source: info.audio)
+        arguments += ["-movflags", "+faststart"]
+        if options.preserveMetadata { arguments += ["-map_metadata", "0"] }
+        try render(arguments, to: output, token: token, duration: info.duration, progress: progress)
+        return output
     }
 
     public static func tool(_ kind: ToolKind, inputs: [URL], options: OperationOptions, token: CancellationToken, progress: @escaping ProgressHandler = {_,_ in}) throws -> [URL] {

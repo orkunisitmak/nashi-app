@@ -4,6 +4,16 @@ import PDFKit
 @testable import NashiCore
 
 final class AppLocalizationTests:XCTestCase {
+    func testWheelSettingsCopyIsTranslated() {
+        for source in ["Wheels","Only what you need.","Hide what you never use. The wheels share the space among the rest.","Click an item to hide or show it.","Preview with","At least one action stays visible.","Show all"] {
+            XCTAssertNotEqual(AppLocalization.text(source,language:"tr"),source,source)
+            XCTAssertNotEqual(AppLocalization.text(source,language:"fr"),source,source)
+        }
+        XCTAssertEqual(AppLocalization.text("4 of 6 visible",language:"tr"),"6 öğeden 4 tanesi görünüyor")
+        XCTAssertEqual(AppLocalization.text("4 of 6 visible",language:"fr"),"4 sur 6 visibles")
+        XCTAssertEqual(AppLocalization.text("Opens with ⇧ Shift while dragging files.",language:"tr"),"Dosya sürüklerken ⇧ Shift ile açılır.")
+        XCTAssertEqual(AppLocalization.text("Opens with ⌘⇧ Command + Shift while dragging files.",language:"fr"),"S’ouvre avec ⌘⇧ Command + Shift pendant le glissement de fichiers.")
+    }
     func testEveryToolAndWindowPlacementHasTurkishCopy() {
         for source in Array(FeatureCatalog.toolNames.values)+ToolKind.allCases.map(\.title)+WindowPlacement.allCases.map(\.title) {
             XCTAssertNotEqual(AppLocalization.text(source,language:"tr"),source,source)
@@ -12,6 +22,18 @@ final class AppLocalizationTests:XCTestCase {
         XCTAssertEqual(AppLocalization.text("Library",language:"tr"),"Kitaplık")
         XCTAssertEqual(AppLocalization.text("READ QR CODES",language:"tr"),"QR KODLARINI OKU")
         XCTAssertEqual(AppLocalization.text("Resize Image".uppercased(),language:"tr"),"GÖRSELİ BOYUTLANDIR")
+    }
+    func testEveryToolHasItsOwnTranslatedName() {
+        // Trim Video and Crop Video once both read "Videoyu Kırp" in Turkish.
+        let titles=Set(FeatureCatalog.toolNames.values).union(ToolKind.allCases.map(\.title))
+        for language in ["tr","fr"] {
+            let names=Dictionary(grouping:titles) { AppLocalization.text($0,language:language) }
+            for (name,sources) in names where sources.count>1 {
+                XCTFail("\(language): \(sources.sorted()) all read \"\(name)\"")
+            }
+        }
+        XCTAssertEqual(AppLocalization.text("Trim Video",language:"tr"),"Videoyu Kısalt")
+        XCTAssertEqual(AppLocalization.text("Crop Video",language:"tr"),"Videoyu Kırp")
     }
     func testWordBoundTemplatesDoNotSwallowProseOrTitles() {
         XCTAssertNotEqual(AppLocalization.text("Add or change files",language:"tr"),"Add or change dosya")
@@ -151,6 +173,14 @@ final class AppLocalizationTests:XCTestCase {
             XCTAssertEqual(AppLocalization.text(source,language:"tr"),source)
         }
     }
+    /// VoiceOver reads the menu bar icon's NSImage.accessibilityDescription, a plain String that NashiArtwork.menuIcon
+    /// looks up through L10n.text while an update is waiting.
+    func testMenuBarUpdateIconDescriptionIsTranslated() {
+        XCTAssertEqual(AppLocalization.text("Nashi update available",language:"tr"),"Nashi güncellemesi hazır")
+        XCTAssertEqual(AppLocalization.text("Nashi update available",language:"fr"),"Mise à jour de Nashi disponible")
+        XCTAssertEqual(AppLocalization.text("Nashi update available",language:"en"),"Nashi update available")
+        XCTAssertEqual(AppLocalization.text("Nashi",language:"tr"),"Nashi")
+    }
     /// Annotate Image: the Highlight tool name (ToolEditor's tool picker) and the parts of the canvas's VoiceOver value
     /// (ImageEditPreview.annotationCanvasValue), which is a String and is looked up part by part.
     func testAnnotationToolAndCanvasValueAreTranslated() {
@@ -253,7 +283,7 @@ final class AppLocalizationTests:XCTestCase {
     }
     /// Remove Metadata shows its refusal through LText, so every feature sentence needs its own catalog entry.
     func testMetadataCleanupRefusalsAreTranslated() {
-        for feature in ["form fields","embedded files","optional content layers","accessibility tags","custom page labels"] {
+        for feature in ["digital signatures","form fields","embedded files","optional content layers","accessibility tags","custom page labels"] {
             let source="This PDF contains \(feature). Metadata cleanup cannot safely preserve those features. No copy was exported."
             XCTAssertNotEqual(AppLocalization.text(source,language:"tr"),source,feature)
             XCTAssertNotEqual(AppLocalization.text(source,language:"fr"),source,feature)

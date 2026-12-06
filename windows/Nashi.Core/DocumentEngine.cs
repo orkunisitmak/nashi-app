@@ -48,7 +48,7 @@ public static partial class DocumentEngine
             }
             else if(tool=="removeMetadata")
             {
-                using var result=new PdfDocument();var copies=new Dictionary<PdfPage,PdfPage>();foreach(var page in source.Pages)copies[page]=result.AddPage(page);CopyOutlines(source,result,copies);CopyPageLabels(source,result);ClearAnnotationMetadata(result);result.Options.CompressContentStreams=true;result.Info.Title="";result.Info.Author="";result.Info.Subject="";result.Info.Keywords="";
+                using var result=new PdfDocument();var copies=new Dictionary<PdfPage,PdfPage>();foreach(var page in source.Pages){var copy=result.AddPage(page);copy.Elements.Remove("/Metadata");copies[page]=copy;}CopyOutlines(source,result,copies);CopyPageLabels(source,result);ClearAnnotationMetadata(result);result.Options.CompressContentStreams=true;result.Info.Title="";result.Info.Author="";result.Info.Subject="";result.Info.Keywords="";
                 var output=SafePaths.Unique(tx.StagingDirectory,Path.GetFileNameWithoutExtension(input)+(tool=="compress"?" Compressed.pdf":" Metadata.pdf"));result.Save(output);outputs.Add(output);
             }
             else throw new ArgumentException("Unknown PDF tool.");
@@ -80,7 +80,7 @@ public static partial class DocumentEngine
         // macOS's wording (PDFInterop.js), instead of the generic form message below. Signature
         // dictionaries may sit outside the form registry (a /Perms /DocMDP certification), so the whole
         // document is searched.
-        if(tool!="removeMetadata"&&Signed(source))throw new InvalidDataException("This PDF contains digital signatures. This page operation cannot safely preserve that feature. No copy was exported.");
+        if(Signed(source))throw new InvalidDataException(tool=="removeMetadata"?"This PDF contains digital signatures. Metadata cleanup cannot safely preserve those features. No copy was exported.":"This PDF contains digital signatures. This page operation cannot safely preserve that feature. No copy was exported.");
         var widgets=source.Pages.Cast<PdfPage>().Any(p=>p.Elements.GetArray("/Annots") is {} annotations&&annotations.Elements.Any(e=>(e is PdfSharp.Pdf.Advanced.PdfReference reference?reference.Value:e) is PdfDictionary annotation&&annotation.Elements.GetName("/Subtype")=="/Widget"));
         var attachments=catalog.GetDictionary("/Names")?.Elements.ContainsKey("/EmbeddedFiles")==true||catalog.ContainsKey("/AF")||catalog.ContainsKey("/Collection");
         // Some generators write an empty /AcroForm; only fields (or an XFA form) are lost.
