@@ -8,6 +8,7 @@ import ApplicationServices
 
 struct SettingsView:View {
     @ObservedObject var updater:AppUpdater
+    private let defaults:UserDefaults
     @State private var section=SettingsSection.general
     @State private var selectedFormat="jpg"
     @State private var formatSearch=""
@@ -31,8 +32,8 @@ struct SettingsView:View {
     @AppStorage("windowManagementEnabled") private var windowManagementEnabled=true
     @State private var windowAccessibility=AXIsProcessTrusted()
     @Environment(\.accessibilityReduceMotion) private var systemReducedMotion
-    init(updater:AppUpdater,showingUpdates:Bool=false,initialSection:SettingsSection = .general) {
-        self.updater=updater
+    init(updater:AppUpdater,showingUpdates:Bool=false,initialSection:SettingsSection = .general,defaults:UserDefaults = .standard) {
+        self.updater=updater;self.defaults=defaults
         _section=State(initialValue:showingUpdates ? .updates:initialSection)
     }
     private var terminalApplications:[(String,String)] {
@@ -48,7 +49,7 @@ struct SettingsView:View {
             Group {
                 switch section {
                 case .general:general
-                case .wheels:WheelSettingsView()
+                case .wheels:WheelSettingsView(defaults:defaults)
                 case .formats:formats
                 case .compatibility:CompatibilitySettingsView { format in selectedFormat=format;section = .formats }
                 case .folders:FolderSettingsView()

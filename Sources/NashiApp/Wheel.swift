@@ -16,8 +16,8 @@ struct WheelItem {
 /// Items people hid in Settings › Wheels, stored per wheel as ids (see WheelCustomization).
 enum WheelVisibility {
     static func key(_ mode:WheelMode)->String { switch mode { case .convert:return "hiddenWheelFormats";case .tools:return "hiddenWheelTools";case .actions:return "hiddenWheelActions" } }
-    static func hidden(_ mode:WheelMode)->Set<String> { Set(UserDefaults.standard.stringArray(forKey:key(mode)) ?? []) }
-    static func setHidden(_ ids:Set<String>,for mode:WheelMode) { UserDefaults.standard.set(ids.sorted(),forKey:key(mode)) }
+    static func hidden(_ mode:WheelMode,defaults:UserDefaults = .standard)->Set<String> { Set(defaults.stringArray(forKey:key(mode)) ?? []) }
+    static func setHidden(_ ids:Set<String>,for mode:WheelMode,defaults:UserDefaults = .standard) { defaults.set(ids.sorted(),forKey:key(mode)) }
 }
 
 extension WheelItem {

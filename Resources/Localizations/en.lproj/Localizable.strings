@@ -1316,6 +1316,7 @@
 "Grid" = "Grid";
 "HEIGHT" = "HEIGHT";
 "HELLO" = "HELLO";
+"HIDDEN" = "HIDDEN";
 "HIDE WHAT YOU NEVER USE. THE WHEELS SHARE THE SPACE AMONG THE REST." = "HIDE WHAT YOU NEVER USE. THE WHEELS SHARE THE SPACE AMONG THE REST.";
 "HIGHER QUALITY" = "HIGHER QUALITY";
 "HIGHLIGHT" = "HIGHLIGHT";
@@ -1325,6 +1326,7 @@
 "HUE" = "HUE";
 "Height" = "Height";
 "Hello" = "Hello";
+"Hidden" = "Hidden";
 "Hide what you never use. The wheels share the space among the rest." = "Hide what you never use. The wheels share the space among the rest.";
 "Higher Quality" = "Higher Quality";
 "Highlight" = "Highlight";
@@ -2268,6 +2270,7 @@
 "SHOW LESS" = "SHOW LESS";
 "SHOW NASHI IN FINDER" = "SHOW NASHI IN FINDER";
 "SHOW ORIGINAL" = "SHOW ORIGINAL";
+"SHOWN" = "SHOWN";
 "SILENCE THRESHOLD" = "SILENCE THRESHOLD";
 "SKIP TOUR" = "SKIP TOUR";
 "SLIDES" = "SLIDES";
@@ -2449,6 +2452,7 @@
 "Show in Finder" = "Show in Finder";
 "Show less" = "Show less";
 "Show original" = "Show original";
+"Shown" = "Shown";
 "Silence threshold" = "Silence threshold";
 "Skip tour" = "Skip tour";
 "Slides" = "Slides";

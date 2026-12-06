@@ -1316,6 +1316,7 @@
 "Grid" = "Izgara";
 "HEIGHT" = "YÜKSEKLİK";
 "HELLO" = "MERHABA";
+"HIDDEN" = "GİZLİ";
 "HIDE WHAT YOU NEVER USE. THE WHEELS SHARE THE SPACE AMONG THE REST." = "HİÇ KULLANMADIKLARINI GİZLE. ÇARKLAR ALANI KALANLARA PAYLAŞTIRIR.";
 "HIGHER QUALITY" = "DAHA YÜKSEK KALİTE";
 "HIGHLIGHT" = "VURGU";
@@ -1325,6 +1326,7 @@
 "HUE" = "RENK TONU";
 "Height" = "Yükseklik";
 "Hello" = "Merhaba";
+"Hidden" = "Gizli";
 "Hide what you never use. The wheels share the space among the rest." = "Hiç kullanmadıklarını gizle. Çarklar alanı kalanlara paylaştırır.";
 "Higher Quality" = "Daha Yüksek Kalite";
 "Highlight" = "Vurgu";
@@ -2268,6 +2270,7 @@
 "SHOW LESS" = "DAHA AZ GÖSTER";
 "SHOW NASHI IN FINDER" = "NASHI'Yİ FINDER'DA GÖSTER";
 "SHOW ORIGINAL" = "ORİJİNALİ GÖSTER";
+"SHOWN" = "GÖSTERİLİYOR";
 "SILENCE THRESHOLD" = "SESSİZLİK EŞİĞİ";
 "SKIP TOUR" = "TURU GEÇ";
 "SLIDES" = "SUNUMLAR";
@@ -2449,6 +2452,7 @@
 "Show in Finder" = "Finder'da Göster";
 "Show less" = "Daha az göster";
 "Show original" = "Orijinali göster";
+"Shown" = "Gösteriliyor";
 "Silence threshold" = "Sessizlik eşiği";
 "Skip tour" = "Turu geç";
 "Slides" = "Sunumlar";

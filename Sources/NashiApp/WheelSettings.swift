@@ -2,13 +2,19 @@ import SwiftUI
 import NashiCore
 
 /// Settings › Wheels: hide the convert targets, tools and file actions someone never uses.
+/// The UI audit passes its per-cell suite as `defaults`, so a capture never reads or writes the user's choices.
 struct WheelSettingsView:View {
+    let defaults:UserDefaults
     @State private var mode=WheelMode.convert
-    @State private var hidden:[WheelMode:Set<String>]=Dictionary(uniqueKeysWithValues:WheelMode.allCases.map{($0,WheelVisibility.hidden($0))})
+    @State private var hidden:[WheelMode:Set<String>]
     @State private var convertSample=WheelCustomization.convertSamples[0]
     @State private var toolSample=WheelCustomization.toolSamples[0]
     @AppStorage("conversionFanTheme") private var fanTheme="glass"
     @AppStorage("appLanguage") private var language="en"
+    init(defaults:UserDefaults = .standard) {
+        self.defaults=defaults
+        _hidden=State(initialValue:Dictionary(uniqueKeysWithValues:WheelMode.allCases.map{($0,WheelVisibility.hidden($0,defaults:defaults))}))
+    }
     private struct Entry:Identifiable { let id:String;let title:String }
     private var groups:[(String,[Entry])] {
         switch mode {
@@ -18,11 +24,12 @@ struct WheelSettingsView:View {
         }
     }
     private var sample:WheelSample? { mode == .convert ? convertSample:mode == .tools ? toolSample:nil }
-    private var hiddenHere:Set<String> { hidden[mode] ?? [] }
+    // The Actions wheel shows everything when every action is hidden (WheelItem.fileItems), so the chips and counter say the same.
+    private var hiddenHere:Set<String> { let ids=hidden[mode] ?? [];return mode == .actions && FileAction.allCases.allSatisfy{ids.contains($0.rawValue)} ? []:ids }
     private var total:Int { groups.reduce(0){$0+$1.1.count} }
     private var visibleCount:Int { groups.flatMap(\.1).filter{!hiddenHere.contains($0.id)}.count }
     private var lastAction:Bool { mode == .actions && visibleCount == 1 }
-    private func chord(_ mode:WheelMode)->ModifierChord { ModifierPreferences.chord(for:mode == .convert ? .conversions:mode == .tools ? .tools:.actions) }
+    private func chord(_ mode:WheelMode)->ModifierChord { ModifierPreferences.chord(for:mode == .convert ? .conversions:mode == .tools ? .tools:.actions,defaults:defaults) }
     var body:some View {
         ScrollView { VStack(alignment:.leading,spacing:18) {
             NashiPageHeading(eyebrow:"Wheels",title:"Only what you need.",subtitle:"Hide what you never use. The wheels share the space among the rest.").padding(.bottom,4)
@@ -68,7 +75,7 @@ struct WheelSettingsView:View {
         if mode == .convert,!FeatureCatalog.formats(for:convertSample.inputs).contains(id),let next=WheelCustomization.firstConvertSample(showing:id) { convertSample=next }
         if mode == .tools,let tool=ToolKind(rawValue:id),!FeatureCatalog.tools(for:toolSample.inputs).contains(tool),let next=WheelCustomization.firstToolSample(showing:tool) { toolSample=next }
     }
-    private func save(_ ids:Set<String>) { hidden[mode]=ids;WheelVisibility.setHidden(ids,for:mode) }
+    private func save(_ ids:Set<String>) { hidden[mode]=ids;WheelVisibility.setHidden(ids,for:mode,defaults:defaults) }
 }
 
 /// Wraps chips onto as many lines as the width needs.

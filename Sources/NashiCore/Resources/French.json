@@ -1520,5 +1520,7 @@
   "Clear Library history?": "Effacer l’historique de la bibliothèque ?",
   "This removes history entries. Your files stay on disk.": "Les entrées de l’historique seront supprimées. Vos fichiers restent sur le disque.",
   "Remove from history": "Retirer de l’historique",
-  "Library history could not be saved.": "L’historique de la bibliothèque n’a pas pu être enregistré."
+  "Library history could not be saved.": "L’historique de la bibliothèque n’a pas pu être enregistré.",
+  "Shown": "Affiché",
+  "Hidden": "Masqué"
 }

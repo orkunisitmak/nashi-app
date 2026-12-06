@@ -1316,6 +1316,7 @@
 "Grid" = "Grille";
 "HEIGHT" = "HAUTEUR";
 "HELLO" = "BONJOUR";
+"HIDDEN" = "MASQUÉ";
 "HIDE WHAT YOU NEVER USE. THE WHEELS SHARE THE SPACE AMONG THE REST." = "MASQUEZ CE QUE VOUS N’UTILISEZ JAMAIS. LES ROUES PARTAGENT L’ESPACE ENTRE LES AUTRES.";
 "HIGHER QUALITY" = "MEILLEURE QUALITÉ";
 "HIGHLIGHT" = "SURLIGNAGE";
@@ -1325,6 +1326,7 @@
 "HUE" = "TEINTE";
 "Height" = "Hauteur";
 "Hello" = "Bonjour";
+"Hidden" = "Masqué";
 "Hide what you never use. The wheels share the space among the rest." = "Masquez ce que vous n’utilisez jamais. Les roues partagent l’espace entre les autres.";
 "Higher Quality" = "Meilleure qualité";
 "Highlight" = "Surlignage";
@@ -2268,6 +2270,7 @@
 "SHOW LESS" = "AFFICHER MOINS";
 "SHOW NASHI IN FINDER" = "AFFICHER NASHI DANS LE FINDER";
 "SHOW ORIGINAL" = "AFFICHER L’ORIGINAL";
+"SHOWN" = "AFFICHÉ";
 "SILENCE THRESHOLD" = "SEUIL DE SILENCE";
 "SKIP TOUR" = "PASSER LA VISITE";
 "SLIDES" = "DIAPOSITIVES";
@@ -2449,6 +2452,7 @@
 "Show in Finder" = "Afficher dans le Finder";
 "Show less" = "Afficher moins";
 "Show original" = "Afficher l’original";
+"Shown" = "Affiché";
 "Silence threshold" = "Seuil de silence";
 "Skip tour" = "Passer la visite";
 "Slides" = "Diapositives";

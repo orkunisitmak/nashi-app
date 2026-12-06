@@ -1524,5 +1524,7 @@
   "Clear Library history?": "Kitaplık geçmişi temizlensin mi?",
   "This removes history entries. Your files stay on disk.": "Bu işlem geçmiş kayıtlarını kaldırır. Dosyaların diskte kalır.",
   "Remove from history": "Geçmişten kaldır",
-  "Library history could not be saved.": "Kitaplık geçmişi kaydedilemedi."
+  "Library history could not be saved.": "Kitaplık geçmişi kaydedilemedi.",
+  "Shown": "Gösteriliyor",
+  "Hidden": "Gizli"
 }

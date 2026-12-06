@@ -17,6 +17,11 @@ public static class WheelCustomization
     public static readonly WheelSample[] ConvertSamples=[WheelSample.Of("png"),WheelSample.Of("mp3"),WheelSample.Of("mp4"),WheelSample.Of("gif"),WheelSample.Of("docx"),WheelSample.Of("pdf"),WheelSample.Of("xlsx"),WheelSample.Of("srt"),WheelSample.Of("vtt"),WheelSample.Of("zip"),WheelSample.Of("tar")];
     public static readonly WheelSample[] ToolSamples=[WheelSample.Of("png"),WheelSample.Of("mp3"),WheelSample.Of("mp4"),WheelSample.Of("pdf"),WheelSample.Of("zip"),WheelSample.Of("png","png"),WheelSample.Of("mp4","mp4"),WheelSample.Of("pdf","pdf")];
     public static readonly string[] Actions=["share","float","copy","move","copyPath","terminal"];
+    /// <summary>The centre caption of a file wheel. It follows the mode, so hiding Float never turns File actions into Tools.</summary>
+    public static string Title(string mode)=>mode=="convert"?"Convert":mode=="actions"?"File actions":"Tools";
+    public const string NoTools="No tools for this file type";
+    /// <summary>What Settings shows as hidden. With every action hidden the Actions wheel shows them all (keepOne), so none counts as hidden.</summary>
+    public static HashSet<string> EffectiveHidden(string mode,IEnumerable<string> hidden){var set=hidden.ToHashSet();return mode=="actions"&&Actions.All(set.Contains)?[]:set;}
     // The Windows editors open three tools under older ids; Settings always stores the catalog id.
     private static readonly Dictionary<string,string> EditorIds=new(){["cropImage"]="crop",["annotateImage"]="annotate",["mergePDF"]="mergePDFs"};
     public static string EditorToolId(string tool)=>EditorIds.GetValueOrDefault(tool,tool);

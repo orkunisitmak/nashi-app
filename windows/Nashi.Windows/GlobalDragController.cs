@@ -160,5 +160,5 @@ internal sealed class GlobalDropWheel:Window
     }
     private void Highlight(int index){var paths=canvas.Children.OfType<System.Windows.Shapes.Path>().ToArray();for(var n=0;n<paths.Length;n++){paths[n].Fill=Theme.Brush(n==index?"Sage":"Inset");paths[n].Stroke=Theme.Brush(n==index?"Gold":"Line");}}
     private bool noTools,linkDrag;
-    private void Build(IReadOnlyList<ToolChoice> tools)=>WheelPresentation.Draw(canvas,tools,linkDrag?"Web media":tools.Count==0?(noTools?"No tools for this file type":"Keep dragging\nDrop a file or link"):mode=="convert"?"Convert":mode=="actions"?"File actions":"Tools",Revealed);
+    private void Build(IReadOnlyList<ToolChoice> tools)=>WheelPresentation.Draw(canvas,tools,linkDrag?"Web media":tools.Count==0?(noTools?WheelCustomization.NoTools:"Keep dragging\nDrop a file or link"):WheelCustomization.Title(mode),Revealed);
 }
