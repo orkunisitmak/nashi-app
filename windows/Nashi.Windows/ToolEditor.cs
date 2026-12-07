@@ -160,7 +160,7 @@ public sealed partial class ToolEditor:Window
     private void Reset()
     {
         if(processingPreview){time.Text=L10n.Text("Wait for the processed preview to finish before resetting.");return;}
-        if(media is not null){if(processedPlayback)PlayOriginalPreview();player.Pause();playing=false;Seek(0);}
+        if(media is not null){if(processedPlayback)PlayOriginalPreview();player.Pause();playing=resumeAfterScrub=scrubMoved=false;Seek(0);}
         resetCompression?.Invoke();resetPhotoView?.Invoke();resetPreviewZoom?.Invoke();
         foreach(var pair in defaults)fields[pair.Key].Text=pair.Value;
         foreach(var choice in new[]{drawingTool,backdrop,collageLayout,redactionStyle,visualization,redactMode,bleepMode,sampleDepth,documentLayout,epubLayout,aspectRatio})choice.SelectedIndex=0;
