@@ -174,7 +174,7 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
     {
         RequireVideo(info);RequireAudio(info);
         var output=Output(directory,input,"mp4"," Audio");
-        await RenderAsync(["-i",Path.GetFullPath(input),"-map","0:v:0","-map","0:a:0","-c:v","copy","-c:a","aac","-b:a","192k","-movflags","+faststart"],output,info.Duration,p=>progress?.Report(p with{Label="Preparing audio…"}),token);
+        await RenderAsync(["-i",Path.GetFullPath(input),"-map","0:"+info.Video!.Index,"-map","0:a:0","-c:v","copy","-c:a","aac","-b:a","192k","-movflags","+faststart"],output,info.Duration,p=>progress?.Report(p with{Label="Preparing audio…"}),token);
         return output;
     }
 
