@@ -170,6 +170,14 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
         var published = transaction.Publish(outputs,token); progress?.Report(new(1,"Done")); return published;
     }
 
+    public async Task<string> RemuxWithAacAudioAsync(string input,MediaInfo info,string directory,IProgress<OperationProgress>? progress=null,CancellationToken token=default)
+    {
+        RequireVideo(info);RequireAudio(info);
+        var output=Output(directory,input,"mp4"," Audio");
+        await RenderAsync(["-i",Path.GetFullPath(input),"-map","0:v:0","-map","0:a:0","-c:v","copy","-c:a","aac","-b:a","192k","-movflags","+faststart"],output,info.Duration,p=>progress?.Report(p with{Label="Preparing audio…"}),token);
+        return output;
+    }
+
     public async Task<IReadOnlyList<string>> ToolAsync(string tool,IReadOnlyList<string> inputs,string destination,
         MediaOptions options,IProgress<OperationProgress>? progress = null,CancellationToken token = default)
     {
