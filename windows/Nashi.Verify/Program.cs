@@ -384,7 +384,7 @@ if(Environment.GetEnvironmentVariable("NASHI_VERIFY_FFMPEG") is {} encoder && En
         {var gifSource=Path.Combine(directory,$"GIF source {gifSize} {gifSar.Replace('/',' ')}.mp4");await ProcessRunner.RunAsync(encoder,["-v","error","-f","lavfi","-i",$"testsrc2=size={gifSize}:rate=12:duration=0.5,setsar={gifSar}","-c:v","libx264","-pix_fmt","yuv420p",gifSource]);var gifShaped=(await engine.InspectAsync((await engine.ConvertAsync([gifSource],"gif",directory,new()))[0])).Video;Check($"{gifShaped?.Width}x{gifShaped?.Height}"==gifShape,$"A {gifSize} video with {gifSar} pixels became a {gifShaped?.Width}x{gifShaped?.Height} GIF instead of {gifShape}");}
         var portrait=Path.Combine(directory,"Portrait.mp4");
         await ProcessRunner.RunAsync(encoder,["-v","error","-display_rotation:v:0","90","-i",source,"-map","0","-c","copy",portrait]);
-        var portraitInfo=await engine.InspectAsync(portrait);Check(portraitInfo.Video?.Width==72&&portraitInfo.Video.Height==128,"Portrait display dimensions ignored rotation");
+        var portraitInfo=await engine.InspectAsync(portrait);Check(portraitInfo.Video?.Width==72&&portraitInfo.Video.Height==128,"Portrait display dimensions ignored rotation");Check(portraitInfo.Video?.Rotation==270,"Portrait rotation was not reported clockwise");
         var portraitCrop=await engine.ToolAsync("cropVideo",[portrait],directory,new(){Regions=[new(0,0,32,100)]});var portraitCropped=await engine.InspectAsync(portraitCrop[0]);
         Check(portraitCropped.Video?.Width==32&&portraitCropped.Video.Height==100,"Portrait crop used encoded instead of displayed bounds");
         var finalHash=System.Security.Cryptography.SHA256.HashData(await File.ReadAllBytesAsync(source));

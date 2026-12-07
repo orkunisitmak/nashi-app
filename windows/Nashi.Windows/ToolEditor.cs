@@ -51,6 +51,7 @@ public sealed partial class ToolEditor:Window
         duration=media?.Duration??1;
         if(media is not null)
         {
+            player.MediaOpened+=(_,_)=>OrientPlayer();
             player.ScrubbingEnabled=true;player.Loaded+=(_,_)=>{player.Play();player.Pause();};player.MediaFailed+=async(_,_)=>await CreatePreviewProxy();
             if(tool is "trimVideo" or "trimAudio" or "redactAudio")
             {
@@ -124,6 +125,17 @@ public sealed partial class ToolEditor:Window
         duration=player.NaturalDuration.TimeSpan.TotalSeconds;syncingScrubber=true;scrubber.Maximum=duration;syncingScrubber=false;
         if(fields.TryGetValue("End",out var end)&&end.Text==defaults["End"])end.Text=defaults["End"]=MediaTimecode.Format(duration);
         try{SyncTimeline();}catch(ArgumentException){}
+    }
+    // MediaElement ignores the rotation phones store with portrait videos, while FFmpeg applies it to frames and exports.
+    // Turn the player only while it shows the unturned shape, so the FFmpeg-made proxy and processed previews stay upright.
+    private void OrientPlayer()
+    {
+        if(media?.Video is not {Rotation:90 or 270,Width:{} width,Height:{} height} video)return;
+        var turn=!processedPlayback&&width!=height&&player.NaturalVideoWidth!=player.NaturalVideoHeight&&(player.NaturalVideoWidth>player.NaturalVideoHeight)!=(width>height);
+        player.LayoutTransform=turn?new RotateTransform(video.Rotation):Transform.Identity;
+        // A layout transform swaps the axes, so the size the editor gives the player is swapped with it.
+        (double across,double down)=bitmap is null?(double.NaN,260d):(bitmap.PixelWidth,bitmap.PixelHeight);
+        (player.Width,player.Height)=turn?(down,across):(across,down);
     }
     private void Field(string name,double value)=>TextField(name,name is "Start" or "End"?MediaTimecode.Format(value):Number(value));
     private void TextField(string name,string value)
