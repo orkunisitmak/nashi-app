@@ -14,7 +14,7 @@ public sealed partial class ToolEditor:Window
     private readonly string tool;private readonly BitmapSource? bitmap;private readonly Dictionary<string,TextBox> fields=[];private readonly Dictionary<string,string> defaults=[];
     private readonly ComboBox format=new();private readonly ComboBox drawingTool=new(){ItemsSource=new[]{"Marker","Rectangle"},SelectedIndex=0};
     private readonly Canvas drawing=new(){Background=Brushes.Transparent,Focusable=true};private Rectangle? selection,activeRectangle;private Polyline? activeStroke;private Point origin;private bool dragging;
-    private readonly MediaElement player=new(){LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Close,Stretch=Stretch.Uniform,Height=260};private bool playing;private bool syncingScrubber;private bool resumeAfterScrub;private long scrubHoldUntil;
+    private readonly MediaElement player=new(){LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Close,Stretch=Stretch.Uniform,Height=260};private bool playing;private bool syncingScrubber;private bool resumeAfterScrub,scrubbing,scrubMoved;private long scrubHoldUntil;
     private readonly Slider scrubber=new(){Minimum=0,IsMoveToPointEnabled=true,Margin=new(4,12,4,8),ToolTip="Preview position"};
     private readonly StackPanel previewStack=new();
     private readonly RangeTimeline timeline=new();private readonly TextBlock time=new(){Margin=new(4,6,4,10)};private double duration=1;
@@ -66,7 +66,7 @@ public sealed partial class ToolEditor:Window
             {
                 var comparison=new StackPanel{Orientation=Orientation.Horizontal};comparison.Children.Add(MainWindow.Button("Original",PlayOriginalPreview));processedButton=MainWindow.Button(tool=="splitVideo"?"Play Result":tool=="audioToVideo"?"Preview Visualization":"Preview Processed",async()=>await PreviewProcessed());comparison.Children.Add(processedButton);previewStack.Children.Add(comparison);
             }
-            syncingScrubber=true;scrubber.Maximum=duration;syncingScrubber=false;scrubber.ValueChanged+=(_,_)=>{if(!syncingScrubber){Seek(scrubber.Value);scrubHoldUntil=Environment.TickCount64+700;}};scrubber.AddHandler(System.Windows.Controls.Primitives.Thumb.DragStartedEvent,new System.Windows.Controls.Primitives.DragStartedEventHandler((_,_)=>{resumeAfterScrub=playing;if(playing){player.Pause();playing=false;}player.IsMuted=true;}),true);scrubber.AddHandler(System.Windows.Controls.Primitives.Thumb.DragCompletedEvent,new System.Windows.Controls.Primitives.DragCompletedEventHandler((_,_)=>{Seek(scrubber.Value);player.IsMuted=false;if(resumeAfterScrub){player.Play();playing=true;}}),true);previewStack.Children.Add(scrubber);
+            syncingScrubber=true;scrubber.Maximum=duration;syncingScrubber=false;scrubber.ValueChanged+=(_,_)=>{if(!syncingScrubber){scrubMoved=true;Seek(scrubber.Value);scrubHoldUntil=Environment.TickCount64+700;}};scrubber.AddHandler(System.Windows.Controls.Primitives.Thumb.DragStartedEvent,new System.Windows.Controls.Primitives.DragStartedEventHandler((_,_)=>{scrubbing=true;scrubMoved=false;resumeAfterScrub=playing;if(playing){player.Pause();playing=false;}player.IsMuted=true;}),true);scrubber.AddHandler(System.Windows.Controls.Primitives.Thumb.DragCompletedEvent,new System.Windows.Controls.Primitives.DragCompletedEventHandler((_,_)=>EndScrub()),true);previewStack.Children.Add(scrubber);
             if(tool is "trimAudio" or "trimVideo" or "redactAudio")previewStack.Children.Add(MainWindow.Button("Play selected range",PlayRange));
             previewStack.Children.Add(L10n.Label(new TextBlock{Text=MediaShortcutHint,TextWrapping=TextWrapping.Wrap,Foreground=Theme.Brush("Muted")}));
         }
@@ -105,7 +105,7 @@ public sealed partial class ToolEditor:Window
         var clock=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(100)};
         clock.Tick+=(_,_)=>{if(!scrubber.IsMouseCaptureWithin&&Environment.TickCount64>=scrubHoldUntil){syncingScrubber=true;scrubber.Value=Math.Clamp(player.Position.TotalSeconds,0,duration);syncingScrubber=false;}if(playing){time.Text=$"{player.Position:mm\\:ss\\.fff} / {TimeSpan.FromSeconds(duration):mm\\:ss\\.fff}";if(playingRange&&player.Position.TotalSeconds>=rangePlaybackEnd){player.Pause();playing=false;playingRange=false;}}};
         player.MediaEnded+=(_,_)=>{playing=false;player.Pause();};clock.Start();
-        PreviewKeyDown+=OnKey;Closed+=(_,_)=>{clock.Stop();player.Close();previewLifetime.Cancel();DeletePreviewFiles();};
+        PreviewKeyDown+=OnKey;Closed+=(_,_)=>{clock.Stop();resumeAfterScrub=false;player.Close();previewLifetime.Cancel();DeletePreviewFiles();};
     }
     private static string Number(double n)=>n.ToString("0.###",CultureInfo.CurrentCulture);
     // Fields show milliseconds, so the default End can round up to half a millisecond
@@ -238,6 +238,16 @@ public sealed partial class ToolEditor:Window
         }
     }
     private void Seek(double seconds){scrubHoldUntil=0;playingRange=false;player.Position=TimeSpan.FromSeconds(Math.Clamp(seconds,0,duration));time.Text=$"{player.Position:mm\\:ss\\.fff} / {TimeSpan.FromSeconds(duration):mm\\:ss\\.fff}";}
+    // A click that never moves the thumb must not seek: Seek clears the range limit, and "Play selected range" would run past its end.
+    // Released at the very end there is nothing left to play, so stay paused and let the next Space start over.
+    private void EndScrub()
+    {
+        scrubbing=false;if(scrubMoved)Seek(scrubber.Value);player.IsMuted=false;
+        if(resumeAfterScrub&&(scrubMoved?scrubber.Value:player.Position.TotalSeconds)<duration-.001){player.Play();playing=true;}
+        resumeAfterScrub=false;
+    }
+    // A processed preview can finish while the thumb is held. Show its first frame and start playing on release.
+    private void StartPreview(){player.Play();if(scrubbing){player.Pause();resumeAfterScrub=true;}else playing=true;}
     // Seek clears the range limit, so pause first instead of playing past the selected end.
     private void ShowRangeEdge(double seconds){if(playing){player.Pause();playing=false;}Seek(seconds);}
     private void TogglePlayback(){playingRange=false;if(playing){player.Pause();playing=false;}else{if(player.Position.TotalSeconds>=duration-.001)Seek(0);player.Play();playing=true;}}
