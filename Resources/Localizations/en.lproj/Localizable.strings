@@ -21,6 +21,8 @@
 "%@ is not installed." = "%@ is not installed.";
 "%@ is structural or read-only metadata." = "%@ is structural or read-only metadata.";
 "%@ items" = "%@ items";
+"%@ of %@ visible" = "%@ of %@ visible";
+"%@ of %lld visible" = "%@ of %lld visible";
 "%@ percent" = "%@ percent";
 "%@ photos" = "%@ photos";
 "%@ ready to paste." = "%@ ready to paste.";
@@ -56,6 +58,8 @@
 "%lld is not installed." = "%lld is not installed.";
 "%lld is structural or read-only metadata." = "%lld is structural or read-only metadata.";
 "%lld items" = "%lld items";
+"%lld of %@ visible" = "%lld of %@ visible";
+"%lld of %lld visible" = "%lld of %lld visible";
 "%lld percent" = "%lld percent";
 "%lld photos" = "%lld photos";
 "%lld ready to paste." = "%lld ready to paste.";
@@ -247,6 +251,7 @@
 "ARROW" = "ARROW";
 "ASK EACH TIME" = "ASK EACH TIME";
 "ASPECT RATIO" = "ASPECT RATIO";
+"AT LEAST ONE ACTION STAYS VISIBLE." = "AT LEAST ONE ACTION STAYS VISIBLE.";
 "ATTACH TO EDGE" = "ATTACH TO EDGE";
 "AUDIO" = "AUDIO";
 "AUDIO BITRATE" = "AUDIO BITRATE";
@@ -343,6 +348,7 @@
 "Arrow" = "Arrow";
 "Ask each time" = "Ask each time";
 "Aspect ratio" = "Aspect ratio";
+"At least one action stays visible." = "At least one action stays visible.";
 "Attach to Edge" = "Attach to Edge";
 "Audio" = "Audio";
 "Audio Channels" = "Audio Channels";
@@ -515,6 +521,7 @@
 "CLEAR HISTORY" = "CLEAR HISTORY";
 "CLEAR LIBRARY HISTORY?" = "CLEAR LIBRARY HISTORY?";
 "CLEAR SELECTION" = "CLEAR SELECTION";
+"CLICK AN ITEM TO HIDE OR SHOW IT." = "CLICK AN ITEM TO HIDE OR SHOW IT.";
 "CLIPBOARD IS BUSY. TRY AGAIN." = "CLIPBOARD IS BUSY. TRY AGAIN.";
 "CLIPBOARD IS BUSY. TRY PASTE AGAIN." = "CLIPBOARD IS BUSY. TRY PASTE AGAIN.";
 "CLOSE" = "CLOSE";
@@ -723,6 +730,7 @@
 "Clear Library history?" = "Clear Library history?";
 "Clear Selection" = "Clear Selection";
 "Clear history" = "Clear history";
+"Click an item to hide or show it." = "Click an item to hide or show it.";
 "Clip %@" = "Clip %@";
 "Clip %lld" = "Clip %lld";
 "Clipboard is busy. Try Paste again." = "Clipboard is busy. Try Paste again.";
@@ -1122,6 +1130,7 @@
 "FILE ACTIONS" = "FILE ACTIONS";
 "FILE ACTIONS WHEEL" = "FILE ACTIONS WHEEL";
 "FILE ACTIONS · WHILE DRAGGING" = "FILE ACTIONS · WHILE DRAGGING";
+"FILE NAME" = "FILE NAME";
 "FILE ORDER" = "FILE ORDER";
 "FILE PATHS COPIED." = "FILE PATHS COPIED.";
 "FILE SIZE" = "FILE SIZE";
@@ -1198,6 +1207,7 @@
 "File actions" = "File actions";
 "File actions wheel" = "File actions wheel";
 "File actions · while dragging" = "File actions · while dragging";
+"File name" = "File name";
 "File order" = "File order";
 "File paths copied." = "File paths copied.";
 "File size" = "File size";
@@ -1308,6 +1318,8 @@
 "Grid" = "Grid";
 "HEIGHT" = "HEIGHT";
 "HELLO" = "HELLO";
+"HIDDEN" = "HIDDEN";
+"HIDE WHAT YOU NEVER USE. THE WHEELS SHARE THE SPACE AMONG THE REST." = "HIDE WHAT YOU NEVER USE. THE WHEELS SHARE THE SPACE AMONG THE REST.";
 "HIGHER QUALITY" = "HIGHER QUALITY";
 "HIGHLIGHT" = "HIGHLIGHT";
 "HIGHLIGHTS" = "HIGHLIGHTS";
@@ -1316,6 +1328,8 @@
 "HUE" = "HUE";
 "Height" = "Height";
 "Hello" = "Hello";
+"Hidden" = "Hidden";
+"Hide what you never use. The wheels share the space among the rest." = "Hide what you never use. The wheels share the space among the rest.";
 "Higher Quality" = "Higher Quality";
 "Highlight" = "Highlight";
 "Highlights" = "Highlights";
@@ -1616,6 +1630,7 @@
 "NEW FEATURES AND SMALL IMPROVEMENTS, DELIVERED RIGHT HERE." = "NEW FEATURES AND SMALL IMPROVEMENTS, DELIVERED RIGHT HERE.";
 "NEXT" = "NEXT";
 "NEXT FRAME" = "NEXT FRAME";
+"NEXT IMAGE" = "NEXT IMAGE";
 "NEXT PAGE" = "NEXT PAGE";
 "NEXT, DOWNLOAD THE MISSING TOOLS FOR MEDIA AND OFFICE FILES. TOOLS ALREADY ON YOUR COMPUTER DO NOT NEED ANOTHER DOWNLOAD." = "NEXT, DOWNLOAD THE MISSING TOOLS FOR MEDIA AND OFFICE FILES. TOOLS ALREADY ON YOUR COMPUTER DO NOT NEED ANOTHER DOWNLOAD.";
 "NICE FILES.\nNO FUSS." = "NICE FILES.\nNO FUSS.";
@@ -1673,6 +1688,7 @@
 "New features and small improvements, delivered right here." = "New features and small improvements, delivered right here.";
 "Next" = "Next";
 "Next frame" = "Next frame";
+"Next image" = "Next image";
 "Next page" = "Next page";
 "Next, download the missing tools for media and Office files. Tools already on your computer do not need another download." = "Next, download the missing tools for media and Office files. Tools already on your computer do not need another download.";
 "Nice files.\nNo fuss." = "Nice files.\nNo fuss.";
@@ -1734,6 +1750,7 @@
 "ONE LAST STEP.\nSET UP YOUR TOOLS." = "ONE LAST STEP.\nSET UP YOUR TOOLS.";
 "ONE OR MORE MEDIA SETTINGS ARE OUTSIDE THEIR SUPPORTED RANGE." = "ONE OR MORE MEDIA SETTINGS ARE OUTSIDE THEIR SUPPORTED RANGE.";
 "ONE TOOL GROUP IS READY. DOWNLOAD THE REMAINING TOOLS TO FINISH SETUP." = "ONE TOOL GROUP IS READY. DOWNLOAD THE REMAINING TOOLS TO FINISH SETUP.";
+"ONLY WHAT YOU NEED." = "ONLY WHAT YOU NEED.";
 "OPEN" = "OPEN";
 "OPEN IN TERMINAL" = "OPEN IN TERMINAL";
 "OPEN LINK" = "OPEN LINK";
@@ -1778,6 +1795,7 @@
 "One last step.\nSet up your tools." = "One last step.\nSet up your tools.";
 "One or more media settings are outside their supported range." = "One or more media settings are outside their supported range.";
 "One tool group is ready. Download the remaining tools to finish setup." = "One tool group is ready. Download the remaining tools to finish setup.";
+"Only what you need." = "Only what you need.";
 "Open" = "Open";
 "Open Login Items" = "Open Login Items";
 "Open Nashi" = "Open Nashi";
@@ -1787,6 +1805,8 @@
 "Open wheel" = "Open wheel";
 "Opened in %@." = "Opened in %@.";
 "Opened in %lld." = "Opened in %lld.";
+"Opens with %@ while dragging files." = "Opens with %@ while dragging files.";
+"Opens with %lld while dragging files." = "Opens with %lld while dragging files.";
 "Optional. You can change this in Settings." = "Optional. You can change this in Settings.";
 "Organize PDF" = "Organize PDF";
 "Original" = "Original";
@@ -1876,9 +1896,12 @@
 "PREVIEW PROCESSED" = "PREVIEW PROCESSED";
 "PREVIEW READY · EXPORT USES YOUR ORIGINAL FILE." = "PREVIEW READY · EXPORT USES YOUR ORIGINAL FILE.";
 "PREVIEW RIGHT" = "PREVIEW RIGHT";
+"PREVIEW UNAVAILABLE" = "PREVIEW UNAVAILABLE";
 "PREVIEW USES THE FIRST 12 SECONDS. EXPORT INCLUDES THE FULL RECORDING." = "PREVIEW USES THE FIRST 12 SECONDS. EXPORT INCLUDES THE FULL RECORDING.";
 "PREVIEW VISUALIZATION" = "PREVIEW VISUALIZATION";
+"PREVIEW WITH" = "PREVIEW WITH";
 "PREVIOUS FRAME" = "PREVIOUS FRAME";
+"PREVIOUS IMAGE" = "PREVIOUS IMAGE";
 "PREVIOUS PAGE" = "PREVIOUS PAGE";
 "PRIORITY" = "PRIORITY";
 "PRIVATE REPOSITORY · TOKEN SAVED IN KEYCHAIN" = "PRIVATE REPOSITORY · TOKEN SAVED IN KEYCHAIN";
@@ -1893,7 +1916,11 @@
 "PUBLIC UPDATES WORK WITHOUT A TOKEN." = "PUBLIC UPDATES WORK WITHOUT A TOKEN.";
 "Padding" = "Padding";
 "Page %@" = "Page %@";
+"Page %@ of %@" = "Page %@ of %@";
+"Page %@ of %lld" = "Page %@ of %lld";
 "Page %lld" = "Page %lld";
+"Page %lld of %@" = "Page %lld of %@";
+"Page %lld of %lld" = "Page %lld of %lld";
 "Page numbers" = "Page numbers";
 "Page ranges" = "Page ranges";
 "Page ranges, for example 1-3, 5" = "Page ranges, for example 1-3, 5";
@@ -1965,10 +1992,13 @@
 "Preview Visualization" = "Preview Visualization";
 "Preview position" = "Preview position";
 "Preview ready · export uses your original file." = "Preview ready · export uses your original file.";
+"Preview unavailable" = "Preview unavailable";
 "Preview unavailable: %@" = "Preview unavailable: %@";
 "Preview unavailable: %lld" = "Preview unavailable: %lld";
 "Preview uses the first 12 seconds. Export includes the full recording." = "Preview uses the first 12 seconds. Export includes the full recording.";
+"Preview with" = "Preview with";
 "Previous frame" = "Previous frame";
+"Previous image" = "Previous image";
 "Previous page" = "Previous page";
 "Printing %@…" = "Printing %@…";
 "Printing %lld…" = "Printing %lld…";
@@ -2250,11 +2280,13 @@
 "SHARPNESS" = "SHARPNESS";
 "SHIFT LOCKS THE RATIO · RETURN CROPS\nDRAG INSIDE TO MOVE; DRAG A HANDLE TO RESIZE." = "SHIFT LOCKS THE RATIO · RETURN CROPS\nDRAG INSIDE TO MOVE; DRAG A HANDLE TO RESIZE.";
 "SHIFT TO CONVERT" = "SHIFT TO CONVERT";
+"SHOW ALL" = "SHOW ALL";
 "SHOW IN EXPLORER" = "SHOW IN EXPLORER";
 "SHOW IN FINDER" = "SHOW IN FINDER";
 "SHOW LESS" = "SHOW LESS";
 "SHOW NASHI IN FINDER" = "SHOW NASHI IN FINDER";
 "SHOW ORIGINAL" = "SHOW ORIGINAL";
+"SHOWN" = "SHOWN";
 "SILENCE THRESHOLD" = "SILENCE THRESHOLD";
 "SIZE" = "SIZE";
 "SIZE MAY LOWER THE RESOLUTION." = "SIZE MAY LOWER THE RESOLUTION.";
@@ -2433,10 +2465,12 @@
 "Show %lld in Finder" = "Show %lld in Finder";
 "Show Nashi in Finder" = "Show Nashi in Finder";
 "Show Original" = "Show Original";
+"Show all" = "Show all";
 "Show in Explorer" = "Show in Explorer";
 "Show in Finder" = "Show in Finder";
 "Show less" = "Show less";
 "Show original" = "Show original";
+"Shown" = "Shown";
 "Silence threshold" = "Silence threshold";
 "Size" = "Size";
 "Size may lower the resolution." = "Size may lower the resolution.";
@@ -2976,6 +3010,7 @@
 "WELCOME…" = "WELCOME…";
 "WHEEL FINISH" = "WHEEL FINISH";
 "WHEEL SIZE" = "WHEEL SIZE";
+"WHEELS" = "WHEELS";
 "WHITES" = "WHITES";
 "WIDTH" = "WIDTH";
 "WINDOW" = "WINDOW";
@@ -2984,6 +3019,7 @@
 "WINDOW MANAGEMENT · DRAG A TITLE BAR, THEN SHIFT OR ALT" = "WINDOW MANAGEMENT · DRAG A TITLE BAR, THEN SHIFT OR ALT";
 "WINDOWS COULD NOT ADD NASHI TO THE SYSTEM TRAY." = "WINDOWS COULD NOT ADD NASHI TO THE SYSTEM TRAY.";
 "WINDOWS COULD NOT CREATE A TRAY ICON." = "WINDOWS COULD NOT CREATE A TRAY ICON.";
+"WITHOUT .PDF. LEAVE EMPTY FOR THE DEFAULT NAME." = "WITHOUT .PDF. LEAVE EMPTY FOR THE DEFAULT NAME.";
 "WORKING…" = "WORKING…";
 "WRITING PDF…" = "WRITING PDF…";
 "Wait for the processed preview to finish before resetting." = "Wait for the processed preview to finish before resetting.";
@@ -2993,6 +3029,7 @@
 "Welcome…" = "Welcome…";
 "Wheel finish" = "Wheel finish";
 "Wheel size" = "Wheel size";
+"Wheels" = "Wheels";
 "Whites" = "Whites";
 "Width" = "Width";
 "Window" = "Window";
@@ -3001,6 +3038,7 @@
 "Window management · drag a title bar, then Shift or Alt" = "Window management · drag a title bar, then Shift or Alt";
 "Windows could not add Nashi to the system tray." = "Windows could not add Nashi to the system tray.";
 "Windows could not create a tray icon." = "Windows could not create a tray icon.";
+"Without .pdf. Leave empty for the default name." = "Without .pdf. Leave empty for the default name.";
 "Working…" = "Working…";
 "Writing PDF…" = "Writing PDF…";
 "X %@, Y %@, width %@, height %@" = "X %@, Y %@, width %@, height %@";
