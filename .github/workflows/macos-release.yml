@@ -1,0 +1,143 @@
+name: Signed and notarized macOS release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: CFBundleShortVersionString (for example 0.8.0)
+        required: true
+        type: string
+      build:
+        description: Numeric CFBundleVersion
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: macos-production-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 60
+    environment: macos-production
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate release inputs and credentials
+        shell: zsh
+        env:
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build }}
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          SPARKLE_PRIVATE_KEY_BASE64: ${{ secrets.SPARKLE_PRIVATE_KEY_BASE64 }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ '^[0-9]+\.[0-9]+\.[0-9]+$' ]] || { print -u2 'version must be x.y.z'; exit 1; }
+          [[ "$BUILD" =~ '^[0-9]+$' ]] || { print -u2 'build must be numeric'; exit 1; }
+          for name in APPLE_CERTIFICATE_BASE64 APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_TEAM_ID APPLE_API_KEY_BASE64 APPLE_API_KEY_ID APPLE_API_ISSUER_ID SPARKLE_PRIVATE_KEY_BASE64; do
+            [[ -n "${(P)name}" ]] || { print -u2 "Missing required secret: $name"; exit 1; }
+          done
+          [[ "$APPLE_SIGNING_IDENTITY" =~ '^[0-9A-Fa-f]{40}$' ]] || { print -u2 'APPLE_SIGNING_IDENTITY must be the certificate SHA-1'; exit 1; }
+          [[ "$APPLE_TEAM_ID" =~ '^[A-Z0-9]{10}$' ]] || { print -u2 'APPLE_TEAM_ID must be 10 characters'; exit 1; }
+
+      - name: Import Developer ID certificate
+        shell: zsh
+        env:
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          SPARKLE_PRIVATE_KEY_BASE64: ${{ secrets.SPARKLE_PRIVATE_KEY_BASE64 }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/nashi-signing"
+          mkdir -p "$work"
+          certificate="$work/developer-id.p12"
+          api_key="$work/AuthKey_${APPLE_API_KEY_ID}.p8"
+          sparkle_key="$work/sparkle-private-key"
+          keychain="$RUNNER_TEMP/nashi-signing.keychain-db"
+          print "NASHI_SIGNING_KEYCHAIN=$keychain" >>"$GITHUB_ENV"
+          print -rn -- "$APPLE_CERTIFICATE_BASE64" | base64 -D >"$certificate"
+          print -rn -- "$APPLE_API_KEY_BASE64" | base64 -D >"$api_key"
+          print -rn -- "$SPARKLE_PRIVATE_KEY_BASE64" | base64 -D >"$sparkle_key"
+          chmod 600 "$certificate" "$api_key" "$sparkle_key"
+          keychain_password=$(openssl rand -base64 32)
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$certificate" -k "$keychain" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain"
+          security find-identity -v -p codesigning "$keychain" | grep -Fi "$APPLE_SIGNING_IDENTITY" >/dev/null || {
+            print -u2 'APPLE_SIGNING_IDENTITY is not present in the imported certificate.'
+            exit 1
+          }
+          {
+            print "NASHI_NOTARY_KEY=$api_key"
+            print "NASHI_UPDATE_KEY_FILE=$sparkle_key"
+          } >>"$GITHUB_ENV"
+
+      - name: Build, sign, notarize and validate DMG
+        shell: zsh
+        env:
+          NASHI_SIGNING_MODE: developer-id
+          NASHI_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          NASHI_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          NASHI_NOTARY_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          NASHI_NOTARY_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          NASHI_EXPECTED_ARCHITECTURES: arm64
+          NASHI_NOTARY_LOG: ${{ github.workspace }}/build/notarization-log.json
+        run: |
+          set -euo pipefail
+          scripts/setup-exiftool.sh
+          scripts/prepare-public-release.sh '${{ inputs.version }}' '${{ inputs.build }}'
+
+      - name: Publish immutable release assets
+        shell: zsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION-$BUILD"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null || gh release view "$tag" >/dev/null 2>&1; then
+            print -u2 "Release already exists: $tag"
+            exit 1
+          fi
+          gh release create "$tag" build/public-upload-$VERSION-$BUILD/* \
+            --target "$GITHUB_SHA" \
+            --title "Nashi $VERSION" \
+            --generate-notes
+
+      - name: Upload notarization log on failure
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: macos-notarization-log
+          path: build/notarization-log.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Remove temporary signing material
+        if: always()
+        shell: zsh
+        run: |
+          set +e
+          if [[ -n "${NASHI_SIGNING_KEYCHAIN:-}" ]]; then security delete-keychain "$NASHI_SIGNING_KEYCHAIN"; fi
+          rm -rf "$RUNNER_TEMP/nashi-signing"

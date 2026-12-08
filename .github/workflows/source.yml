@@ -39,6 +39,8 @@ jobs:
         run: python3 scripts/audit-public-tree.py
       - name: Build native macOS app
         run: swift build --product Nashi
+      - name: Validate macOS distribution scripts
+        run: zsh -n scripts/signing-configuration.sh scripts/create-dmg.sh scripts/notarize-dmg.sh scripts/validate-macos-distribution.sh scripts/prepare-public-release.sh
       - name: Isolated native UI, accessibility and artwork checks
         run: python3 scripts/test-native-ui.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

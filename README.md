@@ -26,12 +26,12 @@ Windows screenshot: native UI test capture from the released 0.7.5 code, verifie
 
 ## Download and use
 
-- **[macOS ZIP · Apple Silicon, macOS 13+](https://github.com/orkunisitmak/nashi-app/releases/latest/download/Nashi-macOS-arm64.zip):** extract, move Nashi.app to your Applications folder and open it. The full macOS catalog has 27 tools, 46 input formats and 300 conversion routes.
+- **[macOS DMG · Apple Silicon, macOS 13+](https://github.com/orkunisitmak/nashi-app/releases/latest/download/Nashi-macOS-arm64.dmg):** open the disk image, drag Nashi to Applications and launch it. Production DMGs are Developer ID-signed and Apple-notarized. The full macOS catalog has 27 tools, 46 input formats and 300 conversion routes.
 - **[Windows x64 ZIP](https://github.com/orkunisitmak/nashi-app/releases/latest/download/Nashi-Windows-x64.zip):** extract the entire archive into its own writable folder, then open Nashi.exe. No separate .NET install is required. Keep the folder together so portable updates can replace the app safely. [Windows features and differences](windows/README.md).
 
 First launch guides you through **Finish setup → Download missing tools** for hash-verified downloads directly from upstream. Media and Office tools install in sequence; existing tools are kept, and cancelled or failed setup can be retried. **Tools ready** appears only when both groups are available. Core native image/PDF features work immediately. [Exact versions, hashes and licenses](docs/dependencies.md).
 
-These first public builds do not have Apple notarization or Windows Authenticode publisher signing. Your OS may require first-launch approval; consult [Apple's guidance](https://support.apple.com/en-us/102445). Nashi does not disable system security settings. Official release assets include SHA-256 checksums. A CI artifact alone is not an official signed update.
+Windows builds do not yet have Authenticode publisher signing and may require first-launch approval. Nashi does not disable system security settings. Official macOS DMGs are Developer ID-signed, notarized by Apple and accompanied by SHA-256 checksums. A CI artifact alone is not an official signed update.
 
 ### Manually installed media tools
 
