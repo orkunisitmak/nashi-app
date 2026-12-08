@@ -535,6 +535,13 @@ internal static class ParityChecks
         var external=Path.Combine(root,"External.svg");File.WriteAllText(external,"<svg xmlns=\"http://www.w3.org/2000/svg\"><image href=\"file:///private/example.png\"/></svg>");try{PhotoCodec.Png(external);throw new Exception("External SVG resource accepted");}catch(InvalidDataException){check(true,"SVG resource isolation");}
         foreach(var format in new[]{"png","jpg","webp","heic","avif","tiff","bmp"})
         {if(format=="heic"&&Environment.GetEnvironmentVariable("NASHI_VERIFY_FFMPEG") is null)continue;var output=Path.Combine(root,"Image codec."+format);PhotoCodec.EncodePng(png,output,format,encoder:Environment.GetEnvironmentVariable("NASHI_VERIFY_FFMPEG"));using var decoded=PhotoCodec.Read(output);check(decoded.Width==96&&decoded.Height==64,"Image codec round trip failed: "+format);}
+        // Google Photos exports JPEG data under a .HEIC name (#866): decode what the bytes are, not the extension.
+        foreach(var (content,name) in new[]{("jpg","Google Photos.HEIC"),("png","Renamed.jpg"),("webp","Renamed.png"),("tiff","Renamed.heif")})
+        {var disguised=Path.Combine(root,name);PhotoCodec.EncodePng(png,Path.Combine(root,"Disguise."+content),content);File.Move(Path.Combine(root,"Disguise."+content),disguised);using var decoded=PhotoCodec.Read(disguised);check(decoded.Width==96&&decoded.Height==64,"Image named "+name+" with "+content+" content failed to decode");}
+        check(PhotoCodec.ContentFormat("\0\0\0\u0018ftypheic\0\0\0\0mif1heic"u8)=="heic","HEIC brand recognised");
+        check(PhotoCodec.ContentFormat("\0\0\0\u001cftypmif1\0\0\0\0mif1avifmiaf"u8)=="avif","AVIF with a mif1 major brand recognised");
+        check(PhotoCodec.ContentFormat("\0\0\0\u0018ftypisom\0\0\0\0isommp41"u8) is null,"An MP4 is not taken for an image");
+        check(PhotoCodec.ContentFormat("<svg xmlns"u8) is null&&PhotoCodec.ContentFormat(ReadOnlySpan<byte>.Empty) is null,"Unknown content keeps the extension's decoder");
         // Raw BGRA pixels (WPF's Bgra32) must keep channel order and alpha without an intermediate PNG.
         // 16 px quadrants (blue | red over half-transparent green | grey) survive AVIF/WebP chroma subsampling.
         var bgra=new byte[32*32*4];for(var y=0;y<32;y++)for(var x=0;x<32;x++){var i=(y*32+x)*4;byte[] c=y<16?(x<16?[255,0,0,255]:[0,0,255,255]):(x<16?[0,255,0,128]:[90,90,90,255]);c.CopyTo(bgra,i);}
