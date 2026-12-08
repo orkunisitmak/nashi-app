@@ -63,6 +63,16 @@ final class WebDownloadTests:XCTestCase {
         for flag in ["--ignore-config","--no-plugin-dirs","--no-remote-components","--no-playlist","--no-overwrites"] { XCTAssertTrue(args.contains(flag)) }
         XCTAssertEqual(Array(args.suffix(2)),["--",url.absoluteString]);XCTAssertTrue(args.contains(where:{$0.contains("height<=?720")}));XCTAssertFalse(args.contains(where:{$0.contains("cookies")}))
     }
+    func testInstagramPostVideoDownloadsEveryItemWhileOtherLinksStaySingle() throws {
+        let metadata=Data(#"{"formats":[{"height":1920}]}"#.utf8),stage=URL(fileURLWithPath:"/tmp/stage")
+        // A saved reel is shared as a /p/ link and may be a carousel of videos.
+        let post=try WebDownloadEngine.parseMetadata(metadata,url:URL(string:"https://www.instagram.com/p/Dax2EpciOrn/")!)
+        let postArgs=try WebDownloadEngine.downloadArguments(post,mode:.video,maximumHeight:nil,directory:stage)
+        XCTAssertTrue(postArgs.contains("--yes-playlist"));XCTAssertFalse(postArgs.contains("--no-playlist"))
+        let reel=try WebDownloadEngine.parseMetadata(metadata,url:URL(string:"https://www.instagram.com/reel/Dax2EpciOrn/")!)
+        let reelArgs=try WebDownloadEngine.downloadArguments(reel,mode:.video,maximumHeight:nil,directory:stage)
+        XCTAssertTrue(reelArgs.contains("--no-playlist"));XCTAssertFalse(reelArgs.contains("--yes-playlist"))
+    }
     func testProcessTimeoutAndCancellation() throws {
         let start=Date()
         XCTAssertThrowsError(try WebDownloadProcess.run(URL(fileURLWithPath:"/bin/sleep"),["30"],token:.init(),timeout:0.1))

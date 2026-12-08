@@ -29,7 +29,9 @@ public sealed partial class WebDownload(Toolchain tools)
         {
             var photos=await InspectPhotosAsync(uri.AbsoluteUri,token);if(selectedPhotos is not null){if(selectedPhotos.Count==0||selectedPhotos.Any(id=>!photos.Any(p=>p.Id==id)))throw new ArgumentException("Select at least one available photo.");photos=photos.Where(p=>selectedPhotos.Contains(p.Id)).ToArray();}var outputs=new List<string>();var n=0;foreach(var photo in photos){var local=new ProgressScope(progress,n++,photos.Length);outputs.Add(await WebPhotos.DownloadImageAsync(photo.Url,tx.StagingDirectory,local,token,"Instagram "+uri.Segments.Last().Trim('/')+" "+photo.Id.ToString("00")));}return tx.Publish(outputs,token);
         }
-        var args=BaseArguments(false);args.AddRange(["--no-part","--no-overwrites","--windows-filenames","--trim-filenames","180","--no-mtime","--progress","--newline","--progress-template","download:NASHI:%(progress.downloaded_bytes)s:%(progress.total_bytes,progress.total_bytes_estimate)s","--print","after_move:filepath",
+        // A /p/ post can be a saved reel or a carousel mixing photos and videos: download only its video items.
+        int[]? postVideos=null;if(payload?.Kind=="instagramPhotos"){progress?.Report(new(null,"Resolving media…"));postVideos=WebPhotos.InstagramVideoItems((await PostMetadataAsync(uri.AbsoluteUri,token)).Output);}
+        var args=BaseArguments(false,postVideos);args.AddRange(["--no-part","--no-overwrites","--windows-filenames","--trim-filenames","180","--no-mtime","--progress","--newline","--progress-template","download:NASHI:%(progress.downloaded_bytes)s:%(progress.total_bytes,progress.total_bytes_estimate)s","--print","after_move:filepath",
             // yt-dlp tests formats in temporary files under its home path, which defaults to the working directory.
             "--paths","home:"+tx.StagingDirectory,"--paths","temp:"+tx.StagingDirectory,"-o","%(title).160B [%(id)s].%(ext)s"]);
         if(kind=="audio")args.AddRange(["-f","bestaudio/best","-x","--audio-format","mp3","--audio-quality","0"]);else if(kind=="thumbnail")args.AddRange(["--skip-download","--write-thumbnail","--convert-thumbnails","jpg"]);
@@ -50,15 +52,16 @@ public sealed partial class WebDownload(Toolchain tools)
     }
     public async Task<WebPhoto[]> InspectPhotosAsync(string input,CancellationToken token=default)
     {
-        var uri=Validate(input);if(WebMediaPayload.Parse(input)?.Kind!="instagramPhotos")throw new ArgumentException("Choose an Instagram photo post link.");var args=BaseArguments(true);args.AddRange(["--ignore-no-formats-error","--skip-download","--dump-single-json","--no-progress","--",uri.AbsoluteUri]);var result=await RunYtDlpAsync(args,null,token);return WebPhotos.Instagram(result.Output);
+        var uri=Validate(input);if(WebMediaPayload.Parse(input)?.Kind!="instagramPhotos")throw new ArgumentException("Choose an Instagram photo post link.");return WebPhotos.Instagram((await PostMetadataAsync(uri.AbsoluteUri,token)).Output);
     }
     /// The same yt-dlp options as the Mac engine: no user config, plugins, self-update checks or remote
     /// scripts; Nashi's FFmpeg and Deno; bounded retries. Windows also asks for UTF-8 so Turkish titles
     /// and messages are not mangled by the console code page.
-    internal List<string> BaseArguments(bool photoPost)
+    /// postVideos, when given, are the playlist items of a post's videos: only those are read.
+    internal List<string> BaseArguments(bool photoPost,int[]? postVideos=null)
     {
         var args=new List<string>{"--ignore-config","--no-plugin-dirs","--no-update","--no-cache-dir","--no-remote-components","--no-js-runtimes","--js-runtimes","deno:"+tools.Executable("deno"),"--ffmpeg-location",FfmpegLocation,"--socket-timeout","20","--retries","2","--extractor-retries","1","--no-colors","--encoding","utf-8"};
-        args.AddRange(photoPost?new[]{"--yes-playlist","--playlist-end","51"}:new[]{"--no-playlist","--playlist-items","1"});
+        args.AddRange(postVideos is not null?new[]{"--yes-playlist","--playlist-items",string.Join(',',postVideos)}:photoPost?new[]{"--yes-playlist","--playlist-end","51"}:new[]{"--no-playlist","--playlist-items","1"});
         return args;
     }
     /// Runs a yt-dlp that is at least the pinned release; a failure keeps the translated summary and cleaned details.
@@ -91,6 +94,8 @@ public sealed partial class WebDownload(Toolchain tools)
         var home=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);if(home.Length>3)text=text.Replace(home,"~",StringComparison.OrdinalIgnoreCase);
         return text.Length>1200?text[^1200..]:text;
     }
+    /// One read of a /p/ post with every item; photo items have no formats, so that error is ignored here.
+    private Task<ProcessResult> PostMetadataAsync(string url,CancellationToken token){var args=BaseArguments(true);args.AddRange(["--ignore-no-formats-error","--skip-download","--dump-single-json","--no-progress","--",url]);return RunYtDlpAsync(args,null,token);}
     private sealed class ProgressScope(IProgress<OperationProgress>? progress,int index,int total):IProgress<OperationProgress>{public void Report(OperationProgress value)=>progress?.Report(value with{Fraction=value.Fraction is {} n?(index+n)/total*.98:null,Label=$"Photo {index+1} of {total}…"});}
 }
 /// A yt-dlp failure with a translatable summary (Message) and the cleaned diagnostic lines (Details).

@@ -5,7 +5,10 @@ public sealed partial class WebDownload
 {
     public async Task<WebMediaInfo> InspectAsync(string input,CancellationToken token=default)
     {
-        var uri=Validate(WebMediaPayload.Parse(input)?.Url??input);var args=BaseArguments(false);args.AddRange(["--skip-download","--dump-single-json","--no-progress","--",uri.AbsoluteUri]);var result=await RunYtDlpAsync(args,null,token);return ParseInfo(result.Output,uri.Host);
+        var payload=WebMediaPayload.Parse(input);var uri=Validate(payload?.Url??input);
+        // A /p/ post can start with a photo: describe its first video item, as the download keeps only videos.
+        if(payload?.Kind=="instagramPhotos")return ParseInfo(WebPhotos.InstagramVideoEntry((await PostMetadataAsync(uri.AbsoluteUri,token)).Output),uri.Host);
+        var args=BaseArguments(false);args.AddRange(["--skip-download","--dump-single-json","--no-progress","--",uri.AbsoluteUri]);var result=await RunYtDlpAsync(args,null,token);return ParseInfo(result.Output,uri.Host);
     }
     public static WebMediaInfo ParseInfo(string json,string site)
     {

@@ -61,6 +61,10 @@ internal static class ToolSetupChecks
             var found=new Toolchain(bundled,string.Join(Path.PathSeparator,"","relative",'"'+installed+'"'));
             check(found.Ready&&found.Executable("yt-dlp")==Path.Combine(installed,"yt-dlp"+suffix),"Installed tools on the search path must be reused");
             check(new WebDownload(found).FfmpegLocation==installed,"yt-dlp must use the FFmpeg found on the search path");
+            // Video or audio of an Instagram /p/ post reads exactly its video items; every other link stays a single item.
+            var postArguments=new WebDownload(found).BaseArguments(false,[2,4]);var item=postArguments.IndexOf("--playlist-items");
+            check(postArguments.Contains("--yes-playlist")&&!postArguments.Contains("--no-playlist")&&item>=0&&postArguments[item+1]=="2,4","A mixed Instagram post must download only its video items");
+            check(new WebDownload(found).BaseArguments(false).Contains("--no-playlist"),"A single media link must not be read as a playlist");
             check(found.InstallAsync().IsCompletedSuccessfully&&!Directory.Exists(bundled),"Tools on the search path must not be downloaded again");
             var previous=Environment.CurrentDirectory;Environment.CurrentDirectory=installed;
             try{check(!new Toolchain(bundled,".").Ready,"Relative search path entries must be ignored");}finally{Environment.CurrentDirectory=previous;}
