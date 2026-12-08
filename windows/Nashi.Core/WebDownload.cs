@@ -35,7 +35,7 @@ public sealed partial class WebDownload(Toolchain tools)
             // yt-dlp tests formats in temporary files under its home path, which defaults to the working directory.
             "--paths","home:"+tx.StagingDirectory,"--paths","temp:"+tx.StagingDirectory,"-o","%(title).160B [%(id)s].%(ext)s"]);
         if(kind=="audio")args.AddRange(["-f","bestaudio/best","-x","--audio-format","mp3","--audio-quality","0"]);else if(kind=="thumbnail")args.AddRange(["--skip-download","--write-thumbnail","--convert-thumbnails","jpg"]);
-        else{var heightFilter=maximumHeight is {} height?$"[height<=?{height}]":"";args.AddRange(["-f",$"bestvideo[ext=mp4]{heightFilter}+bestaudio[ext=m4a]/best[ext=mp4]{heightFilter}/bestvideo{heightFilter}+bestaudio/best{heightFilter}","--merge-output-format","mp4","--remux-video","mp4"]);}
+        else{var heightFilter=maximumHeight is {} height?$"[height<=?{height}]":"";args.AddRange(["-f",$"bestvideo[ext=mp4]{heightFilter}+bestaudio[ext=m4a]/bestvideo[ext=mp4]{heightFilter}+bestaudio[acodec^=mp4a]/best[ext=mp4]{heightFilter}/bestvideo{heightFilter}+bestaudio/best{heightFilter}","--format-sort","res,vcodec:h264,acodec:m4a","--merge-output-format","mp4","--remux-video","mp4"]);}
         args.AddRange(["--",uri.AbsoluteUri]);
         progress?.Report(new(null,"Resolving media…"));
         await RunYtDlpAsync(args,progress,token,line=>
@@ -44,9 +44,25 @@ public sealed partial class WebDownload(Toolchain tools)
         });
         var files=Directory.GetFiles(tx.StagingDirectory).Where(p=>new FileInfo(p).Length>0).ToList();
         if(files.Count==0)throw new IOException("No public downloadable media found. Some sites require sign-in or do not expose downloadable media.");
-        if(kind=="video"&&maximumHeight is {} limit)
+        if(kind=="video")
         {
-            var engine=new MediaEngine(tools.Executable("ffmpeg"),tools.Executable("ffprobe"));for(var n=0;n<files.Count;n++){var file=files[n];var info=await engine.InspectAsync(file,token);if(info.Video is null)throw new InvalidDataException("The downloaded file contains no video.");if(info.Video.Height>limit){var resized=await engine.ConvertAsync([file],"mp4",tx.StagingDirectory,new(){Height=limit},progress,token);File.Delete(file);files[n]=resized.Single();}}
+            var engine=new MediaEngine(tools.Executable("ffmpeg"),tools.Executable("ffprobe"));
+            for(var n=0;n<files.Count;n++)
+            {
+                var file=files[n];var info=await engine.InspectAsync(file,token);
+                if(info.Video is null)throw new InvalidDataException("The downloaded file contains no video.");
+                if(maximumHeight is {} limit&&info.Video.Height>limit)
+                {
+                    var resized=await engine.ConvertAsync([file],"mp4",tx.StagingDirectory,new(){Height=limit},progress,token);
+                    File.Delete(file);files[n]=resized.Single();
+                }
+                else if(info.Audio is {} audio&&audio.Codec.ToLowerInvariant() is not ("aac" or "mp3" or "ac3" or "eac3" or "alac"))
+                {
+                    var remuxed=await engine.RemuxWithAacAudioAsync(file,info,tx.StagingDirectory,progress,token);
+                    if(Path.GetExtension(file).Equals(".mp4",StringComparison.OrdinalIgnoreCase)){File.Move(remuxed,file,overwrite:true);}
+                    else{File.Delete(file);files[n]=remuxed;}
+                }
+            }
         }
         progress?.Report(new(.99,"Saving files…"));return tx.Publish(files,token);
     }
