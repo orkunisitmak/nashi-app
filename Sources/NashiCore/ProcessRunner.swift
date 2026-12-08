@@ -117,6 +117,14 @@ public enum ProcessRunner {
 }
 
 public enum Dependencies {
+
+    static func systemExecutablePaths(_ name: String, home: URL) -> [String] {
+        var paths = ["/opt/homebrew/bin/\(name)", "/usr/local/bin/\(name)", "/opt/local/bin/\(name)", "/usr/bin/\(name)"]
+        if name == "deno" {
+            paths.append(home.appendingPathComponent(".deno/bin/deno").path)
+        }
+        return paths
+    }
     public static func executable(_ name: String) throws -> URL {
         let fm = FileManager.default
         let variable = "NASHI_" + name.uppercased()
@@ -134,7 +142,7 @@ public enum Dependencies {
         if name == "exiftool" { paths.append(root.appendingPathComponent("Tools/ExifTool/exiftool").path) }
         if name == "soffice" { paths.append(root.appendingPathComponent("Tools/LibreOffice.app/Contents/MacOS/soffice").path) }
         #endif
-        paths += ["/opt/homebrew/bin/\(name)", "/usr/local/bin/\(name)", "/usr/bin/\(name)"]
+        paths += systemExecutablePaths(name, home: fm.homeDirectoryForCurrentUser)
         if name == "soffice" { paths.append("/Applications/LibreOffice.app/Contents/MacOS/soffice") }
         guard let found = paths.first(where: { path in
             // Search permission makes a directory "executable" too. In

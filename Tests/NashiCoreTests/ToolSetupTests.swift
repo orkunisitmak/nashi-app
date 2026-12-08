@@ -2,6 +2,22 @@ import XCTest
 @testable import NashiCore
 
 final class ToolSetupTests:XCTestCase {
+
+    func testMacPortsExecutableSearchPaths() {
+        let home = URL(fileURLWithPath: "/fixture/home")
+        for name in ["ffmpeg", "ffprobe", "yt-dlp", "deno"] {
+            let paths = Dependencies.systemExecutablePaths(name, home: home)
+            XCTAssertTrue(paths.contains("/opt/local/bin/" + name))
+        }
+    }
+
+    func testDenoUserInstallationSearchPath() {
+        let home = URL(fileURLWithPath: "/fixture/home")
+        XCTAssertTrue(Dependencies.systemExecutablePaths("deno", home: home)
+            .contains("/fixture/home/.deno/bin/deno"))
+        XCTAssertFalse(Dependencies.systemExecutablePaths("ffmpeg", home: home)
+            .contains("/fixture/home/.deno/bin/deno"))
+    }
     func testEmptyExecutableCannotReportReady() throws {
         try temporary { root in
             let name="nashi_setup_fixture_"+UUID().uuidString.replacingOccurrences(of:"-",with:""),file=root.appendingPathComponent("tool")
