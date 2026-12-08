@@ -1532,5 +1532,10 @@
   "Remove from history": "Geçmişten kaldır",
   "Library history could not be saved.": "Kitaplık geçmişi kaydedilemedi.",
   "Shown": "Gösteriliyor",
-  "Hidden": "Gizli"
+  "Hidden": "Gizli",
+  "Priority": "Öncelik",
+  "Size": "Boyut",
+  "Size may lower the resolution.": "Boyut önceliği çözünürlüğü düşürebilir.",
+  "Quality keeps the resolution.": "Kalite önceliği çözünürlüğü korur.",
+  "This size can't be reached without lowering the resolution. Choose a larger target or Size priority.": "Bu boyuta çözünürlüğü düşürmeden inilemiyor. Daha büyük bir hedef ya da Boyut önceliği seç."
 }

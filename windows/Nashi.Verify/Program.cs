@@ -47,6 +47,7 @@ try
     MediaTimecodeChecks.Run(Check);
     await DownloadChecks.Run(Check,root);
     ToolSetupChecks.Run(Check,root);
+    TargetSizeChecks.Run(Check);
     WheelCustomizationChecks.Run(Check,root);
     var parityRoot=Path.Combine(root,"Parity");Directory.CreateDirectory(parityRoot);try{ParityChecks.Run(Check,parityRoot);}finally{Directory.Delete(parityRoot,true);}
     Check(FeatureCatalog.IsVideo("Clip.m4v")&&FeatureCatalog.IsAudio("Clip.aac"),"Media preview classification differs from Mac aliases");
