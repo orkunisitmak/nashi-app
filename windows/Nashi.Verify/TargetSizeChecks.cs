@@ -18,6 +18,8 @@ internal static class TargetSizeChecks
         check(quality.Status==TargetSizeStatus.BestEffortAboveTarget&&quality.Best is null&&quality.Attempts>0,"An unreachable target was reported as achieved");
         var lossless=TargetSizeSearch.Run(200000,60000,100,false,true,(q,s)=>(long)(200000*s*s));
         check(lossless.Status==TargetSizeStatus.Achieved&&lossless.Best!.Quality==100&&lossless.Best.Bytes<=60000,"Lossless search changed quality or missed a reachable size");
+        var tiny=TargetSizeSearch.Run(200000,150,100,false,true,(q,s)=>(long)(200000*s*s));
+        check(tiny.Status==TargetSizeStatus.Achieved&&tiny.Best!.Scale<.05&&tiny.Best.Bytes<=150,"Lossless search stopped shrinking at 5% of the longest edge");
         check(TargetSizeSearch.Run(1000,1000,80,true,true,(_,_)=>throw new Exception("encoded")).Status==TargetSizeStatus.AlreadyUnderTarget,"A file already under target was re-encoded");
         var flat=TargetSizeSearch.Run(200000,10,90,true,true,(_,_)=>50000);check(flat.Attempts<=TargetSizeSearch.MaxAttempts&&flat.Status==TargetSizeStatus.BestEffortAboveTarget,"A plateau exceeded the attempt cap");
         var seen=new List<(int,double)>();var ladder=TargetSizeSearch.Run(200000,10,90,true,true,(q,sc)=>{seen.Add((q,sc));return 50000;});

@@ -18,7 +18,7 @@ public static class TargetSizeSearch
     /// Below this JPEG/WebP/HEIC quality block artifacts dominate; resizing preserves more detail.
     public const int QualityFloor=30;
     /// Longest-edge scale steps tried after quality alone cannot fit.
-    public static readonly double[] Scales=[1,.85,.7,.55,.4,.3,.2,.12,.08,.05];
+    public static readonly double[] Scales=[1,.85,.7,.55,.4,.3,.2,.12,.08,.05,.03,.02,.01];
     /// One probe at the start quality plus at most 7 bisection probes over 1-99.
     public const int ProbesPerScale=8;
     /// Enough for every scale step, while still bounding pathological inputs.

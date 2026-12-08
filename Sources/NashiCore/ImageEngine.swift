@@ -648,7 +648,8 @@ public enum ImageEngine {
         let start=Int((quality*100).rounded())
         // Skipping the search is safe only when retainSmallerOriginal can fall back to the
         // untouched source; resized or re-encoded outputs must be measured against the target.
-        let keepsOriginal=image.width==originalWidth && image.height==originalHeight && input.pathExtension.lowercased()==ext.lowercased()
+        // An unreadable source size (0) is not proof that the source fits.
+        let keepsOriginal=inputSize>0 && image.width==originalWidth && image.height==originalHeight && input.pathExtension.lowercased()==ext.lowercased()
         let outcome=try target.map { try TargetSizeSearch.run(originalBytes:keepsOriginal ? inputSize:.max,targetBytes:$0,startQuality:start,lossy:lossy,allowResize:!options.preferQuality,token:token,encode:encode) }
         if let outcome,outcome.status == .bestEffortAboveTarget {
             if options.preferQuality { throw NashiError.failed("This size can't be reached without lowering the resolution. Choose a larger target or Size priority.") }
@@ -656,7 +657,8 @@ public enum ImageEngine {
         }
         let best=outcome?.best
         if let best {
-            if let kept=fitting.removeValue(forKey:"\(best.quality)@\(best.scale)") {
+            // The entry stays in `fitting` so a failed move is still cleaned up by the defer.
+            if let kept=fitting["\(best.quality)@\(best.scale)"] {
                 try? FileManager.default.removeItem(at:temporary);try FileManager.default.moveItem(at:kept,to:temporary)
             } else if try encode(best.quality,best.scale) > (target ?? .max) {
                 // Fallback only: a fitting candidate is always kept above.

@@ -17,7 +17,7 @@ public enum TargetSizeSearch {
     /// Below this JPEG/WebP/HEIC quality block artifacts dominate; resizing preserves more detail.
     public static let qualityFloor=30
     /// Longest-edge scale steps tried after quality alone cannot fit.
-    public static let scales:[Double]=[1,0.85,0.7,0.55,0.4,0.3,0.2,0.12,0.08,0.05]
+    public static let scales:[Double]=[1,0.85,0.7,0.55,0.4,0.3,0.2,0.12,0.08,0.05,0.03,0.02,0.01]
     /// One probe at the start quality plus at most 7 bisection probes over 1-99.
     public static let probesPerScale=8
     /// Enough for every scale step, while still bounding pathological inputs.

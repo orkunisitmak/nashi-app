@@ -36,6 +36,13 @@ final class TargetSizeSearchTests: XCTestCase {
         XCTAssertThrowsError(try TargetSizeSearch.run(originalBytes:200000,targetBytes:0,startQuality:90,lossy:true,allowResize:true,encode:smooth))
     }
 
+    func testLosslessSearchKeepsShrinkingBelowFivePercent() throws {
+        // A large PNG with a tiny target only fits under 5% of its longest edge.
+        let tiny=try TargetSizeSearch.run(originalBytes:200000,targetBytes:150,startQuality:100,lossy:false,allowResize:true){ _,s in Int64(200000*s*s) }
+        let best=try XCTUnwrap(tiny.best)
+        XCTAssertEqual(tiny.status,.achieved);XCTAssertLessThan(best.scale,0.05);XCTAssertLessThanOrEqual(best.bytes,150)
+    }
+
     func testEveryScaleStepIsReachedWithoutRepeatedProbes() throws {
         var seen:[String]=[]
         let outcome=try TargetSizeSearch.run(originalBytes:200000,targetBytes:10,startQuality:90,lossy:true,allowResize:true){ q,s in seen.append("\(q)@\(s)");return 50000 }
