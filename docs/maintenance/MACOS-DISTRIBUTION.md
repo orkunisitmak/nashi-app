@@ -35,9 +35,11 @@ Open **Actions → Signed and notarized macOS release → Run workflow** on `mai
 4. signs the DMG, submits it with `notarytool`, requires `Accepted`, staples the ticket, and validates it;
 5. mounts the DMG and checks Developer ID identity, Team ID, Hardened Runtime, `arm64`, Gatekeeper acceptance, and nested signatures;
 6. creates the Sparkle Ed25519 signature and signed appcast from that final stapled DMG; and
-7. publishes the versioned DMG, stable-name DMG, appcast, and SHA-256 file to a GitHub Release.
+7. publishes the versioned and stable-name DMG, a compatibility ZIP, appcast, and SHA-256 files while carrying the current Windows ZIP and update manifest into the same GitHub Release.
 
 The workflow deletes the temporary keychain and decoded credentials even after failure. It never falls back to an unsigned artifact.
+
+Public download pages intentionally keep linking to the existing ZIP until the first signed and notarized DMG release has actually been published. Switch those links to the stable-name DMG only in the release that makes that asset available.
 
 ## Local verification and troubleshooting
 

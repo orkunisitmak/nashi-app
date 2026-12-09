@@ -32,7 +32,7 @@ jobs:
           persist-credentials: false
 
       - name: Validate release inputs and credentials
-        shell: zsh
+        shell: zsh {0}
         env:
           VERSION: ${{ inputs.version }}
           BUILD: ${{ inputs.build }}
@@ -55,7 +55,7 @@ jobs:
           [[ "$APPLE_TEAM_ID" =~ '^[A-Z0-9]{10}$' ]] || { print -u2 'APPLE_TEAM_ID must be 10 characters'; exit 1; }
 
       - name: Import Developer ID certificate
-        shell: zsh
+        shell: zsh {0}
         env:
           APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -93,7 +93,7 @@ jobs:
           } >>"$GITHUB_ENV"
 
       - name: Build, sign, notarize and validate DMG
-        shell: zsh
+        shell: zsh {0}
         env:
           NASHI_SIGNING_MODE: developer-id
           NASHI_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
@@ -107,8 +107,43 @@ jobs:
           scripts/setup-exiftool.sh
           scripts/prepare-public-release.sh '${{ inputs.version }}' '${{ inputs.build }}'
 
+      - name: Preserve current Windows release assets
+        shell: zsh {0}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          set -euo pipefail
+          upload="build/public-upload-$VERSION-$BUILD"
+          current_tag=$(gh release view --repo orkunisitmak/nashi-app --json tagName --jq .tagName)
+          gh release download "$current_tag" --repo orkunisitmak/nashi-app --pattern Nashi-Windows-x64.zip --dir "$upload"
+          gh release download "$current_tag" --repo orkunisitmak/nashi-app --pattern windows-update.json --dir "$upload"
+          gh release download "$current_tag" --repo orkunisitmak/nashi-app --pattern SHA256SUMS.txt --dir "$upload"
+          [[ -s "$upload/Nashi-Windows-x64.zip" && -s "$upload/windows-update.json" ]] || {
+            print -u2 'The current Windows release assets could not be preserved.'
+            exit 1
+          }
+          grep -E '  (Nashi-Windows-x64\.zip|windows-update\.json)$' "$upload/SHA256SUMS.txt" >"$upload/windows-current.sha256"
+          [[ "$(wc -l <"$upload/windows-current.sha256" | tr -d ' ')" == 2 ]] || {
+            print -u2 'The current release does not checksum both Windows assets.'
+            exit 1
+          }
+          (cd "$upload" && shasum -a 256 -c windows-current.sha256)
+          rm "$upload/windows-current.sha256" "$upload/SHA256SUMS.txt"
+          files=(
+            "Nashi-macOS-arm64-$VERSION-$BUILD.dmg"
+            Nashi-macOS-arm64.dmg
+            "Nashi-macOS-arm64-$VERSION-$BUILD.zip"
+            Nashi-macOS-arm64.zip
+            Nashi-Windows-x64.zip
+            windows-update.json
+            appcast.xml
+          )
+          (cd "$upload" && shasum -a 256 "${files[@]}" >SHA256SUMS.txt)
+
       - name: Publish immutable release assets
-        shell: zsh
+        shell: zsh {0}
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
@@ -136,7 +171,7 @@ jobs:
 
       - name: Remove temporary signing material
         if: always()
-        shell: zsh
+        shell: zsh {0}
         run: |
           set +e
           if [[ -n "${NASHI_SIGNING_KEYCHAIN:-}" ]]; then security delete-keychain "$NASHI_SIGNING_KEYCHAIN"; fi

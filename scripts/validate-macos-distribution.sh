@@ -21,8 +21,18 @@ spctl --assess --type open --context context:primary-signature --verbose=4 "$dmg
 
 mount=$(mktemp -d "${TMPDIR:-/tmp}/nashi-mount.XXXXXX")
 mounted=false
+detach_mount() {
+  local attempt
+  for attempt in 1 2 3; do
+    if hdiutil detach -quiet "$mount"; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
 cleanup() {
-  if [[ "$mounted" == true ]]; then hdiutil detach -quiet "$mount" || true; fi
+  if [[ "$mounted" == true ]] && ! detach_mount; then
+    print -u2 "Could not detach DMG from $mount"
+  fi
   rmdir "$mount" 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
@@ -53,4 +63,11 @@ actual_sorted=$(print -r -- "$actual" | tr ' ' '\n' | sort | xargs)
   print -u2 "Unexpected architectures: expected '$expected_sorted', found '$actual_sorted'."
   exit 1
 }
+if ! detach_mount; then
+  print -u2 "Could not detach DMG from $mount after three attempts."
+  exit 1
+fi
+mounted=false
+rmdir "$mount"
+trap - EXIT INT TERM
 print "PASS notarized Developer ID distribution: $dmg ($actual_sorted)"

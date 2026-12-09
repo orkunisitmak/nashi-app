@@ -28,7 +28,7 @@ else
   notary_auth=(--key "$NASHI_NOTARY_KEY" --key-id "$NASHI_NOTARY_KEY_ID" --issuer "$NASHI_NOTARY_ISSUER_ID")
 fi
 
-response=$(mktemp "${TMPDIR:-/tmp}/nashi-notary-response.XXXXXX.json")
+response=$(mktemp "${TMPDIR:-/tmp}/nashi-notary-response.XXXXXX")
 cleanup() { rm -f "$response"; }
 trap cleanup EXIT INT TERM
 set +e

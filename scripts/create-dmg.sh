@@ -23,15 +23,18 @@ nashi_load_signing_configuration
 nashi_require_developer_id_release
 nashi_verify_signing_identity "$application"
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/nashi-dmg.XXXXXX")
+mkdir -p "${output:h}"
+work=$(mktemp -d "${output:h}/.nashi-dmg.XXXXXX")
+temporary="$work/${output:t}"
 cleanup() { rm -rf "$work"; }
 trap cleanup EXIT INT TERM
-mkdir -p "$work/root" "${output:h}"
+mkdir -p "$work/root"
 ditto "$application" "$work/root/Nashi.app"
 ln -s /Applications "$work/root/Applications"
 
-hdiutil create -quiet -fs HFS+ -format UDZO -volname Nashi -srcfolder "$work/root" "$output"
-codesign --force --sign "$nashi_signing_identity" --timestamp "$output"
-codesign --verify --strict --verbose=2 "$output"
-nashi_verify_signing_identity "$output"
+hdiutil create -quiet -fs HFS+ -format UDZO -volname Nashi -srcfolder "$work/root" "$temporary"
+codesign --force --sign "$nashi_signing_identity" --timestamp "$temporary"
+codesign --verify --strict --verbose=2 "$temporary"
+nashi_verify_signing_identity "$temporary"
+mv "$temporary" "$output"
 print "$output"
