@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace Nashi.Core;
 
 /// SampleAspect is the stored pixel width over height (32:27 for 16:9 DV); 1 when unknown or for a quarter-turned video.
-public sealed record MediaStream(int Index, string Kind, string Codec, int? Width, int? Height, bool AttachedPicture,int Bits=0,string SampleFormat="",double FrameRate=30,int SampleRate=0,int Channels=0,double SampleAspect=1);
+public sealed record MediaStream(int Index, string Kind, string Codec, int? Width, int? Height, bool AttachedPicture,int Bits=0,string SampleFormat="",double FrameRate=30,int SampleRate=0,int Channels=0,double SampleAspect=1,int Rotation=0);
 public sealed record MediaInfo(double Duration, long Bytes, IReadOnlyList<MediaStream> Streams)
 {
     public MediaStream? Video => Streams.FirstOrDefault(s => s.Kind == "video" && !s.AttachedPicture);
@@ -77,12 +77,13 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
             var attached = stream.TryGetProperty("disposition", out var disposition) && disposition.TryGetProperty("attached_pic", out var pic) && pic.GetInt32() == 1;
             var width=GetInt(stream,"width");var height=GetInt(stream,"height");double rotation=0;
             if(stream.TryGetProperty("side_data_list",out var sideData)&&sideData.ValueKind==JsonValueKind.Array)
-                foreach(var entry in sideData.EnumerateArray())if(entry.TryGetProperty("rotation",out var angle)&&angle.TryGetDouble(out var value))rotation=value;
+                foreach(var entry in sideData.EnumerateArray())if(entry.TryGetProperty("rotation",out var angle)&&angle.TryGetDouble(out var value))rotation=-value;
             if(rotation==0&&stream.TryGetProperty("tags",out var tags)&&tags.TryGetProperty("rotate",out var tag))double.TryParse(tag.ToString(),CultureInfo.InvariantCulture,out rotation);
+            // Clockwise degrees: the display matrix counts the other way, the older "rotate" tag does not.
             // FFmpeg auto-rotates decoded frames before crop/scale filters. The
             // editor and validation use those same displayed dimensions.
             var turned=double.IsFinite(rotation)&&Math.Abs(Math.Abs(rotation)%180-90)<.001;if(turned)(width,height)=(height,width);
-            streams.Add(new(stream.GetProperty("index").GetInt32(), GetString(stream,"codec_type"), GetString(stream,"codec_name"), width, height, attached,GetInt(stream,"bits_per_raw_sample")??GetInt(stream,"bits_per_sample")??0,GetString(stream,"sample_fmt"),ParseFrameRate(GetString(stream,"avg_frame_rate")),int.TryParse(GetString(stream,"sample_rate"),NumberStyles.Integer,CultureInfo.InvariantCulture,out var sampleRate)&&sampleRate>0?sampleRate:0,GetInt(stream,"channels") is {} channels&&channels is >0 and <=512?channels:0,turned?1:SampleAspect(GetString(stream,"sample_aspect_ratio"))));
+            streams.Add(new(stream.GetProperty("index").GetInt32(), GetString(stream,"codec_type"), GetString(stream,"codec_name"), width, height, attached,GetInt(stream,"bits_per_raw_sample")??GetInt(stream,"bits_per_sample")??0,GetString(stream,"sample_fmt"),ParseFrameRate(GetString(stream,"avg_frame_rate")),int.TryParse(GetString(stream,"sample_rate"),NumberStyles.Integer,CultureInfo.InvariantCulture,out var sampleRate)&&sampleRate>0?sampleRate:0,GetInt(stream,"channels") is {} channels&&channels is >0 and <=512?channels:0,turned?1:SampleAspect(GetString(stream,"sample_aspect_ratio")),Rotation:double.IsFinite(rotation)?((int)Math.Round(rotation%360)+360)%360:0));
         }
         var duration = root.TryGetProperty("format", out var format) && double.TryParse(GetString(format,"duration"), CultureInfo.InvariantCulture, out var seconds) && double.IsFinite(seconds) ? Math.Max(0,seconds) : 0;
         // Raw ADTS AAC and MP3 without a length header store no duration, so FFprobe guesses one from the bitrate. A voice memo
@@ -168,6 +169,14 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
         }
         progress?.Report(new(.98,"Saving your files…"));
         var published = transaction.Publish(outputs,token); progress?.Report(new(1,"Done")); return published;
+    }
+
+    public async Task<string> RemuxWithAacAudioAsync(string input,MediaInfo info,string directory,IProgress<OperationProgress>? progress=null,CancellationToken token=default)
+    {
+        RequireVideo(info);RequireAudio(info);
+        var output=Output(directory,input,"mp4"," Audio");
+        await RenderAsync(["-i",Path.GetFullPath(input),"-map","0:"+info.Video!.Index,"-map","0:a:0","-c:v","copy","-c:a","aac","-b:a","192k","-movflags","+faststart"],output,info.Duration,p=>progress?.Report(p with{Label="Preparing audio…"}),token);
+        return output;
     }
 
     public async Task<IReadOnlyList<string>> ToolAsync(string tool,IReadOnlyList<string> inputs,string destination,
