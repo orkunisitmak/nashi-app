@@ -11,6 +11,27 @@ internal static class EditorReliabilityChecks
     {
         for(var i=0;i<VisualTreeHelper.GetChildrenCount(root);i++){var child=VisualTreeHelper.GetChild(root,i);yield return child;foreach(var nested in Children(child))yield return nested;}
     }
+    // Raises the thumb's own drag events, so the result does not depend on hitting a moving thumb with the pointer.
+    internal static void Scrubber(ToolEditor editor,Action<bool,string> check)
+    {
+        Button Find(string label)=>Children(editor).OfType<Button>().Single(b=>b.Content as string==label);
+        var scrub=Children(editor).OfType<Slider>().Single(s=>s.ToolTip as string=="Preview position");var player=Children(editor).OfType<MediaElement>().Single();
+        var toggle=Find("▶ / Ⅱ");var range=Find("Play selected range");var reset=Find("↶ Reset");
+        void Click(Button button)=>button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        void Hold()=>scrub.RaiseEvent(new System.Windows.Controls.Primitives.DragStartedEventArgs(0,0));
+        void Release()=>scrub.RaiseEvent(new System.Windows.Controls.Primitives.DragCompletedEventArgs(0,0,false));
+        void PlayFrom(double seconds){if(editor.Playing)Click(toggle);editor.SeekForTest(seconds);Click(toggle);}
+        if(editor.Playing)Click(toggle);editor.FieldForTest("Start").Text="0";editor.FieldForTest("End").Text="2";Click(range);Hold();
+        check(!editor.Playing,"Holding the scrubber did not pause playback");Release();
+        check(editor.Playing&&editor.PlayingRangeForTest,"Clicking the scrubber thumb dropped the range limit during range playback");
+        PlayFrom(1);Hold();scrub.Value=scrub.Maximum;Release();
+        check(!editor.Playing,"Releasing the scrubber at the end still counted as playing");
+        Click(toggle);DesktopInput.Pump();check(editor.Playing&&editor.PreviewSeconds<1.5,"One press did not restart playback after scrubbing to the end");
+        PlayFrom(4.9);player.RaiseEvent(new RoutedEventArgs(MediaElement.MediaEndedEvent));Click(toggle);DesktopInput.Pump();
+        check(editor.Playing&&editor.PreviewSeconds<1.5,"One press did not restart a file that ended before its reported duration");
+        PlayFrom(1);Hold();scrub.Value=3;Click(reset);Release();DesktopInput.Pump();
+        check(!editor.Playing&&editor.PreviewSeconds<.05,"Reset while the scrubber was held did not stay stopped at the start");
+    }
     internal static void Run(string root,Action<bool,string> check)
     {
         void Trace(string phase)=>File.AppendAllText(Path.Combine(root,"editor-progress.log"),$"{DateTimeOffset.UtcNow:O} {phase}{Environment.NewLine}");
@@ -65,6 +86,7 @@ internal static class EditorReliabilityChecks
             var scrub=Children(editor).OfType<Slider>().Single(s=>s.ToolTip as string=="Preview position");scrub.Focus();var value=scrub.Value;
             DesktopInput.Key(editor,Key.Right);
             check(scrub.Value>value&&scrub.Value-value<1&&Math.Abs(editor.PreviewSeconds-scrub.Value)<.05,"Focused scrubber did not seek using its own keyboard increment");
+            Scrubber(editor,check);
             var silence=Children(editor).OfType<CheckBox>().Single(c=>c.Content as string=="Remove silence at the beginning and end");silence.IsChecked=true;
             Children(editor).OfType<Button>().Single(b=>b.Content as string=="↶ Reset").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             check(silence.IsChecked==false&&!editor.Playing&&editor.FieldForTest("Start").Text=="00:00.000"&&editor.FieldForTest("End").Text=="00:05.000","Reset retained media options or playback state");
