@@ -27,9 +27,37 @@ public static class PhotoCodec
         if(!FeatureCatalog.IsImage(path)&&FeatureCatalog.Extension(path)!="gif")throw new ArgumentException("Choose an image.");
         if(new FileInfo(path).Length>200_000_000)throw new InvalidDataException("This image exceeds 200 MB.");
         if(FeatureCatalog.Extension(path)=="svg")ValidateSvg(path);
-        var ext=FeatureCatalog.Extension(path);var settings=new MagickReadSettings{FrameCount=1,Format=ext=="svg"?MagickFormat.Msvg:Format(ext)};
-        using var stream=File.OpenRead(path);var info=new MagickImageInfo(stream,settings);if((ulong)info.Width*info.Height>100_000_000)throw new InvalidDataException("This image exceeds 100 MP.");stream.Position=0;
+        var ext=FeatureCatalog.Extension(path);using var stream=File.OpenRead(path);
+        // Photos from Google Photos and some phones keep a .HEIC name over JPEG data. Like macOS ImageIO, decode what the
+        // bytes are; only the raster formats below are recognised, so content never selects a coder the extension would not.
+        var format=ext=="svg"?MagickFormat.Msvg:Format(ContentFormat(stream) is {} sniffed&&sniffed!=ext?sniffed:ext);stream.Position=0;
+        var settings=new MagickReadSettings{FrameCount=1,Format=format};
+        var info=new MagickImageInfo(stream,settings);if((ulong)info.Width*info.Height>100_000_000)throw new InvalidDataException("This image exceeds 100 MP.");stream.Position=0;
         var image=new MagickImage(stream,settings);image.AutoOrient();if(image.GetColorProfile() is not null)image.TransformColorSpace(ColorProfiles.SRGB);else image.ColorSpace=ColorSpace.sRGB;return image;
+    }
+    /// The raster image format named by a file's first bytes, or null when they match none Nashi reads.
+    internal static string? ContentFormat(Stream stream)
+    {
+        var header=new byte[64];var count=stream.ReadAtLeast(header,header.Length,false);return ContentFormat(header.AsSpan(0,count));
+    }
+    internal static string? ContentFormat(ReadOnlySpan<byte> h)
+    {
+        static bool At(ReadOnlySpan<byte> h,int offset,string ascii)=>h.Length>=offset+ascii.Length&&h.Slice(offset,ascii.Length).SequenceEqual(System.Text.Encoding.ASCII.GetBytes(ascii));
+        if(h.Length>=3&&h[0]==0xFF&&h[1]==0xD8&&h[2]==0xFF)return "jpg";
+        if(h.StartsWith((ReadOnlySpan<byte>)[0x89,(byte)'P',(byte)'N',(byte)'G',0x0D,0x0A,0x1A,0x0A]))return "png";
+        if(At(h,0,"GIF87a")||At(h,0,"GIF89a"))return "gif";
+        if(At(h,0,"RIFF")&&At(h,8,"WEBP"))return "webp";
+        if(At(h,0,"II*\0")||At(h,0,"MM\0*")||At(h,0,"II+\0")||At(h,0,"MM\0+"))return "tiff";
+        if(At(h,0,"BM")&&h.Length>=14)return "bmp";
+        if(h.Length>=16&&At(h,4,"ftyp"))
+        {
+            // HEIF and AVIF share ISO BMFF: the major brand, then the compatible brands, tell them apart.
+            var size=(int)Math.Min(System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(h),(uint)h.Length);var brands=new List<string>();
+            for(var offset=8;offset+4<=size;offset+=4)if(offset!=12)brands.Add(System.Text.Encoding.ASCII.GetString(h.Slice(offset,4)));
+            if(brands.Any(b=>b is "avif" or "avis"))return "avif";
+            if(brands.Any(b=>b is "heic" or "heix" or "heim" or "heis" or "hevc" or "hevx" or "mif1" or "msf1"))return "heic";
+        }
+        return null;
     }
     private static void ValidateSvg(string path)
     {
