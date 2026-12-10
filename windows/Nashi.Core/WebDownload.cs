@@ -15,8 +15,31 @@ public sealed partial class WebDownload(Toolchain tools)
     }
     public static Uri Validate(string input)
     {
-        if(!Uri.TryCreate(input,UriKind.Absolute,out var url)||url.Scheme is not ("http" or "https")||!string.IsNullOrEmpty(url.UserInfo)||url.IsLoopback||url.Host.EndsWith(".local",StringComparison.OrdinalIgnoreCase))throw new ArgumentException("Paste a public http(s) media or page link.");return url;
+        if(!Uri.TryCreate(input,UriKind.Absolute,out var url)||url.Scheme is not ("http" or "https")||!string.IsNullOrEmpty(url.UserInfo)||url.IsLoopback||IsLocalName(url.Host)||(System.Net.IPAddress.TryParse(url.Host.Trim('[',']'),out var address)&&IsPrivate(address)))throw new ArgumentException("Paste a public http(s) media or page link.");return url;
     }
+    // A trailing dot names the same host (`localhost.`), so compare without it. The returned Uri is unchanged.
+    private static bool IsLocalName(string host){var name=host.TrimEnd('.');return name.EndsWith(".local",StringComparison.OrdinalIgnoreCase)||name.Equals("localhost",StringComparison.OrdinalIgnoreCase)||name.EndsWith(".localhost",StringComparison.OrdinalIgnoreCase);}
+    // Literal private, link-local and carrier-grade NAT addresses never name a public media server.
+    internal static bool IsPrivate(System.Net.IPAddress address)
+    {
+        if(address.IsIPv4MappedToIPv6)address=address.MapToIPv4();
+        if(System.Net.IPAddress.IsLoopback(address)||address.Equals(System.Net.IPAddress.Any)||address.Equals(System.Net.IPAddress.IPv6Any))return true;
+        var b=address.GetAddressBytes();
+        if(b.Length==4)return b[0]==10||b[0]==127||(b[0]==172&&b[1] is >=16 and <=31)||(b[0]==192&&b[1]==168)||(b[0]==169&&b[1]==254)||(b[0]==100&&b[1] is >=64 and <=127)||(b[0]==198&&b[1] is 18 or 19);
+        return address.IsIPv6LinkLocal||address.IsIPv6SiteLocal||(b[0]&0xFE)==0xFC;
+    }
+    /// Handler for requests Nashi makes itself. A name that resolves to this computer or a private network is refused
+    /// when the connection is made, so DNS tricks and redirects cannot reach it. Behind a proxy the proxy resolves the
+    /// name, so the connection to the proxy itself is left alone. Media fetched by yt-dlp is not covered.
+    internal static SocketsHttpHandler PublicOnlyHandler()=>new(){AllowAutoRedirect=false,ConnectTimeout=TimeSpan.FromSeconds(30),ConnectCallback=async(context,token)=>
+    {
+        var host=context.DnsEndPoint.Host;var viaProxy=context.InitialRequestMessage?.RequestUri is {} target&&!string.Equals(target.DnsSafeHost,host,StringComparison.OrdinalIgnoreCase);
+        var addresses=System.Net.IPAddress.TryParse(host,out var literal)?new[]{literal}:await System.Net.Dns.GetHostAddressesAsync(host,token);
+        if(addresses.Length==0||(!viaProxy&&addresses.Any(IsPrivate)))throw new HttpRequestException("That link points to this computer or a private network.");
+        var socket=new System.Net.Sockets.Socket(System.Net.Sockets.SocketType.Stream,System.Net.Sockets.ProtocolType.Tcp){NoDelay=true};
+        try{await socket.ConnectAsync(addresses,context.DnsEndPoint.Port,token);return new System.Net.Sockets.NetworkStream(socket,true);}
+        catch{socket.Dispose();throw;}
+    }};
     internal string FfmpegLocation=>Path.GetDirectoryName(tools.Executable("ffmpeg"))!;
     public async Task<IReadOnlyList<string>> DownloadAsync(string input,string kind,string destination,IProgress<OperationProgress>? progress=null,CancellationToken token=default,int? maximumHeight=null,IReadOnlySet<int>? selectedPhotos=null)
     {
@@ -36,6 +59,8 @@ public sealed partial class WebDownload(Toolchain tools)
             "--paths","home:"+tx.StagingDirectory,"--paths","temp:"+tx.StagingDirectory,"-o","%(title).160B [%(id)s].%(ext)s"]);
         if(kind=="audio")args.AddRange(["-f","bestaudio/best","-x","--audio-format","mp3","--audio-quality","0"]);else if(kind=="thumbnail")args.AddRange(["--skip-download","--write-thumbnail","--convert-thumbnails","jpg"]);
         else{var heightFilter=maximumHeight is {} height?$"[height<=?{height}]":"";args.AddRange(["-f",$"bestvideo[ext=mp4]{heightFilter}+bestaudio[ext=m4a]/bestvideo[ext=mp4]{heightFilter}+bestaudio[acodec^=mp4a]/best[ext=mp4]{heightFilter}/bestvideo{heightFilter}+bestaudio/best{heightFilter}","--format-sort","res,vcodec:h264,acodec:m4a","--merge-output-format","mp4","--remux-video","mp4"]);}
+        // yt-dlp resolves and connects itself: route it through a loopback proxy that refuses private and local addresses.
+        using var guard=PublicOnlyProxy.ForRequest(uri);if(guard is not null)args.AddRange(["--proxy",guard.Url]);
         args.AddRange(["--",uri.AbsoluteUri]);
         progress?.Report(new(null,"Resolving media…"));
         await RunYtDlpAsync(args,progress,token,line=>
@@ -111,7 +136,7 @@ public sealed partial class WebDownload(Toolchain tools)
         return text.Length>1200?text[^1200..]:text;
     }
     /// One read of a /p/ post with every item; photo items have no formats, so that error is ignored here.
-    private Task<ProcessResult> PostMetadataAsync(string url,CancellationToken token){var args=BaseArguments(true);args.AddRange(["--ignore-no-formats-error","--skip-download","--dump-single-json","--no-progress","--",url]);return RunYtDlpAsync(args,null,token);}
+    private async Task<ProcessResult> PostMetadataAsync(string url,CancellationToken token){var args=BaseArguments(true);using var guard=PublicOnlyProxy.ForRequest(new Uri(url));if(guard is not null)args.AddRange(["--proxy",guard.Url]);args.AddRange(["--ignore-no-formats-error","--skip-download","--dump-single-json","--no-progress","--",url]);return await RunYtDlpAsync(args,null,token);}
     private sealed class ProgressScope(IProgress<OperationProgress>? progress,int index,int total):IProgress<OperationProgress>{public void Report(OperationProgress value)=>progress?.Report(value with{Fraction=value.Fraction is {} n?(index+n)/total*.98:null,Label=$"Photo {index+1} of {total}…"});}
 }
 /// A yt-dlp failure with a translatable summary (Message) and the cleaned diagnostic lines (Details).
