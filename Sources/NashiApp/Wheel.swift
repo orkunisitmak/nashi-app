@@ -3,7 +3,7 @@ import NashiCore
 
 enum WheelMode:String,CaseIterable { case convert,tools,actions }
 final class WheelPanel:NSPanel { override var canBecomeKey:Bool { true } }
-enum WebWheelAction { case download,thumbnail,audio,copy,open }
+enum WebWheelAction { case download,thumbnail,audio,transcript,copy,open }
 struct WheelItem {
     var title:String
     var symbol:String? = nil
@@ -63,6 +63,7 @@ extension WheelItem {
             if video,media?.imageURL != nil { items.append(WheelItem(title:"Download thumbnail…",symbol:"photo",webAction:.thumbnail)) }
             // A /p/ post may mix photos and videos, so audio is chosen after inspection, where a reel offers it.
             if !photos,(video || media?.imageURL == nil) { items.append(WheelItem(title:"Audio MP3…",symbol:"waveform",webAction:.audio)) }
+            if media?.hasTranscript == true { items.append(WheelItem(title:"Copy transcript",symbol:"text.quote",webAction:.transcript)) }
             items += [WheelItem(title:"Copy link",symbol:"link",webAction:.copy),WheelItem(title:"Open link",symbol:"safari",webAction:.open)]
         } else { items=WheelItem.fileItems(mode:mode,inputs:inputs,hidden:WheelVisibility.hidden(mode)) }
         let exists=panel?.isVisible ?? false
@@ -110,6 +111,7 @@ extension WheelItem {
             case .download:state.onWebDownload?(media.primaryURL,media.isInstagramPhotoPost || (media.videoURL == nil && media.imageURL != nil) ? .original:.video)
             case .thumbnail:if let image=media.imageURL { state.onWebDownload?(image,.original) }
             case .audio:state.onWebDownload?(media.videoURL ?? media.primaryURL,.audioMP3)
+            case .transcript:state.copyTranscript(media.primaryURL)
             case .copy:NSPasteboard.general.clearContents();NSPasteboard.general.writeObjects([media.primaryURL as NSURL])
             case .open:NSWorkspace.shared.open(media.primaryURL)
             };return

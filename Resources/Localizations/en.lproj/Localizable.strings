@@ -578,12 +578,15 @@
 "COPY DETAILS" = "COPY DETAILS";
 "COPY LINK" = "COPY LINK";
 "COPY PATH" = "COPY PATH";
+"COPY TRANSCRIPT" = "COPY TRANSCRIPT";
+"COPYING TRANSCRIPT…" = "COPYING TRANSCRIPT…";
 "CORNER RADIUS" = "CORNER RADIUS";
 "CORNERS" = "CORNERS";
 "COULD NOT COPY THE QR CODE." = "COULD NOT COPY THE QR CODE.";
 "COULD NOT COPY THE QR CODES." = "COULD NOT COPY THE QR CODES.";
 "COULD NOT COPY THE SELECTED FILE PATHS." = "COULD NOT COPY THE SELECTED FILE PATHS.";
 "COULD NOT COPY THE SELECTED FILES." = "COULD NOT COPY THE SELECTED FILES.";
+"COULD NOT COPY THE TRANSCRIPT." = "COULD NOT COPY THE TRANSCRIPT.";
 "COULD NOT DECODE THE AUDIO WAVEFORM." = "COULD NOT DECODE THE AUDIO WAVEFORM.";
 "COULD NOT INSPECT MEDIA INFORMATION." = "COULD NOT INSPECT MEDIA INFORMATION.";
 "COULD NOT ORIENT IMAGE." = "COULD NOT ORIENT IMAGE.";
@@ -820,6 +823,8 @@
 "Copy details" = "Copy details";
 "Copy link" = "Copy link";
 "Copy path" = "Copy path";
+"Copy transcript" = "Copy transcript";
+"Copying transcript…" = "Copying transcript…";
 "Corner radius" = "Corner radius";
 "Corners" = "Corners";
 "Could not add page %@ of %@." = "Could not add page %@ of %@.";
@@ -830,6 +835,7 @@
 "Could not copy the QR codes." = "Could not copy the QR codes.";
 "Could not copy the selected file paths." = "Could not copy the selected file paths.";
 "Could not copy the selected files." = "Could not copy the selected files.";
+"Could not copy the transcript." = "Could not copy the transcript.";
 "Could not decode the audio waveform." = "Could not decode the audio waveform.";
 "Could not inspect media information." = "Could not inspect media information.";
 "Could not open %@." = "Could not open %@.";
@@ -2038,6 +2044,7 @@
 "Quit Nashi" = "Quit Nashi";
 "READ QR CODES" = "READ QR CODES";
 "READ QR CODES · NASHI" = "READ QR CODES · NASHI";
+"READING VIDEO DETAILS…" = "READING VIDEO DETAILS…";
 "READING WAVEFORM…" = "READING WAVEFORM…";
 "READY" = "READY";
 "READY AFTER YOUR CURRENT TASK" = "READY AFTER YOUR CURRENT TASK";
@@ -2107,6 +2114,7 @@
 "Read QR Codes" = "Read QR Codes";
 "Read QR Codes · Nashi" = "Read QR Codes · Nashi";
 "Read QR codes" = "Read QR codes";
+"Reading video details…" = "Reading video details…";
 "Reading waveform…" = "Reading waveform…";
 "Ready" = "Ready";
 "Ready after your current task" = "Ready after your current task";
@@ -2603,6 +2611,7 @@
 "THE SOURCE CHANGED DURING THIS OPERATION. NO OUTPUT WAS SAVED." = "THE SOURCE CHANGED DURING THIS OPERATION. NO OUTPUT WAS SAVED.";
 "THE START AND END TIMES MUST DESCRIBE A NONEMPTY RANGE INSIDE THE MEDIA." = "THE START AND END TIMES MUST DESCRIBE A NONEMPTY RANGE INSIDE THE MEDIA.";
 "THE TEXT CLIPPING'S RESOURCE DATA IS DAMAGED." = "THE TEXT CLIPPING'S RESOURCE DATA IS DAMAGED.";
+"THE TRANSCRIPT COULD NOT BE READ." = "THE TRANSCRIPT COULD NOT BE READ.";
 "THE UPDATE DOES NOT CONTAIN NASHI." = "THE UPDATE DOES NOT CONTAIN NASHI.";
 "THE UPDATE NEEDS ANOTHER TRY" = "THE UPDATE NEEDS ANOTHER TRY";
 "THE UPDATE SIGNATURE IS INVALID. YOUR EXISTING APP WAS KEPT." = "THE UPDATE SIGNATURE IS INVALID. YOUR EXISTING APP WAS KEPT.";
@@ -2660,6 +2669,7 @@
 "THIS TEXT CLIPPING CONTAINS NO SUPPORTED TEXT RESOURCE." = "THIS TEXT CLIPPING CONTAINS NO SUPPORTED TEXT RESOURCE.";
 "THIS TEXT IS TOO LARGE TO PASTE. CHOOSE A TEXT FILE INSTEAD." = "THIS TEXT IS TOO LARGE TO PASTE. CHOOSE A TEXT FILE INSTEAD.";
 "THIS TEXT IS TOO LARGE TO PREVIEW. USE OPEN TO READ THE COMPLETE FILE." = "THIS TEXT IS TOO LARGE TO PREVIEW. USE OPEN TO READ THE COMPLETE FILE.";
+"THIS VIDEO HAS NO SUBTITLES OR AUTOMATIC CAPTIONS IN ITS OWN LANGUAGE." = "THIS VIDEO HAS NO SUBTITLES OR AUTOMATIC CAPTIONS IN ITS OWN LANGUAGE.";
 "THIS WINDOW COULD NOT BE ARRANGED. THE APP MAY RESTRICT RESIZING." = "THIS WINDOW COULD NOT BE ARRANGED. THE APP MAY RESTRICT RESIZING.";
 "THIS WINDOWS CODEC CANNOT PLAY DIRECTLY. SET UP MEDIA TOOLS TO CREATE A LOCAL PREVIEW." = "THIS WINDOWS CODEC CANNOT PLAY DIRECTLY. SET UP MEDIA TOOLS TO CREATE A LOCAL PREVIEW.";
 "THIS WORD DOCUMENT CONTAINS AN INVALID OR OVERSIZED TABLE CELL SPAN. IT COULD NOT BE CONVERTED TO PAGES." = "THIS WORD DOCUMENT CONTAINS AN INVALID OR OVERSIZED TABLE CELL SPAN. IT COULD NOT BE CONVERTED TO PAGES.";
@@ -2680,6 +2690,7 @@
 "TOOLS · WHILE DRAGGING" = "TOOLS · WHILE DRAGGING";
 "TOP" = "TOP";
 "TRACK NAME" = "TRACK NAME";
+"TRANSCRIPT COPIED." = "TRANSCRIPT COPIED.";
 "TRANSPARENT" = "TRANSPARENT";
 "TRANSPARENT BACKGROUNDS SAVE AS PNG TO KEEP THEIR TRANSPARENCY." = "TRANSPARENT BACKGROUNDS SAVE AS PNG TO KEEP THEIR TRANSPARENCY.";
 "TRIM" = "TRIM";
@@ -2793,6 +2804,7 @@
 "The text clipping's resource data is damaged." = "The text clipping's resource data is damaged.";
 "The text encoding of %@ could not be read." = "The text encoding of %@ could not be read.";
 "The text encoding of %lld could not be read." = "The text encoding of %lld could not be read.";
+"The transcript could not be read." = "The transcript could not be read.";
 "The update does not contain Nashi." = "The update does not contain Nashi.";
 "The update needs another try" = "The update needs another try";
 "The update signature is invalid. Your existing app was kept." = "The update signature is invalid. Your existing app was kept.";
@@ -2865,6 +2877,7 @@
 "This text clipping contains no supported text resource." = "This text clipping contains no supported text resource.";
 "This text is too large to paste. Choose a text file instead." = "This text is too large to paste. Choose a text file instead.";
 "This text is too large to preview. Use Open to read the complete file." = "This text is too large to preview. Use Open to read the complete file.";
+"This video has no subtitles or automatic captions in its own language." = "This video has no subtitles or automatic captions in its own language.";
 "This window could not be arranged. The app may restrict resizing." = "This window could not be arranged. The app may restrict resizing.";
 "Those files are no longer available." = "Those files are no longer available.";
 "Thumbnail" = "Thumbnail";
@@ -2880,6 +2893,7 @@
 "Tools · while dragging" = "Tools · while dragging";
 "Top" = "Top";
 "Track name" = "Track name";
+"Transcript copied." = "Transcript copied.";
 "Transparent" = "Transparent";
 "Transparent backgrounds save as PNG to keep their transparency." = "Transparent backgrounds save as PNG to keep their transparency.";
 "Trim" = "Trim";
