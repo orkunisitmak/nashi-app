@@ -1059,6 +1059,7 @@
 "ENABLE NASHI" = "NASHI'Yİ ETKİNLEŞTİR";
 "ENABLE NASHI DRAG SHORTCUTS" = "NASHI SÜRÜKLEME KISAYOLLARINI ETKİNLEŞTİR";
 "ENCODED PIXELS, COLOR PROFILE AND DISPLAY ORIENTATION ARE PRESERVED." = "KODLANMIŞ PİKSELLER, RENK PROFİLİ VE GÖRÜNTÜ YÖNÜ KORUNUR.";
+"ENCODING WITHOUT THE GRAPHICS CARD…" = "EKRAN KARTI OLMADAN KODLANIYOR…";
 "END" = "BİTİŞ";
 "ENTER A FINITE NUMBER." = "GEÇERLİ BİR SAYI GİR.";
 "ENTER A POSITIVE, FINITE TARGET SIZE." = "POZİTİF VE GEÇERLİ BİR HEDEF BOYUT GİR.";
@@ -1092,6 +1093,7 @@
 "Enable Nashi" = "Nashi'yi etkinleştir";
 "Enable Nashi drag shortcuts" = "Nashi sürükleme kısayollarını etkinleştir";
 "Encoded pixels, color profile and display orientation are preserved." = "Kodlanmış pikseller, renk profili ve görüntü yönü korunur.";
+"Encoding without the graphics card…" = "Ekran kartı olmadan kodlanıyor…";
 "End" = "Bitiş";
 "Enter a finite number." = "Geçerli bir sayı gir.";
 "Enter a positive, finite target size." = "Pozitif ve geçerli bir hedef boyut gir.";
@@ -2922,6 +2924,7 @@
 "UPSTREAM VERSIONS, LICENSES AND SOURCE LINKS" = "ARAÇ SÜRÜMLERİ, LİSANSLAR VE KAYNAK BAĞLANTILARI";
 "USE A REGULAR WRITABLE FOLDER FOR PORTABLE UPDATES." = "TAŞINABİLİR GÜNCELLEMELER İÇİN YAZILABİLİR, NORMAL BİR KLASÖR KULLAN.";
 "USE A STATIC SVG WITHOUT EMBEDDED SCRIPTS OR HTML." = "GÖMÜLÜ BETİK VEYA HTML İÇERMEYEN STATİK BİR SVG KULLAN.";
+"USE HARDWARE VIDEO ENCODING WHEN AVAILABLE" = "MÜMKÜN OLDUĞUNDA DONANIMLA VİDEO KODLAMAYI KULLAN";
 "USE IN NASHI" = "NASHI'DE KULLAN";
 "USE ONCE IF MACOS NEEDS PERMISSION FOR YOUR SAVED UPDATE CONNECTION." = "MACOS KAYITLI GÜNCELLEME BAĞLANTISI İÇİN İZİN İSTERSE BİR KEZ KULLAN.";
 "USE ONE INSTAGRAM PHOTO POST WITH UP TO 50 ITEMS." = "EN FAZLA 50 ÖĞE İÇEREN TEK BİR INSTAGRAM FOTOĞRAF GÖNDERİSİ KULLAN.";
@@ -2968,6 +2971,7 @@
 "Use Open to preview this document in its default app." = "Bu belgeyi varsayılan uygulamasında önizlemek için Aç'ı kullan.";
 "Use a regular writable folder for portable updates." = "Taşınabilir güncellemeler için yazılabilir, normal bir klasör kullan.";
 "Use a static SVG without embedded scripts or HTML." = "Gömülü betik veya HTML içermeyen statik bir SVG kullan.";
+"Use hardware video encoding when available" = "Mümkün olduğunda donanımla video kodlamayı kullan";
 "Use in Nashi" = "Nashi'de kullan";
 "Use once if macOS needs permission for your saved update connection." = "macOS kayıtlı güncelleme bağlantısı için izin isterse bir kez kullan.";
 "Use one Instagram photo post with up to 50 items." = "En fazla 50 öğe içeren tek bir Instagram fotoğraf gönderisi kullan.";

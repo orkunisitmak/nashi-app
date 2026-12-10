@@ -48,6 +48,7 @@ try
     await DownloadChecks.Run(Check,root);
     ToolSetupChecks.Run(Check,root);
     TargetSizeChecks.Run(Check);
+    HardwareVideoChecks.Run(Check);
     WheelCustomizationChecks.Run(Check,root);
     var parityRoot=Path.Combine(root,"Parity");Directory.CreateDirectory(parityRoot);try{ParityChecks.Run(Check,parityRoot);}finally{Directory.Delete(parityRoot,true);}
     Check(FeatureCatalog.IsVideo("Clip.m4v")&&FeatureCatalog.IsAudio("Clip.aac"),"Media preview classification differs from Mac aliases");
@@ -192,6 +193,7 @@ if(Environment.GetEnvironmentVariable("NASHI_VERIFY_FFMPEG") is {} encoder && En
             Check(paddedInfo.Video is {Width:98,Height:66}&&paddedInfo.Duration>0,"Odd video dimensions could not convert to "+format);
         }
         Check((await engine.InspectAsync(odd)).Video is {Width:97,Height:65},"Odd-dimension conversion changed the source");
+        await HardwareVideoChecks.RunMedia(Check,encoder,probe,directory);
         // A raw ADTS AAC voice memo has no stored length; FFprobe's bitrate guess for 4 s of tone and 6 s of quiet is about 4.5 s.
         var memo=Path.Combine(directory,"Voice memo.aac");await ProcessRunner.RunAsync(encoder,["-v","error","-f","lavfi","-i","sine=frequency=440:duration=4,apad=whole_dur=10","-c:a","aac","-b:a","128k",memo]);
         Check(Math.Abs((await engine.InspectAsync(memo)).Duration-10)<.1,"A raw AAC file's duration was taken from FFprobe's bitrate guess");

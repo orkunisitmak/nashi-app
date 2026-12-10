@@ -56,7 +56,8 @@ public sealed record MediaOptions
 
 /// File-only FFmpeg operations. The UI and CLI call the same transaction and
 /// argument-building paths; no filename, option or metadata value enters a shell.
-public sealed class MediaEngine(string ffmpeg, string ffprobe)
+/// With a hardware encoder, constant-quality H.264 encodes run on the GPU first and on libx264 when the GPU refuses them.
+public sealed class MediaEngine(string ffmpeg, string ffprobe, HardwareVideoEncoder? hardware = null)
 {
     public static readonly HashSet<string> AudioFormats = new(StringComparer.OrdinalIgnoreCase)
         { "mp3", "m4a", "wav", "flac", "ogg", "opus", "aiff", "wma", "aac" };
@@ -440,6 +441,21 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
     }
 
     private async Task RenderAsync(IEnumerable<string> arguments,string output,double? duration,Action<OperationProgress> progress,CancellationToken token)
+    {
+        var software=arguments.ToList();
+        if(hardware is {} encoder&&HardwareVideo.Arguments(software,encoder) is {} gpu)
+        {
+            try{await RunRenderAsync(gpu,output,duration,progress,token);return;}
+            // A frame size, profile or session count the GPU refuses, or a driver fault, costs a retry on libx264 rather than the export.
+            catch(IOException error)when(!token.IsCancellationRequested)
+            {
+                System.Diagnostics.Trace.TraceWarning("Hardware video encoding ({0}) failed; encoding with libx264 instead: {1}",encoder,error.Message);
+                if(File.Exists(output))File.Delete(output);progress(new(null,"Encoding without the graphics card…"));
+            }
+        }
+        await RunRenderAsync(software,output,duration,progress,token);
+    }
+    private async Task RunRenderAsync(IReadOnlyList<string> arguments,string output,double? duration,Action<OperationProgress> progress,CancellationToken token)
     {
         var parser=new FFmpegProgress(duration,progress,"Processing media…");
         await ProcessRunner.RunAsync(ffmpeg,["-hide_banner","-nostdin","-v","error","-n","-nostats","-stats_period","0.2","-progress","pipe:1",..arguments,output],token,parser.ReadLine);
