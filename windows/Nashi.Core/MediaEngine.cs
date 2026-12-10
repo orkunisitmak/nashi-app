@@ -56,8 +56,9 @@ public sealed record MediaOptions
 
 /// File-only FFmpeg operations. The UI and CLI call the same transaction and
 /// argument-building paths; no filename, option or metadata value enters a shell.
-/// With a hardware encoder, constant-quality H.264 encodes run on the GPU first and on libx264 when the GPU refuses them.
-public sealed class MediaEngine(string ffmpeg, string ffprobe, HardwareVideoEncoder? hardware = null)
+/// With a hardware encoder source, constant-quality H.264 encodes run on the GPU first and on libx264 when the GPU refuses
+/// them. The source is asked only when an encode would use it, so audio exports and stream copies never wait for a GPU probe.
+public sealed class MediaEngine(string ffmpeg, string ffprobe, Func<CancellationToken,Task<HardwareVideoEncoder?>>? hardware = null)
 {
     public static readonly HashSet<string> AudioFormats = new(StringComparer.OrdinalIgnoreCase)
         { "mp3", "m4a", "wav", "flac", "ogg", "opus", "aiff", "wma", "aac" };
@@ -443,7 +444,7 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe, HardwareVideoEnco
     private async Task RenderAsync(IEnumerable<string> arguments,string output,double? duration,Action<OperationProgress> progress,CancellationToken token)
     {
         var software=arguments.ToList();
-        if(hardware is {} encoder&&HardwareVideo.Arguments(software,encoder) is {} gpu)
+        if(hardware is not null&&HardwareVideo.Arguments(software,HardwareVideoEncoder.Nvenc) is not null&&await hardware(token) is {} encoder&&HardwareVideo.Arguments(software,encoder) is {} gpu)
         {
             try{await RunRenderAsync(gpu,output,duration,progress,token);return;}
             // A frame size, profile or session count the GPU refuses, or a driver fault, costs a retry on libx264 rather than the export.

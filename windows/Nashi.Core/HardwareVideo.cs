@@ -16,6 +16,12 @@ public static class HardwareVideo
     /// probed once per session: a missing driver or an unsupported GPU fails in well under a second.
     public static Task<HardwareVideoEncoder?> DetectAsync(string ffmpeg)=>probes.GetOrAdd(ffmpeg,path=>new(()=>ProbeAsync(path))).Value;
 
+    /// A MediaEngine encoder source that detects the GPU on first use. Cancelling ends only this caller's wait; the shared probe
+    /// still finishes and is cached for the next export.
+    public static Func<CancellationToken,Task<HardwareVideoEncoder?>> Detected(string ffmpeg)=>token=>DetectAsync(ffmpeg).WaitAsync(token);
+    /// A MediaEngine encoder source that always names this encoder, whether or not this PC has it.
+    public static Func<CancellationToken,Task<HardwareVideoEncoder?>> Fixed(HardwareVideoEncoder encoder)=>_=>Task.FromResult<HardwareVideoEncoder?>(encoder);
+
     private static async Task<HardwareVideoEncoder?> ProbeAsync(string ffmpeg)
     {
         foreach(var encoder in new[]{HardwareVideoEncoder.Nvenc,HardwareVideoEncoder.QuickSync})
