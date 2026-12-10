@@ -11,7 +11,8 @@ public enum ExternalToolSetup {
     public static func executable(_ name:String)->URL? {
         let relative:String
         switch name {
-        case "ffmpeg","ffprobe","yt-dlp","deno": relative="media-v1/\(name)"
+        case "ffmpeg","ffprobe","deno": relative="media-v1/\(name)"
+        case "yt-dlp": relative="\(webFolder)/yt-dlp_macos"
         case "soffice": relative="office-26.8.1/LibreOffice.app/Contents/MacOS/soffice"
         default:return nil
         }
@@ -25,28 +26,37 @@ public enum ExternalToolSetup {
     public static var status:ToolSetupStatus { ToolSetupStatus { try? Dependencies.executable($0) } }
     public static var mediaReady:Bool { status.mediaReady }
     public static var officeReady:Bool { status.officeReady }
+    /// yt-dlp's folder build. The single-file build unpacks itself into a new
+    /// temporary folder on every run, and macOS scans those files again each
+    /// time, so every call waited about 15 seconds before doing any work.
+    static let webFolder="yt-dlp-2026.10.26"
+    static let webPackage=(url:URL(string:"https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/yt-dlp_macos.zip")!,
+                           digest:"20d98fa608998eff87d1d35a6e9fb65e4b874639a6cc89addc19da3becde3ef1")
     public static func installMedia(token:CancellationToken,progress:@escaping @Sendable (Double?,String)->Void) async throws {
         try token.check();try Task.checkCancellation()
         if mediaReady { progress(1,"Media tools are ready.");return }
         let fm=FileManager.default;try fm.createDirectory(at:root,withIntermediateDirectories:true)
-        let stage=root.appendingPathComponent(".media-\(UUID().uuidString)",isDirectory:true)
-        try fm.createDirectory(at:stage,withIntermediateDirectories:false)
-        defer { try? fm.removeItem(at:stage) }
-        let packages:[(String,String,String,String?)] = [
-            ("ffmpeg","https://www.osxexperts.net/ffmpeg91arm.zip","f3cc9de031a39020b7285a62667b951949a0377483b7cbf708c7126234fda34f","binary"),
-            ("ffprobe","https://www.osxexperts.net/ffprobe91arm.zip","a663dbfafcd144f441834bc4af50077ccb969b635775612e5eddb6574f2caed0","binary"),
-            ("yt-dlp","https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/yt-dlp_macos","0f922c15ccc0b83eefa1c8bc9104e434318c4bf16e408e1ee93b7745a6efe0aa",nil),
-            ("deno","https://github.com/denoland/deno/releases/download/v2.9.7/deno-aarch64-apple-darwin.zip","5cd46d6268f6f78f5d88bdc7159d20bd44cdaa4b3303474839f87ec6fe7ae25c","archive")
-        ]
-        for (index,package) in packages.enumerated() {
-            try token.check();try Task.checkCancellation()
-            let archive=stage.appendingPathComponent("download-\(index)")
-            try await CheckedToolDownload.fetch(URL(string:package.1)!,to:archive,maximum:400*1024*1024,token:token) { fraction in
-                progress(fraction.map{(Double(index)+$0)/Double(packages.count)},"Downloading \(package.0)…")
-            }
-            if package.3 != "binary" { try verify(archive,digest:package.2) }
-            let output=stage.appendingPathComponent(package.0)
-            if package.3 != nil {
+        let missing={ (name:String)->Bool in (try? Dependencies.executable(name)) == nil }
+        // An earlier install keeps its media tools; only the missing part is downloaded.
+        let base=["ffmpeg","ffprobe","deno"].contains(where:missing),web=missing("yt-dlp")
+        let steps=Double((base ? 3:0)+(web ? 1:0))
+        if base {
+            let stage=root.appendingPathComponent(".media-\(UUID().uuidString)",isDirectory:true)
+            try fm.createDirectory(at:stage,withIntermediateDirectories:false)
+            defer { try? fm.removeItem(at:stage) }
+            let packages:[(String,String,String,String)] = [
+                ("ffmpeg","https://www.osxexperts.net/ffmpeg91arm.zip","f3cc9de031a39020b7285a62667b951949a0377483b7cbf708c7126234fda34f","binary"),
+                ("ffprobe","https://www.osxexperts.net/ffprobe91arm.zip","a663dbfafcd144f441834bc4af50077ccb969b635775612e5eddb6574f2caed0","binary"),
+                ("deno","https://github.com/denoland/deno/releases/download/v2.9.7/deno-aarch64-apple-darwin.zip","5cd46d6268f6f78f5d88bdc7159d20bd44cdaa4b3303474839f87ec6fe7ae25c","archive")
+            ]
+            for (index,package) in packages.enumerated() {
+                try token.check();try Task.checkCancellation()
+                let archive=stage.appendingPathComponent("download-\(index)")
+                try await CheckedToolDownload.fetch(URL(string:package.1)!,to:archive,maximum:400*1024*1024,token:token) { fraction in
+                    progress(fraction.map{(Double(index)+$0)/steps},"Downloading \(package.0)…")
+                }
+                if package.3 != "binary" { try verify(archive,digest:package.2) }
+                let output=stage.appendingPathComponent(package.0)
                 let unpack=stage.appendingPathComponent("unpack-\(index)",isDirectory:true)
                 try ArchiveCodec.extract(archive,into:unpack,token:token)
                 let candidate=unpack.appendingPathComponent(package.0)
@@ -54,14 +64,45 @@ public enum ExternalToolSetup {
                 guard values.isRegularFile == true,values.isSymbolicLink != true else { throw NashiError.failed("Upstream package has no regular \(package.0) executable.") }
                 if package.3 == "binary" { try verify(candidate,digest:package.2) }
                 try fm.moveItem(at:candidate,to:output);try fm.removeItem(at:unpack)
-            } else { try fm.moveItem(at:archive,to:output) }
-            try fm.setAttributes([.posixPermissions:0o755],ofItemAtPath:output.path)
-            if fm.fileExists(atPath:archive.path) { try fm.removeItem(at:archive) }
+                try fm.setAttributes([.posixPermissions:0o755],ofItemAtPath:output.path)
+                if fm.fileExists(atPath:archive.path) { try fm.removeItem(at:archive) }
+            }
+            try token.check();try Task.checkCancellation()
+            let target=root.appendingPathComponent("media-v1",isDirectory:true)
+            try ToolInstallation.publish(stage,to:target) { directory in ["ffmpeg","ffprobe","deno"].allSatisfy { usable(directory.appendingPathComponent($0)) } }
+        }
+        if web {
+            try token.check();try Task.checkCancellation()
+            let stage=root.appendingPathComponent(".web-\(UUID().uuidString)",isDirectory:true)
+            try fm.createDirectory(at:stage,withIntermediateDirectories:false)
+            defer { try? fm.removeItem(at:stage) }
+            let archive=stage.appendingPathComponent("yt-dlp_macos.zip"),done=steps-1
+            try await CheckedToolDownload.fetch(webPackage.url,to:archive,maximum:400*1024*1024,token:token) { fraction in
+                progress(fraction.map{(done+$0)/steps},"Downloading yt-dlp…")
+            }
+            try verify(archive,digest:webPackage.digest)
+            let folder=stage.appendingPathComponent("tool",isDirectory:true)
+            try unpackFolderTool(archive,into:folder,executable:"yt-dlp_macos",token:token)
+            try token.check();try Task.checkCancellation()
+            let target=root.appendingPathComponent(webFolder,isDirectory:true)
+            try ToolInstallation.publish(folder,to:target) { usable($0.appendingPathComponent("yt-dlp_macos")) }
+            // The previous single-file build is no longer used.
+            try? fm.removeItem(at:root.appendingPathComponent("media-v1/yt-dlp"))
+            // macOS checks new executable files on their first run; do it here, not on the first download.
+            progress(nil,"Preparing yt-dlp…")
+            let warm=target.appendingPathComponent("yt-dlp_macos")
+            _=try? await Task.detached { try ProcessRunner.run(warm,["--version"],token:token) }.value
         }
         try token.check();try Task.checkCancellation()
-        let target=root.appendingPathComponent("media-v1",isDirectory:true)
-        try ToolInstallation.publish(stage,to:target) { directory in ["ffmpeg","ffprobe","yt-dlp","deno"].allSatisfy { usable(directory.appendingPathComponent($0)) } }
         progress(1,"Media tools are ready.")
+    }
+    /// Extracts a folder-style tool archive and checks its entry point is a real executable file.
+    static func unpackFolderTool(_ archive:URL,into folder:URL,executable:String,token:CancellationToken) throws {
+        try ArchiveCodec.extract(archive,into:folder,token:token)
+        let entry=folder.appendingPathComponent(executable)
+        let values=try? entry.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey])
+        guard values?.isRegularFile == true,values?.isSymbolicLink != true else { throw NashiError.failed("Upstream package has no regular \(executable) executable.") }
+        try FileManager.default.setAttributes([.posixPermissions:0o755],ofItemAtPath:entry.path)
     }
     public static func installOffice(token:CancellationToken,progress:@escaping @Sendable (Double?,String)->Void) async throws {
         try token.check();try Task.checkCancellation()

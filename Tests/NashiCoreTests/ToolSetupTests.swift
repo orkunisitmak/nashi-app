@@ -117,6 +117,32 @@ final class ToolSetupTests:XCTestCase {
         } catch { if case NashiError.cancelled=error {} else { XCTFail("\(error)") } }
         XCTAssertEqual(tried,[1])
     }
+    func testWebToolUsesTheFolderBuildOfYtDlp() {
+        XCTAssertEqual(ExternalToolSetup.webPackage.url.lastPathComponent,"yt-dlp_macos.zip")
+        XCTAssertEqual(ExternalToolSetup.webPackage.digest.count,64)
+        XCTAssertTrue(ExternalToolSetup.webFolder.hasPrefix("yt-dlp-"))
+    }
+    func testFolderToolKeepsItsLibrariesAndRunsFromTheFolder() throws {
+        try temporary { root in
+            let source=root.appendingPathComponent("source"),zip=root.appendingPathComponent("tool.zip"),folder=root.appendingPathComponent("tool")
+            try FileManager.default.createDirectory(at:source.appendingPathComponent("_internal"),withIntermediateDirectories:true)
+            try Data("#!/bin/sh\ncat \"$(dirname \"$0\")/_internal/version\"\n".utf8).write(to:source.appendingPathComponent("yt-dlp_macos"))
+            try Data("2026.10.26".utf8).write(to:source.appendingPathComponent("_internal/version"))
+            try ArchiveCodec.create(from:source,at:zip,format:"zip",token:.init())
+            try ExternalToolSetup.unpackFolderTool(zip,into:folder,executable:"yt-dlp_macos",token:.init())
+            let result=try ProcessRunner.run(folder.appendingPathComponent("yt-dlp_macos"),[])
+            XCTAssertEqual(result.text,"2026.10.26")
+        }
+    }
+    func testFolderToolWithoutARegularEntryPointIsRejected() throws {
+        try temporary { root in
+            let source=root.appendingPathComponent("source"),zip=root.appendingPathComponent("tool.zip")
+            try FileManager.default.createDirectory(at:source.appendingPathComponent("yt-dlp_macos"),withIntermediateDirectories:true)
+            try Data("x".utf8).write(to:source.appendingPathComponent("yt-dlp_macos/inner"))
+            try ArchiveCodec.create(from:source,at:zip,format:"zip",token:.init())
+            XCTAssertThrowsError(try ExternalToolSetup.unpackFolderTool(zip,into:root.appendingPathComponent("tool"),executable:"yt-dlp_macos",token:.init()))
+        }
+    }
     func testBusyServerIsRetriedButMissingFileFailsAtOnce() async throws {
         var attempts=0
         try await ExternalToolSetup.retrying(delays:[0,0],token:CancellationToken()) {
