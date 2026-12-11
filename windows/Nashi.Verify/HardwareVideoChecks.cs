@@ -40,11 +40,15 @@ internal static class HardwareVideoChecks
         var asked=0;var audioEngine=new MediaEngine(ffmpeg,ffprobe,_=>{asked++;return Task.FromResult<HardwareVideoEncoder?>(HardwareVideoEncoder.Nvenc);});
         var tone=Path.Combine(directory,"GPU tone.wav");await ProcessRunner.RunAsync(ffmpeg,["-v","error","-f","lavfi","-i","sine=duration=0.5","-c:a","pcm_s16le",tone]);
         await audioEngine.ConvertAsync([tone],"mp3",directory,new());check(asked==0,"An audio export waited for the GPU probe");
-        var never=new TaskCompletionSource<HardwareVideoEncoder?>();using(var cancel=new CancellationTokenSource(TimeSpan.FromMilliseconds(300)))
+        // Cancel only once the export is actually waiting on the probe, so a slow FFprobe can't make this pass without reaching it.
+        var never=new TaskCompletionSource<HardwareVideoEncoder?>();var entered=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using(var cancel=new CancellationTokenSource())
         {
-            var stuck=new MediaEngine(ffmpeg,ffprobe,t=>never.Task.WaitAsync(t));var stopped=false;
-            try{await stuck.ConvertAsync([wide],"mp4",Path.Combine(directory,"Fallback Nvenc"),new(),null,cancel.Token);}catch(OperationCanceledException){stopped=true;}
-            check(stopped&&!never.Task.IsCompleted,"Cancelling an export did not stop its wait for a slow GPU probe");
+            var stuck=new MediaEngine(ffmpeg,ffprobe,t=>{entered.TrySetResult();return never.Task.WaitAsync(t);});
+            var export=stuck.ConvertAsync([wide],"mp4",Path.Combine(directory,"Fallback Nvenc"),new(),null,cancel.Token);
+            var reached=await Task.WhenAny(entered.Task,export,Task.Delay(TimeSpan.FromSeconds(30)))==entered.Task;cancel.Cancel();var stopped=false;
+            try{await export.WaitAsync(TimeSpan.FromSeconds(30));}catch(OperationCanceledException){stopped=true;}
+            check(reached&&stopped&&!never.Task.IsCompleted,"Cancelling an export did not stop its wait for a slow GPU probe");
         }
         // On a PC with a working GPU encoder, an ordinary export runs on it and still produces H.264.
         if(await HardwareVideo.DetectAsync(ffmpeg) is {} found)
