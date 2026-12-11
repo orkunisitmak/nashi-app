@@ -1059,6 +1059,7 @@
 "ENABLE NASHI" = "ENABLE NASHI";
 "ENABLE NASHI DRAG SHORTCUTS" = "ENABLE NASHI DRAG SHORTCUTS";
 "ENCODED PIXELS, COLOR PROFILE AND DISPLAY ORIENTATION ARE PRESERVED." = "ENCODED PIXELS, COLOR PROFILE AND DISPLAY ORIENTATION ARE PRESERVED.";
+"ENCODING WITHOUT THE GRAPHICS CARD…" = "ENCODING WITHOUT THE GRAPHICS CARD…";
 "END" = "END";
 "ENTER A FINITE NUMBER." = "ENTER A FINITE NUMBER.";
 "ENTER A POSITIVE, FINITE TARGET SIZE." = "ENTER A POSITIVE, FINITE TARGET SIZE.";
@@ -1092,6 +1093,7 @@
 "Enable Nashi" = "Enable Nashi";
 "Enable Nashi drag shortcuts" = "Enable Nashi drag shortcuts";
 "Encoded pixels, color profile and display orientation are preserved." = "Encoded pixels, color profile and display orientation are preserved.";
+"Encoding without the graphics card…" = "Encoding without the graphics card…";
 "End" = "End";
 "Enter a finite number." = "Enter a finite number.";
 "Enter a positive, finite target size." = "Enter a positive, finite target size.";
@@ -2922,6 +2924,7 @@
 "UPSTREAM VERSIONS, LICENSES AND SOURCE LINKS" = "UPSTREAM VERSIONS, LICENSES AND SOURCE LINKS";
 "USE A REGULAR WRITABLE FOLDER FOR PORTABLE UPDATES." = "USE A REGULAR WRITABLE FOLDER FOR PORTABLE UPDATES.";
 "USE A STATIC SVG WITHOUT EMBEDDED SCRIPTS OR HTML." = "USE A STATIC SVG WITHOUT EMBEDDED SCRIPTS OR HTML.";
+"USE HARDWARE VIDEO ENCODING WHEN AVAILABLE" = "USE HARDWARE VIDEO ENCODING WHEN AVAILABLE";
 "USE IN NASHI" = "USE IN NASHI";
 "USE ONCE IF MACOS NEEDS PERMISSION FOR YOUR SAVED UPDATE CONNECTION." = "USE ONCE IF MACOS NEEDS PERMISSION FOR YOUR SAVED UPDATE CONNECTION.";
 "USE ONE INSTAGRAM PHOTO POST WITH UP TO 50 ITEMS." = "USE ONE INSTAGRAM PHOTO POST WITH UP TO 50 ITEMS.";
@@ -2968,6 +2971,7 @@
 "Use Open to preview this document in its default app." = "Use Open to preview this document in its default app.";
 "Use a regular writable folder for portable updates." = "Use a regular writable folder for portable updates.";
 "Use a static SVG without embedded scripts or HTML." = "Use a static SVG without embedded scripts or HTML.";
+"Use hardware video encoding when available" = "Use hardware video encoding when available";
 "Use in Nashi" = "Use in Nashi";
 "Use once if macOS needs permission for your saved update connection." = "Use once if macOS needs permission for your saved update connection.";
 "Use one Instagram photo post with up to 50 items." = "Use one Instagram photo post with up to 50 items.";

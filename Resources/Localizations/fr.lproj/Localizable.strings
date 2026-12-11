@@ -1059,6 +1059,7 @@
 "ENABLE NASHI" = "ACTIVER NASHI";
 "ENABLE NASHI DRAG SHORTCUTS" = "ACTIVER LES RACCOURCIS DE GLISSER-DÉPOSER DE NASHI";
 "ENCODED PIXELS, COLOR PROFILE AND DISPLAY ORIENTATION ARE PRESERVED." = "LES PIXELS ENCODÉS, LE PROFIL COLORIMÉTRIQUE ET L’ORIENTATION D’AFFICHAGE SONT CONSERVÉS.";
+"ENCODING WITHOUT THE GRAPHICS CARD…" = "ENCODAGE SANS LA CARTE GRAPHIQUE…";
 "END" = "FIN";
 "ENTER A FINITE NUMBER." = "SAISISSEZ UN NOMBRE FINI.";
 "ENTER A POSITIVE, FINITE TARGET SIZE." = "SAISISSEZ UNE TAILLE CIBLE POSITIVE ET FINIE.";
@@ -1092,6 +1093,7 @@
 "Enable Nashi" = "Activer Nashi";
 "Enable Nashi drag shortcuts" = "Activer les raccourcis de glisser-déposer de Nashi";
 "Encoded pixels, color profile and display orientation are preserved." = "Les pixels encodés, le profil colorimétrique et l’orientation d’affichage sont conservés.";
+"Encoding without the graphics card…" = "Encodage sans la carte graphique…";
 "End" = "Fin";
 "Enter a finite number." = "Saisissez un nombre fini.";
 "Enter a positive, finite target size." = "Saisissez une taille cible positive et finie.";
@@ -2922,6 +2924,7 @@
 "UPSTREAM VERSIONS, LICENSES AND SOURCE LINKS" = "VERSIONS AMONT, LICENCES ET LIENS VERS LES SOURCES";
 "USE A REGULAR WRITABLE FOLDER FOR PORTABLE UPDATES." = "UTILISEZ UN DOSSIER ORDINAIRE ACCESSIBLE EN ÉCRITURE POUR LES MISES À JOUR PORTABLES.";
 "USE A STATIC SVG WITHOUT EMBEDDED SCRIPTS OR HTML." = "UTILISEZ UN SVG STATIQUE SANS SCRIPTS NI HTML INTÉGRÉS.";
+"USE HARDWARE VIDEO ENCODING WHEN AVAILABLE" = "UTILISER L’ENCODAGE VIDÉO MATÉRIEL SI POSSIBLE";
 "USE IN NASHI" = "UTILISER DANS NASHI";
 "USE ONCE IF MACOS NEEDS PERMISSION FOR YOUR SAVED UPDATE CONNECTION." = "À UTILISER UNE FOIS SI MACOS DEMANDE UNE AUTORISATION POUR VOTRE CONNEXION DE MISE À JOUR ENREGISTRÉE.";
 "USE ONE INSTAGRAM PHOTO POST WITH UP TO 50 ITEMS." = "UTILISEZ UNE SEULE PUBLICATION DE PHOTOS INSTAGRAM CONTENANT JUSQU’À 50 ÉLÉMENTS.";
@@ -2968,6 +2971,7 @@
 "Use Open to preview this document in its default app." = "Utilisez Ouvrir pour afficher ce document dans l’app par défaut.";
 "Use a regular writable folder for portable updates." = "Utilisez un dossier ordinaire accessible en écriture pour les mises à jour portables.";
 "Use a static SVG without embedded scripts or HTML." = "Utilisez un SVG statique sans scripts ni HTML intégrés.";
+"Use hardware video encoding when available" = "Utiliser l’encodage vidéo matériel si possible";
 "Use in Nashi" = "Utiliser dans Nashi";
 "Use once if macOS needs permission for your saved update connection." = "À utiliser une fois si macOS demande une autorisation pour votre connexion de mise à jour enregistrée.";
 "Use one Instagram photo post with up to 50 items." = "Utilisez une seule publication de photos Instagram contenant jusqu’à 50 éléments.";

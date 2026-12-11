@@ -73,6 +73,8 @@
   "Excluded application process names": "Hariç tutulacak uygulamaların işlem adları",
   "Reveal finished files in Finder": "Tamamlanan dosyaları Finder'da göster",
   "Reveal finished files in Explorer": "Tamamlanan dosyaları Dosya Gezgini'nde göster",
+  "Use hardware video encoding when available": "Mümkün olduğunda donanımla video kodlamayı kullan",
+  "Encoding without the graphics card…": "Ekran kartı olmadan kodlanıyor…",
   "Keep running in the system tray": "Sistem tepsisinde çalışmaya devam et",
   "Wheel size": "Çark boyutu",
   "Local by design": "Verilerin cihazında kalır",
