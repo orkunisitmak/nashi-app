@@ -2268,6 +2268,7 @@
 "SET UP OFFICE TOOLS IN NASHI TO PREVIEW THIS DOCUMENT HERE, OR USE OPEN." = "CONFIGUREZ LES OUTILS BUREAUTIQUES DANS NASHI POUR PRÉVISUALISER CE DOCUMENT ICI, OU UTILISEZ OUVRIR.";
 "SET UP TOOLS" = "CONFIGURER LES OUTILS";
 "SETTINGS" = "RÉGLAGES";
+"SETTINGS ARE STILL IN USE BY ANOTHER PROGRAM. TRY AGAIN IN A MOMENT." = "SETTINGS ARE STILL IN USE BY ANOTHER PROGRAM. TRY AGAIN IN A MOMENT.";
 "SETTINGS COULD NOT BE SAVED" = "IMPOSSIBLE D’ENREGISTRER LES RÉGLAGES";
 "SETTINGS…" = "RÉGLAGES…";
 "SETUP CANCELLED." = "CONFIGURATION ANNULÉE.";
@@ -2449,6 +2450,7 @@
 "Set up office tools in Nashi to preview this document here, or use Open." = "Configurez les outils bureautiques dans Nashi pour prévisualiser ce document ici, ou utilisez Ouvrir.";
 "Set up tools" = "Configurer les outils";
 "Settings" = "Réglages";
+"Settings are still in use by another program. Try again in a moment." = "Settings are still in use by another program. Try again in a moment.";
 "Settings could not be saved" = "Impossible d’enregistrer les réglages";
 "Settings…" = "Réglages…";
 "Setup cancelled." = "Configuration annulée.";

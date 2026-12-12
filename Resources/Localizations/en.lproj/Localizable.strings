@@ -2268,6 +2268,7 @@
 "SET UP OFFICE TOOLS IN NASHI TO PREVIEW THIS DOCUMENT HERE, OR USE OPEN." = "SET UP OFFICE TOOLS IN NASHI TO PREVIEW THIS DOCUMENT HERE, OR USE OPEN.";
 "SET UP TOOLS" = "SET UP TOOLS";
 "SETTINGS" = "SETTINGS";
+"SETTINGS ARE STILL IN USE BY ANOTHER PROGRAM. TRY AGAIN IN A MOMENT." = "SETTINGS ARE STILL IN USE BY ANOTHER PROGRAM. TRY AGAIN IN A MOMENT.";
 "SETTINGS COULD NOT BE SAVED" = "SETTINGS COULD NOT BE SAVED";
 "SETTINGS…" = "SETTINGS…";
 "SETUP CANCELLED." = "SETUP CANCELLED.";
@@ -2449,6 +2450,7 @@
 "Set up office tools in Nashi to preview this document here, or use Open." = "Set up office tools in Nashi to preview this document here, or use Open.";
 "Set up tools" = "Set up tools";
 "Settings" = "Settings";
+"Settings are still in use by another program. Try again in a moment." = "Settings are still in use by another program. Try again in a moment.";
 "Settings could not be saved" = "Settings could not be saved";
 "Settings…" = "Settings…";
 "Setup cancelled." = "Setup cancelled.";
