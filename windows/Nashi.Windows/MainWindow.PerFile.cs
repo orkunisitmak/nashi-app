@@ -17,7 +17,8 @@ public sealed partial class MainWindow
             var results=new List<string>();var encoder=tools.Ready?tools.Executable("ffmpeg"):null;
             for(var n=0;n<selected.Length;n++)
             {
-                var file=selected[n];var editor=new ToolEditor(this,choice.Id,choice.Title,file,null,ImageEngine.Load(file),[file],null);
+                // Busy while the image loads off the UI thread, so no other operation can start meanwhile.
+                var file=selected[n];System.Windows.Media.Imaging.BitmapSource image;SetBusy(true);try{image=await Task.Run(()=>ImageEngine.Load(file));}finally{SetBusy(false);}var editor=new ToolEditor(this,choice.Id,choice.Title,file,null,image,[file],null);
                 editor.ConfigureProfiles(preferences,null);editor.ConfigureMediaRuntime(tools);
                 editor.Title=L10n.Text(choice.Title)+" "+(n+1)+"/"+selected.Length+" · Nashi";
                 if(editor.ShowDialog()!=true)return;
