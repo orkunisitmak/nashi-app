@@ -15,6 +15,10 @@ internal static class EditorReliabilityChecks
     {
         void Trace(string phase)=>File.AppendAllText(Path.Combine(root,"editor-progress.log"),$"{DateTimeOffset.UtcNow:O} {phase}{Environment.NewLine}");
         using var editorWatchdog=new System.Threading.Timer(_=>{File.WriteAllText(Path.Combine(root,"editor-timeout.txt"),"Editor reliability checks exceeded 180 seconds. See editor-progress.log.");DesktopInput.HoldMouse(false);Environment.Exit(1);},null,TimeSpan.FromSeconds(180),System.Threading.Timeout.InfiniteTimeSpan);
+        // A large photo is scaled down for OCR and its size rounded to whole pixels, so regions found at the scaled
+        // edge must still map back inside the photo, or saving refuses the redaction.
+        var mapped=NativePdf.ScaleRegions([new Rect(0,860,100,7),new Rect(2590,0,20,10),new Rect(2700,900,10,10)],10001,3334,2600,867);
+        check(mapped.Length==2&&mapped.All(r=>r.X>=0&&r.Y>=0&&r.Right<=10001&&r.Bottom<=3334)&&Math.Abs(mapped[0].Bottom-3334)<0.001&&Math.Abs(mapped[1].Right-10001)<0.001,"OCR regions on a scaled photo stay inside the photo");
         Trace("START audio editor");
         var audio=Path.Combine(root,"Reliability.wav");
         using(var writer=new BinaryWriter(File.Create(audio)))
