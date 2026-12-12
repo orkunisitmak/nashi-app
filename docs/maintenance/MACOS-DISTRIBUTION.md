@@ -39,7 +39,7 @@ Open **Actions → Signed and notarized macOS release → Run workflow** on `mai
 
 The workflow deletes the temporary keychain and decoded credentials even after failure. It never falls back to an unsigned artifact.
 
-Public download pages intentionally keep linking to the existing ZIP until the first signed and notarized DMG release has actually been published. Switch those links to the stable-name DMG only in the release that makes that asset available.
+Public download pages intentionally keep linking to the existing ZIP until the first signed and notarized DMG release has actually been published. In the release that makes the stable-name DMG available, switch the EN/TR download links to the DMG, update the EN/TR notarization-status text while preserving the Windows Authenticode warning, and regenerate both site pages with `scripts/build-site.py`.
 
 ## Local verification and troubleshooting
 

@@ -36,5 +36,9 @@ hdiutil create -quiet -fs HFS+ -format UDZO -volname Nashi -srcfolder "$work/roo
 codesign --force --sign "$nashi_signing_identity" --timestamp "$temporary"
 codesign --verify --strict --verbose=2 "$temporary"
 nashi_verify_signing_identity "$temporary"
-mv "$temporary" "$output"
+if ! ln "$temporary" "$output"; then
+  print -u2 'Refusing to replace a disk image created by another release process.'
+  exit 1
+fi
+rm "$temporary"
 print "$output"
