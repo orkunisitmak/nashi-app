@@ -19,7 +19,13 @@ public static class AtomicFile
                 writer.Flush();
                 stream.Flush(true);
             }
-            File.Move(temporary, full, true);
+            // Antivirus scanners, OneDrive and the search indexer briefly hold settings and history files open;
+            // a few short retries keep a save from failing on that sharing violation.
+            for (var attempt = 1; ; attempt++)
+            {
+                try { File.Move(temporary, full, true); break; }
+                catch (Exception error) when (attempt < 5 && error is IOException or UnauthorizedAccessException) { Thread.Sleep(100 * attempt); }
+            }
         }
         finally
         {
@@ -30,6 +36,17 @@ public static class AtomicFile
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
             {
             }
+        }
+    }
+
+    /// Deletes a work folder that may still be held for a moment by a just-exited tool, an antivirus scan or the search
+    /// indexer. Retries briefly and never throws, so cleanup cannot replace the real result or a cancellation.
+    public static void TryDeleteDirectory(string path)
+    {
+        for (var attempt = 1; attempt <= 5; attempt++)
+        {
+            try { if (Directory.Exists(path)) Directory.Delete(path, true); return; }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { if (attempt < 5) Thread.Sleep(200); }
         }
     }
 

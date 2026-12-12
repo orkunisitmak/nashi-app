@@ -77,7 +77,7 @@ public static class FileActions
     }
     private static async Task CopyTree(string source,string target,CancellationToken token,int depth=0)
     {
-        token.ThrowIfCancellationRequested();if(depth>64||(File.GetAttributes(source)&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException("Move regular files and folders without symbolic links.");
+        token.ThrowIfCancellationRequested();if(depth>64||SafePaths.IsLink(source))throw new InvalidDataException("Move regular files and folders without symbolic links.");
         if(Directory.Exists(source)){Directory.CreateDirectory(target);foreach(var item in Directory.EnumerateFileSystemEntries(source))await CopyTree(item,SafePaths.ArchiveEntry(target,Path.GetFileName(item)),token,depth+1);}
         else{await using var input=File.OpenRead(source);await using var output=new FileStream(target,FileMode.CreateNew,FileAccess.Write,FileShare.None,81920,true);await input.CopyToAsync(output,token);}
     }

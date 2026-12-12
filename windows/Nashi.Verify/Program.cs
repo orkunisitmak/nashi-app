@@ -159,6 +159,14 @@ try
         Check(Directory.EnumerateFiles(ArchiveEngine.Extract(Path.Combine(rarFixtures,encrypted),root,correct)[0],"*",SearchOption.AllDirectories).Any(),encrypted+" did not open with its password");
     }
     Check(!Directory.EnumerateDirectories(root,".nashi-*").Any(),"A refused password left staging files");
+    // Only real links are refused (OneDrive placeholders are reparse points too), and work-folder cleanup never throws.
+    {
+        var linkCheckFile=Path.Combine(root,"Link check.txt");File.WriteAllText(linkCheckFile,"x");Check(!SafePaths.IsLink(linkCheckFile)&&!SafePaths.IsLink(root),"A regular file or folder was treated as a link");
+        var busyWorkFolder=Path.Combine(root,"Busy work folder");Directory.CreateDirectory(busyWorkFolder);var busyCleanupThrew=false;
+        using(new FileStream(Path.Combine(busyWorkFolder,"locked.bin"),FileMode.CreateNew,FileAccess.Write,FileShare.None)){try{AtomicFile.TryDeleteDirectory(busyWorkFolder);}catch(Exception){busyCleanupThrew=true;}}
+        Check(!busyCleanupThrew,"Cleanup of a busy work folder threw instead of giving up quietly");AtomicFile.TryDeleteDirectory(busyWorkFolder);Check(!Directory.Exists(busyWorkFolder),"A released work folder was not removed");
+        File.Delete(linkCheckFile);
+    }
     using(var converted=System.IO.Compression.ZipFile.OpenRead(ArchiveEngine.Convert(datedZip,"zip",root)[0]))Check(converted.GetEntry("Dated.txt")!.LastWriteTime.DateTime==dated,"Converted ZIP lost its file dates");
     using(var converted=File.OpenRead(ArchiveEngine.Convert(datedZip,"tar",root)[0]))Check(new System.Formats.Tar.TarReader(converted).GetNextEntry()!.ModificationTime.LocalDateTime==dated,"Converted TAR lost its file dates");
     var fake=Path.Combine(root,"fake.zip");File.WriteAllText(fake,"untrusted");
