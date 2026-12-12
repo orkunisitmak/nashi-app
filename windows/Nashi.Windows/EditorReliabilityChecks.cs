@@ -11,6 +11,8 @@ internal static class EditorReliabilityChecks
     {
         for(var i=0;i<VisualTreeHelper.GetChildrenCount(root);i++){var child=VisualTreeHelper.GetChild(root,i);yield return child;foreach(var nested in Children(child))yield return nested;}
     }
+    private static Button PlaybackToggle(ToolEditor editor)=>Children(editor).OfType<Button>().Single(b=>System.Windows.Automation.AutomationProperties.GetAutomationId(b)=="media.playback.toggle");
+    private static bool ShowsState(ToolEditor editor)=>PlaybackToggle(editor) is var button&&button.Content as string==(editor.Playing?"Ⅱ":"▶")&&System.Windows.Automation.AutomationProperties.GetName(button)==L10n.Text(editor.Playing?"Pause":"Play");
     internal static void Run(string root,Action<bool,string> check)
     {
         void Trace(string phase)=>File.AppendAllText(Path.Combine(root,"editor-progress.log"),$"{DateTimeOffset.UtcNow:O} {phase}{Environment.NewLine}");
@@ -33,11 +35,14 @@ internal static class EditorReliabilityChecks
                 Exception? failure=null;try{play.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));}catch(Exception error){failure=error;}
                 check(failure is null&&!editor.Playing,"Invalid range playback escaped the editor: "+end+" "+failure?.Message);
             }
-            var playToggle=Children(editor).OfType<Button>().Single(b=>b.Content as string=="▶ / Ⅱ");
+            var playToggle=PlaybackToggle(editor);var toggleWidth=playToggle.ActualWidth;check(!editor.Playing&&ShowsState(editor),"The playback button did not start as Play");
             editor.SeekForTest(0);editor.FieldForTest("End").Focus();editor.FieldForTest("End").Text="00:02.500";playToggle.Focus();DesktopInput.Pump();
             check(Math.Abs(editor.PreviewSeconds-2.5)<.05,"Focusing Play after editing an endpoint did not seek to the edited time");
             playToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));check(editor.Playing,"Play did not start after editing an endpoint");
-            playToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));check(!editor.Playing,"Play/Pause did not pause after the edited endpoint was previewed");
+            DesktopInput.Pump();check(ShowsState(editor)&&playToggle.ActualWidth==toggleWidth,"The playback button did not change to Pause at the same width");
+            Children(editor).OfType<MediaElement>().Single().RaiseEvent(new RoutedEventArgs(MediaElement.MediaEndedEvent));check(!editor.Playing&&ShowsState(editor),"The playback button did not return to Play when the media ended");
+            playToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));check(editor.Playing&&ShowsState(editor),"Play did not restart after the media ended");
+            playToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));check(!editor.Playing&&ShowsState(editor),"Play/Pause did not pause after the edited endpoint was previewed");
             editor.FieldForTest("Start").Text="00:01.250";editor.FieldForTest("End").Text="00:04.500";
             check(editor.AcceptForTest()&&Math.Abs(editor.MediaOptions.Start-1.25)<.001&&Math.Abs(editor.MediaOptions.End!.Value-4.5)<.001,"Trim fields did not accept mm:ss.fff");
             editor.FieldForTest("End").Focus();editor.FieldForTest("End").Text="00:03.750";editor.Timeline.Focus();DesktopInput.Pump();
@@ -48,7 +53,7 @@ internal static class EditorReliabilityChecks
             editor.SeekForTest(4.25);var setEnd=Children(editor).OfType<Button>().Single(b=>b.Content as string=="Set End Here");setEnd.Focus();DesktopInput.Pump();setEnd.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             check(editor.FieldForTest("End").Text=="00:04.250"&&Math.Abs(editor.PreviewSeconds-4.25)<.05,"Set End Here did not preserve the playhead frame");
             editor.FieldForTest("Start").Text="0";editor.FieldForTest("End").Text="2";editor.SeekForTest(0);DesktopInput.Pump(300);play.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            check(editor.Playing,"Valid range playback did not start after correcting invalid input");
+            check(editor.Playing&&ShowsState(editor),"Valid range playback did not start after correcting invalid input");
             editor.FieldForTest("End").Focus();editor.Timeline.Focus();DesktopInput.Pump();
             check(editor.Playing&&editor.PlayingRangeForTest,"Leaving an unchanged End field dropped the range limit during range playback");
             editor.FieldForTest("End").Focus();editor.FieldForTest("End").Text="00:01.500";editor.Timeline.Focus();DesktopInput.Pump();
