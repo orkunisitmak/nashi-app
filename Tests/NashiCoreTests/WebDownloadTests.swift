@@ -63,6 +63,36 @@ final class WebDownloadTests:XCTestCase {
         for flag in ["--ignore-config","--no-plugin-dirs","--no-remote-components","--no-playlist","--no-overwrites"] { XCTAssertTrue(args.contains(flag)) }
         XCTAssertEqual(Array(args.suffix(2)),["--",url.absoluteString]);XCTAssertTrue(args.contains(where:{$0.contains("height<=?720")}));XCTAssertFalse(args.contains(where:{$0.contains("cookies")}))
     }
+    func testInspectionRequestsOnlyTheFieldsItReadsInsteadOfTheFullJSON() throws {
+        let url=try WebDownloadEngine.link("https://www.youtube.com/watch?v=abc&list=playlist")
+        let args=try WebDownloadEngine.inspectArguments(url)
+        XCTAssertFalse(args.contains("--dump-single-json"))
+        XCTAssertFalse(args.contains("--dump-json"))
+        for flag in ["--ignore-config","--no-plugin-dirs","--no-remote-components","--no-playlist","--skip-download"] { XCTAssertTrue(args.contains(flag),flag) }
+        let template=try XCTUnwrap(args.firstIndex(of:"--print").map{args[$0+1]})
+        XCTAssertEqual(template,"%(.{title,duration,is_live,live_status,has_drm,url,vcodec,extractor_key,formats})j")
+        XCTAssertFalse(template.contains("automatic_captions"))
+        XCTAssertEqual(Array(args.suffix(2)),["--",url.absoluteString])
+    }
+    func testSelectedMetadataFieldsReadTheSameAsTheFullDump() throws {
+        let url=URL(string:"https://www.youtube.com/watch?v=abc")!
+        // A full dump of a short YouTube video: the caption list dwarfs everything Nashi reads.
+        let captions=Dictionary(uniqueKeysWithValues:(0..<300).map{("l\($0)",[["ext":"vtt","url":"https://example.org/\($0)"]])})
+        let item:[String:Any]=["title":"Ants","duration":55.0,"live_status":"not_live","extractor_key":"Youtube","vcodec":"avc1","automatic_captions":captions,"subtitles":[:],
+                               "formats":[["height":1080,"vcodec":"avc1","ext":"mp4"],["height":360,"vcodec":"vp9","ext":"webm"],["vcodec":"none","ext":"m4a"]]]
+        let selected=item.filter{WebDownloadEngine.metadataFields.contains($0.key)}
+        XCTAssertNil(selected["automatic_captions"])
+        let full=try WebDownloadEngine.parseMetadata(JSONSerialization.data(withJSONObject:["entries":[item]]),url:url)
+        let slim=try WebDownloadEngine.parseMetadata(JSONSerialization.data(withJSONObject:selected),url:url)
+        XCTAssertEqual(slim.title,full.title);XCTAssertEqual(slim.kind,full.kind);XCTAssertEqual(slim.site,full.site)
+        XCTAssertEqual(slim.duration,full.duration);XCTAssertEqual(slim.heights,full.heights);XCTAssertEqual(slim.heights,[360,1080])
+        // Live, DRM and missing-format rejection still see their fields.
+        for json in [#"{"live_status":"is_live","formats":[{"height":720}]}"#,#"{"has_drm":true,"formats":[{"height":720}]}"#,#"{"formats":[{"height":720,"has_drm":true}]}"#] {
+            let fields=try XCTUnwrap(JSONSerialization.jsonObject(with:Data(json.utf8)) as? [String:Any])
+            XCTAssertTrue(fields.keys.allSatisfy(WebDownloadEngine.metadataFields.contains),json)
+            XCTAssertThrowsError(try WebDownloadEngine.parseMetadata(Data(json.utf8),url:url),json)
+        }
+    }
     func testInstagramPostVideoDownloadsEveryItemWhileOtherLinksStaySingle() throws {
         let metadata=Data(#"{"formats":[{"height":1920}]}"#.utf8),stage=URL(fileURLWithPath:"/tmp/stage")
         // A saved reel is shared as a /p/ link and may be a carousel of videos.
