@@ -14,6 +14,7 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
     private readonly IWebProxy? systemProxy;
     private readonly Task acceptTask;
     private readonly string secret;
+    private int lastTunnelPolicyBlockedPort;
 
     private PublicEgressProxy(
         TcpListener listener,
@@ -35,6 +36,7 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
 
     internal int Port{get;}
     internal string ProxyUrl{get;}
+    internal int? TunnelPolicyBlockedPort=>Volatile.Read(ref lastTunnelPolicyBlockedPort) is >0 and var p?p:null;
     internal IWebProxy AsWebProxy()=>new WebProxy(new Uri($"http://127.0.0.1:{Port}"),BypassOnLocal:false,BypassList:null,new NetworkCredential("nashi",secret));
 
     internal static PublicEgressProxy Start(
@@ -134,6 +136,7 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
         var upstreamProxy=ResolveSystemProxy(targetUri,systemProxy);
         if(upstreamProxy is not null&&connectOverride is null)
         {
+            Volatile.Write(ref lastTunnelPolicyBlockedPort,0);
             var outcome=await TryOpenUpstreamConnectAsync(addresses,port,upstreamProxy,token);
             if(outcome.Stream is null)
             {
@@ -170,6 +173,7 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
         ReadOnlyMemory<byte> upstreamRemainder=ReadOnlyMemory<byte>.Empty;
         if(upstreamProxy is not null)
         {
+            Volatile.Write(ref lastTunnelPolicyBlockedPort,0);
             var outcome=await TryOpenUpstreamConnectAsync(addresses,targetUri.Port,upstreamProxy,token);
             if(outcome.Stream is null)
             {
@@ -312,6 +316,7 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
                             return new(stream,remainder,false);
                         if(code is 403 or 405)
                         {
+                            Volatile.Write(ref lastTunnelPolicyBlockedPort,port);
                             await stream.DisposeAsync();
                             return new(null,ReadOnlyMemory<byte>.Empty,true);
                         }

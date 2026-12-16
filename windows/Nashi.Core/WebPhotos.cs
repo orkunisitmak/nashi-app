@@ -92,7 +92,14 @@ public static class WebPhotos
                     directClient??=CreateImageClient(null,cookies,resolveOverride);
                     client=directClient;
                 }
-                response=await client.GetAsync(uri,HttpCompletionOption.ResponseHeadersRead,token);
+                try
+                {
+                    response=await client.GetAsync(uri,HttpCompletionOption.ResponseHeadersRead,token);
+                }
+                catch(HttpRequestException)when(egress?.TunnelPolicyBlockedPort is int blockedPort)
+                {
+                    throw TunnelPolicyException(uri.Scheme,blockedPort);
+                }
                 if((int)response.StatusCode is >=300 and <400&&response.Headers.Location is {} location)
                 {
                     var next=location.IsAbsoluteUri?location:new Uri(uri,location);
@@ -104,9 +111,7 @@ public static class WebPhotos
             }
             if(response is null)throw new IOException("Too many image redirects.");
             if((int)response.StatusCode==403&&response.Headers.Contains("X-Nashi-Proxy-Error"))
-                throw new InvalidDataException(uri.Scheme=="http"
-                    ?$"The system proxy blocked tunneling to plain HTTP port {uri.Port}. Try the HTTPS link instead."
-                    :$"The system proxy blocked tunneling to port {uri.Port}.");
+                throw TunnelPolicyException(uri.Scheme,uri.Port);
             response.EnsureSuccessStatusCode();var mime=response.Content.Headers.ContentType?.MediaType??"";var extension=ImageExtension(mime)??throw new InvalidDataException("This link did not return a downloadable image.");
             var length=response.Content.Headers.ContentLength;if(length>200_000_000)throw new InvalidDataException("Image exceeds 200 MB.");var file=SafePaths.Unique(directory,name+"."+extension);await using(var source=await response.Content.ReadAsStreamAsync(token))await using(var target=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None,81920,true)){var buffer=new byte[81920];long total=0;int count;while((count=await source.ReadAsync(buffer,token))>0){total+=count;if(total>200_000_000)throw new InvalidDataException("Image exceeds 200 MB.");await target.WriteAsync(buffer.AsMemory(0,count),token);progress?.Report(new(length is >0?(double)total/length.Value*.98:null,"Downloading image…"));}if(total==0||length is {} expected&&total!=expected)throw new IOException("The image download ended early.");}return file;
         }
@@ -118,6 +123,10 @@ public static class WebPhotos
             if(egress is not null)await egress.DisposeAsync();
         }
     }
+    private static InvalidDataException TunnelPolicyException(string scheme,int port)
+        =>new(scheme=="http"
+            ?$"The system proxy blocked tunneling to plain HTTP port {port}. Try the HTTPS link instead."
+            :$"The system proxy blocked tunneling to port {port}.");
     public static async Task<string> YoutubeThumbnail(string id,string directory,IProgress<OperationProgress>? progress,CancellationToken token)
     {
         if(!Regex.IsMatch(id,@"^[A-Za-z0-9_-]{11}$",RegexOptions.None,TimeSpan.FromSeconds(1)))throw new ArgumentException("Invalid YouTube video ID.");

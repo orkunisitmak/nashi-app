@@ -161,7 +161,7 @@ internal static class DownloadChecks
             var capturedTunneledRequests=new List<string>();
             var httpServerTask=Task.Run(async()=>
             {
-                for(var i=0;i<6;i++)
+                for(var i=0;i<7;i++)
                 {
                     using var c=await upstreamHttpListener.AcceptTcpClientAsync(ct);
                     using var s=c.GetStream();
@@ -208,10 +208,14 @@ internal static class DownloadChecks
                 try{await WebPhotos.DownloadImageCoreAsync("http://blocked-port.example/photo.png",root,null,ct,"BlockedPort",httpSysProxy,(_, _)=>Task.FromResult<IPAddress[]>([IPAddress.Parse("93.184.216.36")]));}
                 catch(InvalidDataException error){policyDenied=error.Message.Contains("HTTPS",StringComparison.Ordinal);}
                 check(policyDenied,"Proxy port-80 CONNECT denial was not distinguished from generic 502 with HTTPS guidance");
+                var httpsPolicyDenied=false;
+                try{await WebPhotos.DownloadImageCoreAsync("https://blocked-port.example/photo.png",root,null,ct,"BlockedHttpsPort",httpSysProxy,(_, _)=>Task.FromResult<IPAddress[]>([IPAddress.Parse("93.184.216.36")]));}
+                catch(InvalidDataException error){httpsPolicyDenied=error.Message.Contains("port 443",StringComparison.Ordinal);}
+                check(httpsPolicyDenied,"HTTPS CONNECT denial did not surface blocked port number");
             }
             try{await httpServerTask.WaitAsync(TimeSpan.FromSeconds(10),ct);}
-            catch(TimeoutException){throw new Exception($"Timed out waiting for upstream CONNECT requests: expected 6, received {capturedConnectRequests.Count}.");}
-            check(capturedConnectRequests.Count==6,$"Expected 6 upstream CONNECT requests, received {capturedConnectRequests.Count}");
+            catch(TimeoutException){throw new Exception($"Timed out waiting for upstream CONNECT requests: expected 7, received {capturedConnectRequests.Count}.");}
+            check(capturedConnectRequests.Count==7,$"Expected 7 upstream CONNECT requests, received {capturedConnectRequests.Count}");
             check(capturedConnectRequests[0].StartsWith("CONNECT 93.184.216.34:443 ",StringComparison.Ordinal),"Upstream CONNECT leaked hostname instead of pinned IP");
             check(capturedConnectRequests[1].StartsWith("CONNECT 93.184.216.34:80 ",StringComparison.Ordinal),"Upstream HTTP request did not establish pinned CONNECT tunnel");
             check(capturedConnectRequests[2].StartsWith("CONNECT 93.184.216.35:80 ",StringComparison.Ordinal)&&capturedConnectRequests[3].StartsWith("CONNECT 93.184.216.34:80 ",StringComparison.Ordinal),"Multi-IP fallback order mismatch");
