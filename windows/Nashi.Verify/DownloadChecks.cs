@@ -80,6 +80,16 @@ internal static class DownloadChecks
         }
         finally{System.Globalization.CultureInfo.CurrentCulture=culture;}
         check(WebPhotos.ImageExtension("image/png")=="png"&&WebPhotos.ImageExtension("binary/octet-stream") is null&&WebPhotos.ImageExtension("application/octet-stream") is null&&WebPhotos.ImageExtension("text/html") is null,"A non-image response was saved as an image");
+        foreach(var blocked in new[]{"http://169.254.169.254/latest/meta-data/","http://10.0.0.1/media.mp4","http://192.168.1.1/photo.jpg","http://172.16.0.1/video.mp4","http://0.0.0.0/test","http://100.64.0.1/cgnat","http://[::ffff:127.0.0.1]/loop","http://[fc00::1]/ula","http://[fe80::1]/linklocal","http://intranet.internal/video","http://localhost./video"})
+        {
+            try{WebDownload.Validate(blocked);throw new Exception("Blocked SSRF URL accepted: "+blocked);}
+            catch(ArgumentException){check(true,"Rejected SSRF URL: "+blocked);}
+        }
+        foreach(var ip in new[]{"127.0.0.1","10.0.0.1","169.254.169.254","172.16.0.1","192.168.1.1","100.64.0.1","0.0.0.0","224.0.0.1","::1","fc00::1","fe80::1","2001:db8::1","::ffff:127.0.0.1"})
+            check(!WebDownload.IsPublicAddress(IPAddress.Parse(ip)),"Non-public IP accepted: "+ip);
+        check(WebDownload.IsPublicAddress(IPAddress.Parse("8.8.8.8"))&&WebDownload.IsPublicAddress(IPAddress.Parse("2606:4700:4700::1111")),"Public IP rejected");
+        check(WebDownload.Validate("https://example.com/watch?v=12345678901").Host=="example.com","Valid public URL rejected");
+        check(WebDownload.Validate("https://8.8.8.8/image.png").Host=="8.8.8.8","Valid public IP URL rejected");
         var uri=new Uri("https://download.example/fixture");var output=Path.Combine(root,"Download.bin");var bytes=new byte[]{1,2,3};
         HttpResponseMessage Response(HttpRequestMessage request,HttpContent? content=null)=>new(HttpStatusCode.OK){RequestMessage=request,Content=content??new ByteArrayContent(bytes)};
         using(var handler=new Handler((request,n)=>n==1?throw new HttpRequestException("Transient connection failure"):Response(request))){await VerifiedDownload.FetchForTest(uri,output,10,null,CancellationToken.None,handler,TimeSpan.FromSeconds(1));check(handler.Calls==2&&File.ReadAllBytes(output).SequenceEqual(bytes),"Interrupted download did not retry safely");File.Delete(output);}

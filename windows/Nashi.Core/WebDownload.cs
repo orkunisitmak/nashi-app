@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 using System.Text.Json;
 namespace Nashi.Core;
 public sealed partial class WebDownload(Toolchain tools)
@@ -13,9 +15,45 @@ public sealed partial class WebDownload(Toolchain tools)
         if(parts.Length!=3||!double.TryParse(parts[1],NumberStyles.Float,CultureInfo.InvariantCulture,out var current)||!double.TryParse(parts[2],NumberStyles.Float,CultureInfo.InvariantCulture,out var total)||!double.IsFinite(current)||!double.IsFinite(total)||total<=0)return null;
         return Math.Clamp(current/total,0,.98);
     }
+    public static bool IsPublicAddress(IPAddress address)
+    {
+        if(address.IsIPv4MappedToIPv6)address=address.MapToIPv4();
+        if(address.AddressFamily==AddressFamily.InterNetwork)
+        {
+            var bytes=address.GetAddressBytes();
+            var (a,b,c)=(bytes[0],bytes[1],bytes[2]);
+            return !(a is 0 or 10 or 127 or >=224||(a==100&&b is >=64 and <=127)||(a==169&&b==254)||(a==172&&b is >=16 and <=31)||(a==192&&(b is 168 or 0||(b==88&&c==99)))||(a==198&&(b is 18 or 19||(b==51&&c==100)))||(a==203&&b==0&&c==113));
+        }
+        if(address.AddressFamily==AddressFamily.InterNetworkV6)
+        {
+            var b=address.GetAddressBytes();
+            var w0=(b[0]<<8)|b[1];var w1=(b[2]<<8)|b[3];
+            return (w0&0xE000)==0x2000&&!(w0==0x2001&&((w1&0xFE00)==0||w1==0x0DB8))&&w0!=0x2002&&!(w0==0x3FFF&&(w1&0xF000)==0);
+        }
+        return false;
+    }
     public static Uri Validate(string input)
     {
-        if(!Uri.TryCreate(input,UriKind.Absolute,out var url)||url.Scheme is not ("http" or "https")||!string.IsNullOrEmpty(url.UserInfo)||url.IsLoopback||url.Host.EndsWith(".local",StringComparison.OrdinalIgnoreCase))throw new ArgumentException("Paste a public http(s) media or page link.");return url;
+        if(!Uri.TryCreate(input,UriKind.Absolute,out var url)||url.Scheme is not ("http" or "https")||!string.IsNullOrEmpty(url.UserInfo)||url.IsLoopback)
+            throw new ArgumentException("Paste a public http(s) media or page link.");
+        var host=url.DnsSafeHost.TrimEnd('.').ToLowerInvariant();
+        if(string.IsNullOrEmpty(host)||host=="localhost"||host.EndsWith(".local",StringComparison.Ordinal)||host.EndsWith(".internal",StringComparison.Ordinal)||host.EndsWith(".home",StringComparison.Ordinal)||host.EndsWith(".localhost",StringComparison.Ordinal)||host.EndsWith(".test",StringComparison.Ordinal)||host.EndsWith(".invalid",StringComparison.Ordinal))
+            throw new ArgumentException("Paste a public http(s) media or page link.");
+        if(IPAddress.TryParse(host,out var ip)&&!IsPublicAddress(ip))
+            throw new ArgumentException("Paste a public http(s) media or page link.");
+        return url;
+    }
+    internal static async Task<IPAddress[]> ResolvePublicAddressesAsync(string host,CancellationToken token)
+    {
+        var normalized=host.TrimEnd('.');
+        if(IPAddress.TryParse(normalized,out var literal))
+        {
+            if(!IsPublicAddress(literal))throw new ArgumentException("Paste a public http(s) media or page link.");
+            return [literal];
+        }
+        var addresses=await Dns.GetHostAddressesAsync(normalized,token);
+        if(addresses.Length==0||addresses.Any(a=>!IsPublicAddress(a)))throw new ArgumentException("Paste a public http(s) media or page link.");
+        return addresses;
     }
     internal string FfmpegLocation=>Path.GetDirectoryName(tools.Executable("ffmpeg"))!;
     /// yt-dlp's --remux-video for "video": everything becomes MP4 except audio files. A link with only
@@ -49,6 +87,7 @@ public sealed partial class WebDownload(Toolchain tools)
         if(kind=="audio")args.AddRange(["-f","bestaudio/best","-x","--audio-format","mp3","--audio-quality","0"]);else if(kind=="thumbnail")args.AddRange(["--skip-download","--write-thumbnail","--convert-thumbnails","jpg"]);
         else{var heightFilter=maximumHeight is {} height?$"[height<=?{height}]":"";args.AddRange(["-f",$"bestvideo[ext=mp4]{heightFilter}+bestaudio[ext=m4a]/bestvideo[ext=mp4]{heightFilter}+bestaudio[acodec^=mp4a]/best[ext=mp4]{heightFilter}/bestvideo{heightFilter}+bestaudio/best{heightFilter}","--format-sort","res,vcodec:h264,acodec:m4a","--merge-output-format","mp4","--remux-video",VideoRemux]);}
         args.AddRange(["--",uri.AbsoluteUri]);
+        await ResolvePublicAddressesAsync(uri.DnsSafeHost,token);
         progress?.Report(new(null,"Resolving media…"));
         await RunYtDlpAsync(args,progress,token,line=>
         {
@@ -123,7 +162,7 @@ public sealed partial class WebDownload(Toolchain tools)
         return text.Length>1200?text[^1200..]:text;
     }
     /// One read of a /p/ post with every item; photo items have no formats, so that error is ignored here.
-    private Task<ProcessResult> PostMetadataAsync(string url,CancellationToken token){var args=BaseArguments(true);args.AddRange(["--ignore-no-formats-error","--skip-download","--dump-single-json","--no-progress","--",url]);return RunYtDlpAsync(args,null,token);}
+    private async Task<ProcessResult> PostMetadataAsync(string url,CancellationToken token){var uri=Validate(url);await ResolvePublicAddressesAsync(uri.DnsSafeHost,token);var args=BaseArguments(true);args.AddRange(["--ignore-no-formats-error","--skip-download","--dump-single-json","--no-progress","--",uri.AbsoluteUri]);return await RunYtDlpAsync(args,null,token);}
     private sealed class ProgressScope(IProgress<OperationProgress>? progress,int index,int total):IProgress<OperationProgress>{public void Report(OperationProgress value)=>progress?.Report(value with{Fraction=value.Fraction is {} n?(index+n)/total*.98:null,Label=$"Photo {index+1} of {total}…"});}
 }
 /// A yt-dlp failure with a translatable summary (Message) and the cleaned diagnostic lines (Details).
