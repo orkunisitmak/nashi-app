@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Sockets;
+using System.Text;
 using Nashi.Core;
 internal static class DownloadChecks
 {
@@ -22,6 +24,21 @@ internal static class DownloadChecks
         public override long Length=>data.Length;public override long Position{get=>offset;set=>throw new NotSupportedException();}
         public override async ValueTask<int> ReadAsync(Memory<byte> buffer,CancellationToken token=default){await Task.Delay(100,token);var count=System.Math.Min(buffer.Length,data.Length-offset);if(count>0){data.AsSpan(offset,count).CopyTo(buffer.Span);offset+=count;}return count;}
         public override int Read(byte[] buffer,int offset,int count)=>throw new NotSupportedException();public override void Flush(){}public override long Seek(long offset,SeekOrigin origin)=>throw new NotSupportedException();public override void SetLength(long length)=>throw new NotSupportedException();public override void Write(byte[] buffer,int offset,int count)=>throw new NotSupportedException();
+    }
+    private sealed class EchoStream:Stream
+    {
+        private readonly System.Threading.Channels.Channel<byte[]> ch=System.Threading.Channels.Channel.CreateUnbounded<byte[]>();
+        private byte[] cur=[];private int pos;
+        public override bool CanRead=>true;public override bool CanWrite=>true;public override bool CanSeek=>false;public override long Length=>0;public override long Position{get=>0;set{}}
+        public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer,CancellationToken ct=default)=>await ch.Writer.WriteAsync(buffer.ToArray(),ct);
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer,CancellationToken ct=default)
+        {
+            while(pos>=cur.Length){if(!await ch.Reader.WaitToReadAsync(ct))return 0;cur=await ch.Reader.ReadAsync(ct);pos=0;}
+            var n=Math.Min(buffer.Length,cur.Length-pos);cur.AsSpan(pos,n).CopyTo(buffer.Span);pos+=n;return n;
+        }
+        public override int Read(byte[] b,int o,int c)=>throw new NotSupportedException();
+        public override void Write(byte[] b,int o,int c)=>ch.Writer.TryWrite(b.AsSpan(o,c).ToArray());
+        public override void Flush(){}public override long Seek(long o,SeekOrigin or)=>throw new NotSupportedException();public override void SetLength(long l)=>throw new NotSupportedException();
     }
     public static async Task Run(Action<bool,string> check,string root)
     {
@@ -85,11 +102,38 @@ internal static class DownloadChecks
             try{WebDownload.Validate(blocked);throw new Exception("Blocked SSRF URL accepted: "+blocked);}
             catch(ArgumentException){check(true,"Rejected SSRF URL: "+blocked);}
         }
-        foreach(var ip in new[]{"127.0.0.1","10.0.0.1","169.254.169.254","172.16.0.1","192.168.1.1","100.64.0.1","0.0.0.0","224.0.0.1","::1","fc00::1","fe80::1","2001:db8::1","::ffff:127.0.0.1"})
+        foreach(var ip in new[]{"127.0.0.1","10.0.0.1","169.254.169.254","172.16.0.1","192.0.0.1","192.0.2.1","192.168.1.1","100.64.0.1","0.0.0.0","224.0.0.1","::1","fc00::1","fe80::1","2001:db8::1","::ffff:127.0.0.1"})
             check(!WebDownload.IsPublicAddress(IPAddress.Parse(ip)),"Non-public IP accepted: "+ip);
-        check(WebDownload.IsPublicAddress(IPAddress.Parse("8.8.8.8"))&&WebDownload.IsPublicAddress(IPAddress.Parse("2606:4700:4700::1111")),"Public IP rejected");
+        check(WebDownload.IsPublicAddress(IPAddress.Parse("8.8.8.8"))&&WebDownload.IsPublicAddress(IPAddress.Parse("192.0.3.1"))&&WebDownload.IsPublicAddress(IPAddress.Parse("2606:4700:4700::1111")),"Public IP rejected");
         check(WebDownload.Validate("https://example.com/watch?v=12345678901").Host=="example.com","Valid public URL rejected");
-        check(WebDownload.Validate("https://8.8.8.8/image.png").Host=="8.8.8.8","Valid public IP URL rejected");
+        check(WebDownload.Validate("https://8.8.8.8/image.png").Host=="8.8.8.8"&&WebDownload.Validate("https://192.0.3.1/photo.jpg").Host=="192.0.3.1","Valid public IP URL rejected");
+        var proxy=new WebProxy("http://10.0.0.2:8080",BypassOnLocal:false,BypassList:[@"bypass\.example"]);
+        check(WebPhotos.IsProxyConnection(new Uri("https://example.com/a.jpg"),new DnsEndPoint("10.0.0.2",8080),proxy),"System proxy connection was misclassified as direct");
+        check(!WebPhotos.IsProxyConnection(new Uri("http://10.0.0.2/a.jpg"),new DnsEndPoint("10.0.0.2",80),proxy),"Direct connection on private IP matched system proxy");
+        check(!WebPhotos.IsProxyConnection(new Uri("https://bypass.example/a.jpg"),new DnsEndPoint("bypass.example",443),proxy),"Bypassed host matched system proxy");
+        var attempts=0;
+        await using(var egress=PublicEgressProxy.Start((host,_)=>Task.FromResult<IPAddress[]>(host=="rebind.example"?[IPAddress.Loopback]:[IPAddress.Parse("8.8.8.8")]),(ips,port,_)=>{Interlocked.Increment(ref attempts);check(ips.All(WebDownload.IsPublicAddress),"Egress proxy dialed non-public IP");return Task.FromResult<Stream>(new EchoStream());}))
+        {
+            var creds=new Uri(egress.ProxyUrl).UserInfo;
+            var auth="Basic "+Convert.ToBase64String(Encoding.ASCII.GetBytes(creds));
+            async Task<string> ProbeAsync(string rawRequest)
+            {
+                using var c=new TcpClient();await c.ConnectAsync(IPAddress.Loopback,egress.Port);
+                using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes(rawRequest));
+                var buf=new byte[512];var n=await s.ReadAsync(buf);return Encoding.ASCII.GetString(buf,0,n);
+            }
+            check((await ProbeAsync("CONNECT 8.8.8.8:443 HTTP/1.1\r\nHost: 8.8.8.8:443\r\n\r\n")).StartsWith("HTTP/1.1 407",StringComparison.Ordinal),"Egress proxy did not require auth");
+            check((await ProbeAsync($"CONNECT 127.0.0.1:80 HTTP/1.1\r\nHost: 127.0.0.1:80\r\nProxy-Authorization: {auth}\r\n\r\n")).StartsWith("HTTP/1.1 403",StringComparison.Ordinal),"Egress proxy allowed loopback CONNECT");
+            check((await ProbeAsync($"CONNECT 169.254.169.254:80 HTTP/1.1\r\nHost: 169.254.169.254:80\r\nProxy-Authorization: {auth}\r\n\r\n")).StartsWith("HTTP/1.1 403",StringComparison.Ordinal),"Egress proxy allowed metadata CONNECT");
+            check((await ProbeAsync($"GET http://10.0.0.1/secret HTTP/1.1\r\nHost: 10.0.0.1\r\nProxy-Authorization: {auth}\r\n\r\n")).StartsWith("HTTP/1.1 403",StringComparison.Ordinal),"Egress proxy allowed RFC1918 HTTP GET");
+            check((await ProbeAsync($"CONNECT rebind.example:443 HTTP/1.1\r\nHost: rebind.example:443\r\nProxy-Authorization: {auth}\r\n\r\n")).StartsWith("HTTP/1.1 403",StringComparison.Ordinal)&&attempts==0,"Egress proxy allowed DNS rebind target");
+            using var ok=new TcpClient();await ok.ConnectAsync(IPAddress.Loopback,egress.Port);
+            using var os=ok.GetStream();await os.WriteAsync(Encoding.ASCII.GetBytes($"CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\nProxy-Authorization: {auth}\r\n\r\n"));
+            var obuf=new byte[256];var on=await os.ReadAsync(obuf);
+            check(Encoding.ASCII.GetString(obuf,0,on).StartsWith("HTTP/1.1 200",StringComparison.Ordinal)&&attempts==1,"Egress proxy rejected valid public CONNECT");
+            await os.WriteAsync("PING"u8.ToArray());on=await os.ReadAsync(obuf);
+            check(Encoding.ASCII.GetString(obuf,0,on)=="PING","Egress proxy tunnel did not relay valid public data");
+        }
         var uri=new Uri("https://download.example/fixture");var output=Path.Combine(root,"Download.bin");var bytes=new byte[]{1,2,3};
         HttpResponseMessage Response(HttpRequestMessage request,HttpContent? content=null)=>new(HttpStatusCode.OK){RequestMessage=request,Content=content??new ByteArrayContent(bytes)};
         using(var handler=new Handler((request,n)=>n==1?throw new HttpRequestException("Transient connection failure"):Response(request))){await VerifiedDownload.FetchForTest(uri,output,10,null,CancellationToken.None,handler,TimeSpan.FromSeconds(1));check(handler.Calls==2&&File.ReadAllBytes(output).SequenceEqual(bytes),"Interrupted download did not retry safely");File.Delete(output);}

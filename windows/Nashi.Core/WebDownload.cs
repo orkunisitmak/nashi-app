@@ -22,7 +22,7 @@ public sealed partial class WebDownload(Toolchain tools)
         {
             var bytes=address.GetAddressBytes();
             var (a,b,c)=(bytes[0],bytes[1],bytes[2]);
-            return !(a is 0 or 10 or 127 or >=224||(a==100&&b is >=64 and <=127)||(a==169&&b==254)||(a==172&&b is >=16 and <=31)||(a==192&&(b is 168 or 0||(b==88&&c==99)))||(a==198&&(b is 18 or 19||(b==51&&c==100)))||(a==203&&b==0&&c==113));
+            return !(a is 0 or 10 or 127 or >=224||(a==100&&b is >=64 and <=127)||(a==169&&b==254)||(a==172&&b is >=16 and <=31)||(a==192&&(b==168||(b==0&&(c is 0 or 2))||(b==88&&c==99)))||(a==198&&(b is 18 or 19||(b==51&&c==100)))||(a==203&&b==0&&c==113));
         }
         if(address.AddressFamily==AddressFamily.InterNetworkV6)
         {
@@ -135,7 +135,10 @@ public sealed partial class WebDownload(Toolchain tools)
     internal async Task<ProcessResult> RunYtDlpAsync(List<string> args,IProgress<OperationProgress>? progress,CancellationToken token,Action<string>? outputLine=null)
     {
         var executable=await tools.CurrentYtDlpAsync(progress,token);
-        try{return await ProcessRunner.RunAsync(executable,args,token,outputLine);}
+        await using var proxy=PublicEgressProxy.Start();
+        var runArgs=new List<string>(args.Count+2){"--proxy",proxy.ProxyUrl};
+        runArgs.AddRange(args);
+        try{return await ProcessRunner.RunAsync(executable,runArgs,token,outputLine);}
         catch(IOException error)when(!token.IsCancellationRequested){throw Friendly(error);}
     }
     private static WebDownloadException Friendly(IOException error)=>new(FriendlyError(error.Message),Details(error.Message),error);
