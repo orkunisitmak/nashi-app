@@ -56,7 +56,8 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
             while(!cts.IsCancellationRequested)
             {
                 var client=await listener.AcceptTcpClientAsync(cts.Token);
-                _ = Task.Run(()=>HandleClientAsync(client),cts.Token);
+                if(cts.IsCancellationRequested){client.Dispose();break;}
+                _ = Task.Run(()=>HandleClientAsync(client));
             }
         }
         catch(OperationCanceledException){}
@@ -165,39 +166,47 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
             return;
         }
         var upstreamProxy=connectOverride is null?ResolveSystemProxy(targetUri,systemProxy):null;
-        var opened=await OpenHttpChannelAsync(addresses,targetUri.Port,upstreamProxy,token);
-        if(opened is null)
+        Stream upstream;
+        ReadOnlyMemory<byte> upstreamRemainder=ReadOnlyMemory<byte>.Empty;
+        if(upstreamProxy is not null)
         {
-            await SendStatusAsync(clientStream,"502 Bad Gateway",token);
-            return;
+            var channel=await TryOpenUpstreamConnectAsync(addresses,targetUri.Port,upstreamProxy,token);
+            if(channel is null)
+            {
+                await SendStatusAsync(clientStream,"502 Bad Gateway",token);
+                return;
+            }
+            upstream=channel.Value.Stream;
+            upstreamRemainder=channel.Value.Remainder;
         }
-        await using var upstream=opened.Value.Stream;
-        var useOriginForm=opened.Value.IsOriginTunnel;
-        var pinnedHost=FormatUriHost(opened.Value.PinnedIp);
-        var pinnedAuthority=targetUri.IsDefaultPort?pinnedHost:$"{pinnedHost}:{targetUri.Port}";
-        var requestTarget=useOriginForm?targetUri.PathAndQuery:$"{targetUri.Scheme}://{pinnedAuthority}{targetUri.PathAndQuery}";
-        var builder=new StringBuilder();
-        builder.Append(method).Append(' ').Append(requestTarget).Append(' ').Append(version).Append("\r\n");
-        var hasHostHeader=false;
-        foreach(var line in headers)
+        else
         {
-            if(string.IsNullOrEmpty(line))continue;
-            var colon=line.IndexOf(':');
-            var name=colon>0?line[..colon].Trim():"";
-            if(name.Equals("Proxy-Authorization",StringComparison.OrdinalIgnoreCase)||
-               name.Equals("Proxy-Connection",StringComparison.OrdinalIgnoreCase)||
-               name.Equals("Connection",StringComparison.OrdinalIgnoreCase))
-                continue;
-            if(name.Equals("Host",StringComparison.OrdinalIgnoreCase))hasHostHeader=true;
-            builder.Append(line).Append("\r\n");
+            upstream=await OpenValidatedStreamAsync(addresses,targetUri.Port,token);
         }
-        if(!hasHostHeader)builder.Append("Host: ").Append(targetUri.Authority).Append("\r\n");
-        if(!useOriginForm&&BasicProxyAuthHeader(upstreamProxy?.Credentials) is { } authHeader)
-            builder.Append("Proxy-Authorization: ").Append(authHeader).Append("\r\n");
-        builder.Append("Connection: close\r\n\r\n");
-        await upstream.WriteAsync(Encoding.Latin1.GetBytes(builder.ToString()),token);
-        if(!remainder.IsEmpty)await upstream.WriteAsync(remainder,token);
-        await RelayBothAsync(clientStream,upstream,token);
+        await using(upstream)
+        {
+            var builder=new StringBuilder();
+            builder.Append(method).Append(' ').Append(targetUri.PathAndQuery).Append(' ').Append(version).Append("\r\n");
+            var hasHostHeader=false;
+            foreach(var line in headers)
+            {
+                if(string.IsNullOrEmpty(line))continue;
+                var colon=line.IndexOf(':');
+                var name=colon>0?line[..colon].Trim():"";
+                if(name.Equals("Proxy-Authorization",StringComparison.OrdinalIgnoreCase)||
+                   name.Equals("Proxy-Connection",StringComparison.OrdinalIgnoreCase)||
+                   name.Equals("Connection",StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if(name.Equals("Host",StringComparison.OrdinalIgnoreCase))hasHostHeader=true;
+                builder.Append(line).Append("\r\n");
+            }
+            if(!hasHostHeader)builder.Append("Host: ").Append(targetUri.Authority).Append("\r\n");
+            builder.Append("Connection: close\r\n\r\n");
+            await upstream.WriteAsync(Encoding.Latin1.GetBytes(builder.ToString()),token);
+            if(!remainder.IsEmpty)await upstream.WriteAsync(remainder,token);
+            if(!upstreamRemainder.IsEmpty)await clientStream.WriteAsync(upstreamRemainder,token);
+            await RelayBothAsync(clientStream,upstream,token);
+        }
     }
 
     private async Task<IPAddress[]> ResolveValidatedAsync(string host,CancellationToken token)
@@ -260,8 +269,12 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
         return new UpstreamProxy(candidate,scheme,port,creds);
     }
 
+    private static bool AllowsProxyCredentials(UpstreamProxy proxy)=>proxy.Scheme=="https";
+
     private async Task<(Stream Stream,ReadOnlyMemory<byte> Remainder)?> TryOpenUpstreamConnectAsync(IPAddress[] addresses,int port,UpstreamProxy proxy,CancellationToken token)
     {
+        if(!string.IsNullOrEmpty(proxy.Credentials?.UserName)&&!AllowsProxyCredentials(proxy))
+            return null;
         foreach(var ip in SelectAddressesForScheme(addresses,proxy.Scheme))
         {
             Stream? stream=null;
@@ -270,22 +283,23 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
                 if(proxy.Scheme is "socks5" or "socks5h")
                 {
                     stream=await ConnectUpstreamHostAsync(proxy.Uri.DnsSafeHost,proxy.Port,false,token);
-                    await HandshakeSocks5Async(stream,ip,port,proxy.Credentials,token);
+                    await HandshakeSocks5Async(stream,ip,port,token);
                     return (stream,ReadOnlyMemory<byte>.Empty);
                 }
                 if(proxy.Scheme is "socks4" or "socks4a")
                 {
                     stream=await ConnectUpstreamHostAsync(proxy.Uri.DnsSafeHost,proxy.Port,false,token);
-                    await HandshakeSocks4Async(stream,ip,port,proxy.Credentials,token);
+                    await HandshakeSocks4Async(stream,ip,port,token);
                     return (stream,ReadOnlyMemory<byte>.Empty);
                 }
                 if(proxy.Scheme is "http" or "https")
                 {
-                    stream=await ConnectUpstreamHostAsync(proxy.Uri.DnsSafeHost,proxy.Port,proxy.Scheme=="https",token);
+                    var useTls=proxy.Scheme=="https";
+                    stream=await ConnectUpstreamHostAsync(proxy.Uri.DnsSafeHost,proxy.Port,useTls,token);
                     var authority=FormatAuthority(ip,port);
                     var req=new StringBuilder();
                     req.Append($"CONNECT {authority} HTTP/1.1\r\nHost: {authority}\r\n");
-                    if(BasicProxyAuthHeader(proxy.Credentials) is { } authHeader)
+                    if(useTls&&BasicProxyAuthHeader(proxy.Credentials) is { } authHeader)
                         req.Append($"Proxy-Authorization: {authHeader}\r\n");
                     req.Append("Connection: keep-alive\r\n\r\n");
                     await stream.WriteAsync(Encoding.ASCII.GetBytes(req.ToString()),token);
@@ -305,80 +319,18 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
         return null;
     }
 
-    private async Task<(Stream Stream,bool IsOriginTunnel,IPAddress PinnedIp)?> OpenHttpChannelAsync(IPAddress[] addresses,int port,UpstreamProxy? proxy,CancellationToken token)
-    {
-        if(proxy is null)
-            return (await OpenValidatedStreamAsync(addresses,port,token),true,addresses[0]);
-        foreach(var ip in SelectAddressesForScheme(addresses,proxy.Scheme))
-        {
-            Stream? stream=null;
-            try
-            {
-                if(proxy.Scheme is "socks5" or "socks5h")
-                {
-                    stream=await ConnectUpstreamHostAsync(proxy.Uri.DnsSafeHost,proxy.Port,false,token);
-                    await HandshakeSocks5Async(stream,ip,port,proxy.Credentials,token);
-                    return (stream,true,ip);
-                }
-                if(proxy.Scheme is "socks4" or "socks4a")
-                {
-                    stream=await ConnectUpstreamHostAsync(proxy.Uri.DnsSafeHost,proxy.Port,false,token);
-                    await HandshakeSocks4Async(stream,ip,port,proxy.Credentials,token);
-                    return (stream,true,ip);
-                }
-                if(proxy.Scheme is "http" or "https")
-                {
-                    stream=await ConnectUpstreamHostAsync(proxy.Uri.DnsSafeHost,proxy.Port,proxy.Scheme=="https",token);
-                    return (stream,false,ip);
-                }
-            }
-            catch(OperationCanceledException)when(token.IsCancellationRequested)
-            {
-                if(stream is not null)await stream.DisposeAsync();
-                throw;
-            }
-            catch{}
-            if(stream is not null)await stream.DisposeAsync();
-        }
-        return null;
-    }
-
     private static IEnumerable<IPAddress> SelectAddressesForScheme(IPAddress[] addresses,string scheme)
         =>scheme is "socks4" or "socks4a"
             ?addresses.Where(a=>a.AddressFamily==AddressFamily.InterNetwork)
             :addresses;
 
-    private static async Task HandshakeSocks5Async(Stream stream,IPAddress targetIp,int port,NetworkCredential? credentials,CancellationToken token)
+    private static async Task HandshakeSocks5Async(Stream stream,IPAddress targetIp,int port,CancellationToken token)
     {
-        var user=credentials?.UserName;
-        var pass=credentials?.Password??"";
-        var hasCreds=!string.IsNullOrEmpty(user);
-        byte[] greeting=hasCreds?[0x05,0x02,0x00,0x02]:[0x05,0x01,0x00];
-        await stream.WriteAsync(greeting,token);
+        await stream.WriteAsync(new byte[]{0x05,0x01,0x00},token);
         var chosen=new byte[2];
         await ReadExactAsync(stream,chosen,token);
-        if(chosen[0]!=0x05)throw new IOException("Invalid SOCKS5 greeting version.");
-        if(chosen[1]==0x02)
-        {
-            if(!hasCreds)throw new IOException("SOCKS5 proxy requested credentials.");
-            var userBytes=Encoding.UTF8.GetBytes(user!);
-            var passBytes=Encoding.UTF8.GetBytes(pass);
-            if(userBytes.Length>255||passBytes.Length>255)throw new IOException("SOCKS5 credentials exceed maximum length.");
-            var auth=new byte[3+userBytes.Length+passBytes.Length];
-            auth[0]=0x01;
-            auth[1]=(byte)userBytes.Length;
-            userBytes.CopyTo(auth,2);
-            auth[2+userBytes.Length]=(byte)passBytes.Length;
-            passBytes.CopyTo(auth,3+userBytes.Length);
-            await stream.WriteAsync(auth,token);
-            var authReply=new byte[2];
-            await ReadExactAsync(stream,authReply,token);
-            if(authReply[0]!=0x01||authReply[1]!=0x00)throw new IOException("SOCKS5 authentication failed.");
-        }
-        else if(chosen[1]!=0x00)
-        {
-            throw new IOException("SOCKS5 proxy rejected authentication methods.");
-        }
+        if(chosen[0]!=0x05||chosen[1]!=0x00)
+            throw new IOException("SOCKS5 proxy rejected unauthenticated access.");
         var addrBytes=targetIp.GetAddressBytes();
         var atyp=targetIp.AddressFamily==AddressFamily.InterNetwork?(byte)0x01:(byte)0x04;
         var request=new byte[4+addrBytes.Length+2];
@@ -403,18 +355,16 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
         await ReadExactAsync(stream,new byte[trailing],token);
     }
 
-    private static async Task HandshakeSocks4Async(Stream stream,IPAddress ipv4,int port,NetworkCredential? credentials,CancellationToken token)
+    private static async Task HandshakeSocks4Async(Stream stream,IPAddress ipv4,int port,CancellationToken token)
     {
         if(ipv4.AddressFamily!=AddressFamily.InterNetwork)throw new IOException("SOCKS4 proxy requires IPv4 address.");
-        var userBytes=!string.IsNullOrEmpty(credentials?.UserName)?Encoding.UTF8.GetBytes(credentials.UserName):Array.Empty<byte>();
-        var request=new byte[9+userBytes.Length];
+        var request=new byte[9];
         request[0]=0x04;
         request[1]=0x01;
         request[2]=(byte)(port>>8);
         request[3]=(byte)(port&0xFF);
         ipv4.GetAddressBytes().CopyTo(request,4);
-        userBytes.CopyTo(request,8);
-        request[^1]=0x00;
+        request[8]=0x00;
         await stream.WriteAsync(request,token);
         var reply=new byte[8];
         await ReadExactAsync(stream,reply,token);

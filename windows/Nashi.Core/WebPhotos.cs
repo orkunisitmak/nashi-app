@@ -45,13 +45,15 @@ public static class WebPhotos
     private static bool IsVideo(JsonElement entry)=>entry.ValueKind==JsonValueKind.Object&&(entry.TryGetProperty("duration",out var duration)&&duration.ValueKind==JsonValueKind.Number&&duration.TryGetDouble(out var seconds)&&seconds>0||entry.TryGetProperty("formats",out var formats)&&formats.ValueKind==JsonValueKind.Array&&formats.EnumerateArray().Any(f=>f.ValueKind==JsonValueKind.Object&&f.TryGetProperty("url",out _)));
     public static Task<string> DownloadImageAsync(string url,string directory,IProgress<OperationProgress>? progress,CancellationToken token,string name="Image")
         =>DownloadImageCoreAsync(url,directory,progress,token,name,HttpClient.DefaultProxy);
-    internal static HttpClient CreateImageClient(IWebProxy? localEgressProxy)
+    internal static HttpClient CreateImageClient(IWebProxy? localEgressProxy,CookieContainer cookies)
     {
         var handler=localEgressProxy is not null
-            ?new SocketsHttpHandler{AllowAutoRedirect=false,UseProxy=true,Proxy=localEgressProxy}
+            ?new SocketsHttpHandler{AllowAutoRedirect=false,UseCookies=true,CookieContainer=cookies,UseProxy=true,Proxy=localEgressProxy}
             :new SocketsHttpHandler
             {
                 AllowAutoRedirect=false,
+                UseCookies=true,
+                CookieContainer=cookies,
                 UseProxy=false,
                 ConnectCallback=async(context,ct)=>
                 {
@@ -68,6 +70,7 @@ public static class WebPhotos
     internal static async Task<string> DownloadImageCoreAsync(string url,string directory,IProgress<OperationProgress>? progress,CancellationToken token,string name,IWebProxy? systemProxy,Func<string,CancellationToken,Task<IPAddress[]>>? resolveOverride=null)
     {
         var uri=WebDownload.Validate(url);
+        var cookies=new CookieContainer();
         HttpClient? directClient=null;
         HttpClient? proxiedClient=null;
         PublicEgressProxy? egress=null;
@@ -80,13 +83,13 @@ public static class WebPhotos
                 if(PublicEgressProxy.ResolveSystemProxy(uri,systemProxy) is not null)
                 {
                     egress??=PublicEgressProxy.Start(resolveOverride,systemProxyOverride:systemProxy);
-                    proxiedClient??=CreateImageClient(egress.AsWebProxy());
+                    proxiedClient??=CreateImageClient(egress.AsWebProxy(),cookies);
                     client=proxiedClient;
                 }
                 else
                 {
                     if(resolveOverride is not null)await resolveOverride(uri.DnsSafeHost,token);
-                    directClient??=CreateImageClient(null);
+                    directClient??=CreateImageClient(null,cookies);
                     client=directClient;
                 }
                 response=await client.GetAsync(uri,HttpCompletionOption.ResponseHeadersRead,token);
