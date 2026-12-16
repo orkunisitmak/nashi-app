@@ -50,13 +50,15 @@ public static partial class SubtitleCodec
         var hex=m.Groups[2].Success;long value=0;foreach(var digit in hex?m.Groups[2].Value:m.Groups[1].Value)value=Math.Min(0x110000,value*(hex?16:10)+(char.IsAsciiDigit(digit)?digit-'0':(digit|0x20)-'a'+10));
         value=value is >=0x80 and <=0x9F?Windows1252[value-0x80]:value is 0 or >0x10FFFF or (>=0xD800 and <=0xDFFF)?0xFFFD:value;return "&#"+value.ToString(CultureInfo.InvariantCulture)+";";
     });
+    // As on the Mac, a whitespace-only line ends an SRT cue, so one kept from a WebVTT cue would cut off the text after it.
+    private static string SrtText(string text)=>string.Join('\n',WebUtility.HtmlDecode(ClassedFormatting().Replace(VttOnlyTags().Replace(text,""),"<$1>")).Split('\n').Where(line=>!string.IsNullOrWhiteSpace(line)));
     public static string Convert(string source,string format)
     {
         // WebVTT requires cues in start-time order; the stable sort keeps the file order of cues that start together (as on macOS).
         var cues=Parse(source).OrderBy(c=>c.Start).ToArray();if(format is "srt" or "txt")cues=[..cues.Select(c=>c with{Text=HtmlNumbers(c.Text)})];return format switch
         {
             "vtt"=>"WEBVTT\n\n"+string.Join("\n\n",cues.Select(c=>$"{Stamp(c.Start,true)} --> {Stamp(c.End,true)}{(c.Settings.Length>0?" "+c.Settings:"")}\n{VttText(c.Text)}"))+"\n",
-            "srt"=>string.Join("\n\n",cues.Select((c,i)=>$"{i+1}\n{Stamp(c.Start,false)} --> {Stamp(c.End,false)}\n{WebUtility.HtmlDecode(ClassedFormatting().Replace(VttOnlyTags().Replace(c.Text,""),"<$1>"))}"))+"\n",
+            "srt"=>string.Join("\n\n",cues.Select((c,i)=>$"{i+1}\n{Stamp(c.Start,false)} --> {Stamp(c.End,false)}\n{SrtText(c.Text)}"))+"\n",
             "txt"=>string.Join("\n\n",cues.Select(c=>WebUtility.HtmlDecode(Tags().Replace(c.Text,""))))+"\n",_=>throw new ArgumentException("Choose SRT, VTT or TXT.")
         };
     }
