@@ -142,6 +142,12 @@ internal static class ParitySmokeTests
         var raceDestination=Path.Combine(outputs,"Race destination");Directory.CreateDirectory(raceDestination);var lateFile=Path.Combine(raceSource,"Late.txt");
         var raceReported=false;try{Wait(FileActions.MoveAsync([raceSource],raceDestination,new AfterCopy(()=>File.WriteAllText(lateFile,"Late")),CancellationToken.None));}catch(IOException){raceReported=true;}
         LocalCheck(raceReported&&File.Exists(lateFile)&&!File.Exists(Path.Combine(raceSource,"Copied.txt"))&&File.ReadAllText(Path.Combine(raceDestination,"Race source","Copied.txt"))=="Copied","A file added during a move was deleted, or the kept original was not reported");
+        // A read-only file is copied, kept in the source with its folder, and reported, without waiting on retries.
+        var readOnlySource=Path.Combine(outputs,"Read-only source");Directory.CreateDirectory(readOnlySource);var readOnlyFile=Path.Combine(readOnlySource,"Read-only.txt");File.WriteAllText(readOnlyFile,"Read-only");File.SetAttributes(readOnlyFile,FileAttributes.ReadOnly);
+        var readOnlyDestination=Path.Combine(outputs,"Read-only destination");Directory.CreateDirectory(readOnlyDestination);var readOnlyReported=false;
+        try{Wait(FileActions.MoveAsync([readOnlySource],readOnlyDestination,null,CancellationToken.None));}catch(IOException){readOnlyReported=true;}
+        LocalCheck(readOnlyReported&&File.Exists(readOnlyFile)&&File.ReadAllText(Path.Combine(readOnlyDestination,"Read-only source","Read-only.txt"))=="Read-only","A read-only file was lost during a move, or the kept original was not reported");
+        File.SetAttributes(readOnlyFile,FileAttributes.Normal);
         var zeroA=new FileActions.BY_HANDLE_FILE_INFORMATION{dwVolumeSerialNumber=100,nFileIndexHigh=0,nFileIndexLow=0};
         var zeroB=new FileActions.BY_HANDLE_FILE_INFORMATION{dwVolumeSerialNumber=100,nFileIndexHigh=0,nFileIndexLow=0};
         LocalCheck(FileActions.CompareDirectoryIdentity(true,in zeroA,true,in zeroB,()=>@"C:\Dir",()=>@"C:\Dir"),"Zero index fallback should return true when canonical paths match");

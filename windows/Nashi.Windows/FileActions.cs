@@ -85,13 +85,14 @@ public static class FileActions
             var item=copied[i];
             if(item.Folder)
             {
-                if(!Directory.Exists(item.Path))continue;
-                if(Directory.EnumerateFileSystemEntries(item.Path).Any()||!await Retry(()=>Directory.Delete(item.Path,false)))complete=false;
+                bool empty;try{if(!Directory.Exists(item.Path))continue;empty=!Directory.EnumerateFileSystemEntries(item.Path).Any();}catch(Exception ex)when(ex is IOException or UnauthorizedAccessException){complete=false;continue;}
+                if(!empty||!await Retry(()=>Directory.Delete(item.Path,false)))complete=false;
             }
             else
             {
+                // A read-only file would only fail again on every retry, so it is kept at once.
                 var info=new FileInfo(item.Path);if(!info.Exists)continue;
-                if(info.Length!=item.Length||info.LastWriteTimeUtc!=item.Written||!await Retry(()=>File.Delete(item.Path)))complete=false;
+                if(info.Length!=item.Length||info.LastWriteTimeUtc!=item.Written||info.IsReadOnly||!await Retry(()=>File.Delete(item.Path)))complete=false;
             }
         }
         return complete;
@@ -102,6 +103,7 @@ public static class FileActions
         for(var attempt=0;;attempt++)
         {
             try{remove();return true;}
+            catch(DirectoryNotFoundException){return true;}
             catch(Exception ex)when(attempt<4&&(ex is IOException or UnauthorizedAccessException)){await Task.Delay(25*(attempt+1),CancellationToken.None);}
             catch(Exception ex)when(ex is IOException or UnauthorizedAccessException){return false;}
         }
