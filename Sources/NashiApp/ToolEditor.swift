@@ -728,13 +728,15 @@ struct ToolEditor:View {
             var o=options
             if tool == .redactImage { var r=o.imageRedaction ?? .init();r.style=o.redactionMode=="black" ? .solid:o.redactionMode=="pixelate" ? .pixelate:.blur;r.color=o.backgroundColor;o.imageRedaction=r }
             let kind=tool,sources=inputs
-            if kind == .createCollage, let message=collageDimensionError(o.collage ?? .init()) { try checkGeneration(generation,token:token);previewError=message;return }
-            let collage=collagePreviewSettings(o.collage ?? .init(), images:sources.count)
-            let cg=try await Task.detached { if kind == .createCollage { return try ImageEngine.collageImage(sources.map{try ImageEngine.load($0)},settings:collage) };return try ImageEngine.preview(baseImage,tool:kind,options:o) }.value
+            let requested=o.collage ?? .init()
+            if kind == .createCollage, let message=collageDimensionError(requested) { try checkGeneration(generation,token:token);image=nil;previewSize=nil;previewError=message;return }
+            let collage=collagePreviewSettings(requested, images:sources.count)
+            let markScale=CGFloat(requested.width>0 ? Double(collage.width)/Double(requested.width) : 1)
+            let cg=try await Task.detached { if kind == .createCollage { return try ImageEngine.collageImage(sources.map{try ImageEngine.load($0)},settings:collage,markScale:markScale) };return try ImageEngine.preview(baseImage,tool:kind,options:o) }.value
             try checkGeneration(generation,token:token);image=NSImage(cgImage:cg,size:.zero);previewSize=CGSize(width:cg.width,height:cg.height);previewError=nil
         } catch is CancellationError {
         } catch NashiError.cancelled {
-        } catch { if generation==editorGeneration,!token.isCancelled,!Task.isCancelled { previewError=error.localizedDescription } }
+        } catch { if generation==editorGeneration,!token.isCancelled,!Task.isCancelled { previewError=error.localizedDescription;if tool == .createCollage { image=nil;previewSize=nil } } }
     }
     var annotationStyle:ImageAnnotation {
         var a=ImageAnnotation(kind:annotationKind,rect:.init(x:0,y:0,width:0,height:0));a.text=annotationText;a.color=hex(annotationColor);a.number=options.imageAnnotations.count+1;a.strokeWidth=annotationStroke;a.fontSize=annotationFont;a.fontFamily=annotationFontFamily
@@ -918,6 +920,7 @@ struct ToolEditor:View {
         guard width>=1,width<=32000,rawHeight.isFinite,rawHeight>=1,rawHeight<=32000 else { return settings }
         let height=max(1,Int(rawHeight.rounded())),long=max(width,height)
         guard long>960 else { return settings }
+        if !collageFits(width:width,height:height,settings:settings,images:images,spacing:max(0,settings.spacing),padding:max(0,settings.outerPadding)) { return settings }
         let factor=960.0/Double(long)
         let previewWidth=max(1,Int((Double(width)*factor).rounded()))
         let previewHeight=settings.height==nil ? max(1,Int((Double(previewWidth)/ratio).rounded())) : max(1,Int((rawHeight*factor).rounded()))

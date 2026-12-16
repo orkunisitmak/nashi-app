@@ -206,7 +206,7 @@ public sealed partial class ToolEditor
                     output=ImageEngine.TransformPhoto(adjusted,untouched?settings with{Width=null,Height=null}:settings with{Width=Math.Max(1,(int)Math.Round((settings.Width??previewSource.PixelWidth)*factor)),Height=Math.Max(1,(int)Math.Round((settings.Height??previewSource.PixelHeight)*factor))});
                 }
                 else if(tool=="frameImage")output=ImageEngine.Frame(previewSource,settings.Frame);
-                else output=ImageEngine.Collage(inputs,collagePreview!,CancellationToken.None);
+                else output=ImageEngine.Collage(inputs,collagePreview!,CancellationToken.None,layoutWidth>0?collagePreview!.Width/(double)layoutWidth:1);
                 if(!output.IsFrozen)output.Freeze();return output;
             });
             if(photoClosed||showingOriginal||generation!=photoGeneration)return;
@@ -214,7 +214,7 @@ public sealed partial class ToolEditor
         }
         catch(Exception error)when(error is ArgumentException or FormatException or InvalidDataException or ImageMagick.MagickException or IOException or NotSupportedException or OperationCanceledException)
         {
-            if(photoClosed||showingOriginal||generation!=photoGeneration)return;if(tool=="createCollage")photoStatus.Text=L10n.Text(error.Message);ToolTip=error.Message;
+            if(photoClosed||showingOriginal||generation!=photoGeneration)return;if(tool=="createCollage"){photoStatus.Text=L10n.Text(error.Message);if(drawing.Children[0] is Image failed)failed.Source=null;}ToolTip=error.Message;
         }finally{previewGate.Release();}
     }
     private void SetPhotoPreview(BitmapSource result,double? layoutWidth=null,double? layoutHeight=null)

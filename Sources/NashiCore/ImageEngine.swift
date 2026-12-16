@@ -421,11 +421,11 @@ public enum ImageEngine {
         return text
     }
 
-    private static func drawCollageMark(_ text:String,on rect:CGRect,context:CGContext,settings:CollageOptions) throws {
-        let side=min(rect.width,rect.height),inset=max(4,side*0.045),room=side-inset*2
-        guard room>4 else { return }
+    private static func drawCollageMark(_ text:String,on rect:CGRect,context:CGContext,settings:CollageOptions,markScale:CGFloat) throws {
+        let unit=max(0.01,markScale),minimum=4*unit,side=min(rect.width,rect.height),inset=max(minimum,side*0.045),room=side-inset*2
+        guard room>minimum else { return }
         let factor=min(2.5,max(0.15,settings.labelScale.isFinite ? settings.labelScale : 1))
-        let font=min(max(12,side*0.10),side*0.46)*factor,diameter=min(room,min(side*0.9,font*1.45))
+        let font=min(max(12*unit,side*0.10),side*0.46)*factor,diameter=min(room,min(side*0.9,font*1.45))
         let left=rect.minX+inset,right=rect.maxX-inset-diameter,bottom=rect.minY+inset,top=rect.maxY-inset-diameter
         let origin:CGPoint
         switch settings.labelAnchor {
@@ -604,7 +604,7 @@ public enum ImageEngine {
     /// they can never round a shared edge apart and leave a hairline of background or an overlap between them.
     private static func pixelEdges(_ total:Double,_ count:Int) -> [Double] { (0...count).map { (total*Double($0)/Double(count)).rounded() } }
 
-    public static func collageImage(_ inputs:[CGImage],settings:CollageOptions) throws -> CGImage {
+    public static func collageImage(_ inputs:[CGImage],settings:CollageOptions,markScale:CGFloat=1) throws -> CGImage {
         guard inputs.count>=2 else { throw NashiError.invalidInput("Choose at least two images for a collage.") }
         guard settings.aspectRatio.isFinite,settings.aspectRatio>0,settings.cornerRadius.isFinite else { throw NashiError.invalidInput("Collage ratio and corner radius must be valid.") }
         let images:[CGImage]
@@ -643,7 +643,7 @@ public enum ImageEngine {
             let cell=cells[index]
             ctx.saveGState();let radius=max(0,min(settings.cornerRadius,min(cell.width,cell.height)/2));ctx.addPath(CGPath(roundedRect:cell,cornerWidth:radius,cornerHeight:radius,transform:nil));ctx.clip();drawFitted(image,in:cell,context:ctx,fit:settings.imageFit)
             let visible=fittedRect(image,in:cell,fit:settings.imageFit).intersection(cell)
-            if visible.width>2,visible.height>2,let mark=collageMark(index,settings) { try drawCollageMark(mark,on:visible,context:ctx,settings:settings) }
+            if visible.width>2*markScale,visible.height>2*markScale,let mark=collageMark(index,settings) { try drawCollageMark(mark,on:visible,context:ctx,settings:settings,markScale:markScale) }
             ctx.restoreGState()
         }
         guard let result=ctx.makeImage() else { throw NashiError.failed("Could not create collage.") };return result

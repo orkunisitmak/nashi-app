@@ -32,10 +32,10 @@ public static partial class ImageEngine
         if(o.Labels is not ("numbers" or "letters"))return null;var n=Math.Clamp(o.LabelStart,1,9999)+index;if(n is <1 or >9999)return null;if(o.Labels=="numbers")return n.ToString(CultureInfo.InvariantCulture);
         var text="";var x=n;while(x>0){x--;text=(char)('A'+x%26)+text;x/=26;}return text;
     }
-    private static void DrawCollageMark(DrawingContext g,string text,Rect visible,CollageOptions o)
+    private static void DrawCollageMark(DrawingContext g,string text,Rect visible,CollageOptions o,double markScale)
     {
-        var side=Math.Min(visible.Width,visible.Height);var inset=Math.Max(4,side*0.045);var room=side-inset*2;if(room<=4)return;
-        var factor=Math.Clamp(double.IsFinite(o.LabelScale)?o.LabelScale:1,0.15,2.5);var font=Math.Min(Math.Max(12,side*0.10),side*0.46)*factor;var diameter=Math.Min(room,Math.Min(side*0.9,font*1.45));
+        var unit=Math.Max(0.01,markScale);var minimum=4*unit;var side=Math.Min(visible.Width,visible.Height);var inset=Math.Max(minimum,side*0.045);var room=side-inset*2;if(room<=minimum)return;
+        var factor=Math.Clamp(double.IsFinite(o.LabelScale)?o.LabelScale:1,0.15,2.5);var font=Math.Min(Math.Max(12*unit,side*0.10),side*0.46)*factor;var diameter=Math.Min(room,Math.Min(side*0.9,font*1.45));
         var left=visible.X+inset;var right=visible.Right-inset-diameter;var top=visible.Y+inset;var bottom=visible.Bottom-inset-diameter;double x,y;
         switch(o.LabelPosition){case "topRight":x=right;y=top;break;case "bottomLeft":x=left;y=bottom;break;case "bottomRight":x=right;y=bottom;break;case "center":x=visible.X+(visible.Width-diameter)/2;y=visible.Y+(visible.Height-diameter)/2;break;default:x=left;y=top;break;}
         if(o.LabelShape!="none"){var plate=ColorBrush(o.LabelBadge);var bounds=new Rect(x,y,diameter,diameter);if(o.LabelShape=="square")g.DrawRectangle(plate,null,bounds);else if(o.LabelShape=="rounded")g.DrawRoundedRectangle(plate,null,bounds,diameter*0.28,diameter*0.28);else g.DrawEllipse(plate,null,new Point(x+diameter/2,y+diameter/2),diameter/2,diameter/2);}
@@ -55,7 +55,7 @@ public static partial class ImageEngine
             Fitted(g,image,rect,true,o.CornerRadius);
         });
     }
-    internal static BitmapSource Collage(IReadOnlyList<string> inputs,CollageOptions o,CancellationToken token)
+    internal static BitmapSource Collage(IReadOnlyList<string> inputs,CollageOptions o,CancellationToken token,double markScale=1)
     {
         if(inputs.Count<2||inputs.Count>100)throw new ArgumentException("Choose 2–100 images for a collage.");var order=o.Order??Enumerable.Range(0,inputs.Count).ToArray();if(order.Length!=inputs.Count||!order.Order().SequenceEqual(Enumerable.Range(0,inputs.Count)))throw new ArgumentException("The image order must include every image once.");
         if(o.Columns<1||o.Columns>100||o.Padding<0||o.Spacing<0)throw new ArgumentException("Choose valid collage spacing and columns.");
@@ -74,7 +74,7 @@ public static partial class ImageEngine
                 }
                 else cell=new(o.Padding+n%columns*(cw+o.Spacing),o.Padding+n/columns*(ch+o.Spacing),cw,ch);
                 var source=Load(inputs[order[n]]);var radius=Math.Max(0,Math.Min(o.CornerRadius,Math.Min(cell.Width,cell.Height)/2));g.PushClip(new RectangleGeometry(cell,radius,radius));
-                try{var placed=Placed(source,cell,o.Fill);g.DrawImage(source,placed);var visible=Rect.Intersect(placed,cell);if(!visible.IsEmpty&&visible.Width>2&&visible.Height>2&&CollageMark(n,o) is string mark)DrawCollageMark(g,mark,visible,o);}
+                try{var placed=Placed(source,cell,o.Fill);g.DrawImage(source,placed);var visible=Rect.Intersect(placed,cell);if(!visible.IsEmpty&&visible.Width>2*markScale&&visible.Height>2*markScale&&CollageMark(n,o) is string mark)DrawCollageMark(g,mark,visible,o,markScale);}
                 finally{g.Pop();}
             }
         });
