@@ -14,6 +14,7 @@ public sealed partial class MainWindow
         var holding=Path.Combine(Path.GetTempPath(),"Nashi-batch-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(holding);
         try
         {
+            // Results go beside the first image even if the file list changes while the editors are open.
             var results=new List<string>();var encoder=tools.Ready?tools.Executable("ffmpeg"):null;
             for(var n=0;n<selected.Length;n++)
             {
@@ -33,7 +34,7 @@ public sealed partial class MainWindow
                 // Copy, not move: the files then take the permissions of the destination folder, not of the temp folder.
                 var staged=results.Select(path=>{t.ThrowIfCancellationRequested();var target=SafePaths.Unique(tx.StagingDirectory,Path.GetFileName(path));File.Copy(path,target);return target;}).ToList();
                 return tx.Publish(staged,t);
-            },t),choice.Title);
+            },t),choice.Title,selected[0]);
         }
         finally{await DeleteFolderAsync(holding);}
     }
