@@ -604,7 +604,8 @@ public enum ImageEngine {
     /// they can never round a shared edge apart and leave a hairline of background or an overlap between them.
     private static func pixelEdges(_ total:Double,_ count:Int) -> [Double] { (0...count).map { (total*Double($0)/Double(count)).rounded() } }
 
-    public static func collageImage(_ inputs:[CGImage],settings:CollageOptions,markScale:CGFloat=1) throws -> CGImage {
+    public static func collageImage(_ inputs:[CGImage],settings:CollageOptions) throws -> CGImage { try collageImage(inputs,settings:settings,markScale:1) }
+    public static func collageImage(_ inputs:[CGImage],settings:CollageOptions,markScale:CGFloat) throws -> CGImage {
         guard inputs.count>=2 else { throw NashiError.invalidInput("Choose at least two images for a collage.") }
         guard settings.aspectRatio.isFinite,settings.aspectRatio>0,settings.cornerRadius.isFinite else { throw NashiError.invalidInput("Collage ratio and corner radius must be valid.") }
         let images:[CGImage]
