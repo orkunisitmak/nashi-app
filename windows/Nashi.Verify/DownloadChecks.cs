@@ -46,17 +46,40 @@ internal static class DownloadChecks
         try
         {
             check(HtmlPdf.Resolve(site,"/assets/style.css?v=1")==Path.GetFullPath(Path.Combine(site,"assets","style.css"))&&HtmlPdf.Resolve(site,"/../Outside.txt") is null&&HtmlPdf.Resolve(site,"/%2e%2e/Outside.txt") is null&&HtmlPdf.Resolve(site,"/assets") is null&&HtmlPdf.Resolve(site,"/C:/Windows/win.ini") is null&&HtmlPdf.Resolve(site,"assets/style.css") is null,"HTML printing served a file outside the page's folder");
+            // Like the Mac: every response isolates its document, and only module scripts and fonts load across that isolation.
+            const string isolated="Content-Security-Policy: sandbox allow-scripts; connect-src 'none'\r\n";
+            check(new string?[]{"Page.html","Page.xhtml","Notes.txt","photo.png","style.css",null}.All(name=>{var head=HtmlPdf.Head("200 OK","text/html",1,name);return head.Contains(isolated,StringComparison.Ordinal)&&!head.Contains("Access-Control-Allow-Origin",StringComparison.Ordinal)&&head.EndsWith("\r\n\r\n",StringComparison.Ordinal);})
+                &&new[]{"main.js","Helper.MJS","face.woff2","face.ttf"}.All(name=>HtmlPdf.Head("200 OK","text/javascript",1,name).Contains(isolated+"Access-Control-Allow-Origin: *\r\n",StringComparison.Ordinal)),"HTML printing did not isolate a page from the files beside it");
             if(HtmlPdf.Browser() is {} browser)
             {
-                // Like the Mac WebKit print: scripts run (an e-invoice QR is drawn by script) and remote resources are blocked without hanging.
-                var page=Path.Combine(site,"Invoice.html");File.WriteAllText(page,"<!doctype html><html><head><meta charset=\"utf-8\"><link rel=\"stylesheet\" href=\"assets/style.css\"></head><body><p>Fatura çğış</p><canvas id=\"qr\" width=\"120\" height=\"120\"></canvas><img src=\"https://example.invalid/remote.png\"><script>document.getElementById('qr').getContext('2d').fillRect(10,10,100,100);document.body.insertAdjacentHTML('beforeend','<p>Script ran</p>');</script></body></html>");
-                var printed=Path.Combine(htmlRoot,"Invoice.pdf");string? failure=null;
-                try{await HtmlPdf.PrintAsync(browser,page,printed,CancellationToken.None);}catch(Exception error)when(error is IOException or InvalidDataException or TimeoutException or System.ComponentModel.Win32Exception or UnauthorizedAccessException or InvalidOperationException){failure=error.GetType().Name+": "+error.Message;}
-                check(failure is null,"The browser could not print the HTML page: "+failure);
-                if(failure is null)
+                async Task<string?> Print(string name,string html)
                 {
-                    using var pdf=UglyToad.PdfPig.PdfDocument.Open(printed);var text=string.Concat(pdf.GetPages().Select(p=>p.Text));
-                    check(text.Contains("Script ran",StringComparison.Ordinal)&&text.Contains("Fatura",StringComparison.Ordinal),"The browser print did not run page scripts");
+                    var page=Path.Combine(site,name+".html");File.WriteAllText(page,html);
+                    var printed=Path.Combine(htmlRoot,name+".pdf");string? failure=null;
+                    try{await HtmlPdf.PrintAsync(browser,page,printed,CancellationToken.None);}catch(Exception error)when(error is IOException or InvalidDataException or TimeoutException or System.ComponentModel.Win32Exception or UnauthorizedAccessException or InvalidOperationException){failure=error.GetType().Name+": "+error.Message;}
+                    check(failure is null,"The browser could not print the HTML page: "+failure);
+                    if(failure is not null)return null;
+                    using var pdf=UglyToad.PdfPig.PdfDocument.Open(printed);return string.Concat(pdf.GetPages().Select(p=>p.Text));
+                }
+                // Like the Mac WebKit print: scripts run (an e-invoice QR is drawn by script) and remote resources are blocked without hanging.
+                var text=await Print("Invoice","<!doctype html><html><head><meta charset=\"utf-8\"><link rel=\"stylesheet\" href=\"assets/style.css\"></head><body><p>Fatura çğış</p><canvas id=\"qr\" width=\"120\" height=\"120\"></canvas><img src=\"https://example.invalid/remote.png\"><script>document.getElementById('qr').getContext('2d').fillRect(10,10,100,100);document.body.insertAdjacentHTML('beforeend','<p>Script ran</p>');</script></body></html>");
+                if(text is not null)check(text.Contains("Script ran",StringComparison.Ordinal)&&text.Contains("Fatura",StringComparison.Ordinal),"The browser print did not run page scripts");
+                // Like the Mac: the page still uses the style sheet, image, module script and font beside it, and its scripts read none of the files there.
+                File.WriteAllText(Path.Combine(site,"Notes.txt"),"SiblingNotesMarker");File.WriteAllBytes(Path.Combine(site,"assets","photo.png"),Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="));
+                File.WriteAllText(Path.Combine(site,"helper.js"),"export const label='ModuleRan';");File.WriteAllText(Path.Combine(site,"main.js"),"import{label}from'./helper.js';report(label);");
+                var font=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts),"arial.ttf");if(File.Exists(font))File.Copy(font,Path.Combine(site,"assets","face.ttf"));else font=null;
+                // A failed load must not pass for a blocked read, so each check first shows the file arrived.
+                text=await Print("Reader","<!doctype html><html><head><meta charset=\"utf-8\"><link id=\"sheet\" rel=\"stylesheet\" href=\"assets/style.css\"><style>@font-face{font-family:Local;src:url('assets/face.ttf')}</style></head><body><p id=\"styled\">Reader page</p><pre id=\"report\"></pre><iframe id=\"frame\" src=\"Notes.txt\" style=\"display:none\"></iframe><img id=\"photo\" src=\"assets/photo.png\" style=\"display:none\"><script>"
+                    +"const report=line=>{document.getElementById('report').textContent+=line+'\\n'};const blocked=(name,read)=>{try{report(name+'Read'+read())}catch(error){report(name+error.name)}};"
+                    +"fetch('Notes.txt').then(response=>response.text()).then(text=>report('FetchRead'+text),()=>report('FetchBlocked'));const request=new XMLHttpRequest();request.open('GET','Notes.txt',false);try{request.send();report('RequestRead'+request.responseText)}catch{report('RequestBlocked')}"
+                    +"addEventListener('load',()=>{let frame=null;try{frame=document.getElementById('frame').contentDocument}catch{}report('Frame'+(frame===null?'Unreachable':'Read'+frame.body.innerText));"
+                    +"const sheet=document.getElementById('sheet').sheet;report('Sheet'+(sheet?'Loaded':'Missing'));if(sheet)blocked('Sheet',()=>sheet.cssRules[0].selectorText);report('Color'+getComputedStyle(document.getElementById('styled')).color.replaceAll(' ',''));"
+                    +"const photo=document.getElementById('photo');report('Photo'+(photo.naturalWidth>0?'Loaded':'Missing'));const context=document.createElement('canvas').getContext('2d');context.drawImage(photo,0,0);blocked('Pixel',()=>context.getImageData(0,0,1,1).data.join(','));"
+                    +"document.fonts.load('16px Local').then(faces=>report('Font'+(faces.length>0?'Loaded':'Missing')),()=>report('FontMissing'))});</script><script type=\"module\" src=\"main.js\"></script></body></html>");
+                if(text is not null)
+                {
+                    check(!text.Contains("SiblingNotesMarker",StringComparison.Ordinal)&&text.Contains("FetchBlocked",StringComparison.Ordinal)&&text.Contains("RequestBlocked",StringComparison.Ordinal)&&text.Contains("FrameUnreachable",StringComparison.Ordinal)&&text.Contains("SheetSecurityError",StringComparison.Ordinal)&&text.Contains("PixelSecurityError",StringComparison.Ordinal),"A page script read a file beside the printed page: "+text);
+                    check(text.Contains("SheetLoaded",StringComparison.Ordinal)&&text.Contains("Colorrgb(17,34,51)",StringComparison.Ordinal)&&text.Contains("PhotoLoaded",StringComparison.Ordinal)&&text.Contains("ModuleRan",StringComparison.Ordinal)&&(font is null||text.Contains("FontLoaded",StringComparison.Ordinal)),"The printed page lost a style sheet, image, module script or font beside it: "+text);
                 }
             }
         }

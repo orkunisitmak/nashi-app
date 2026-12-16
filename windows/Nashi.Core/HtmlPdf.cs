@@ -8,6 +8,8 @@ namespace Nashi.Core;
 /// headlessly with an isolated, throw-away profile. Like the Mac:
 /// - only regular files inside the page's folder load. A loopback server bound to this one request
 ///   serves them; the http origin cannot load file:// URLs, so nothing else on disk can be embedded;
+/// - every document gets its own isolated origin and scripts cannot fetch, so the page shows the files
+///   beside it without its scripts reading them;
 /// - every remote resource is blocked: all hosts resolve to nothing and every other connection,
 ///   including other loopback ports and WebRTC, goes to an unreachable proxy;
 /// - no camera, microphone or location is granted, and no user cookies or extensions are used.
@@ -110,10 +112,18 @@ public static class HtmlPdf
         catch(IOException){return null;}catch(UnauthorizedAccessException){return null;}
         return full;
     }
+    /// The response head. Like the Mac, every document gets its own opaque origin, so a script cannot read
+    /// a frame, style sheet or image that shows a file beside the page, and scripts cannot fetch at all.
+    /// Module scripts and fonts beside the page load with CORS from that opaque origin, so only they allow it.
+    internal static string Head(string status,string type,long length,string? file)
+    {
+        var shared=Path.GetExtension(file??"").ToLowerInvariant() is ".js" or ".mjs" or ".woff" or ".woff2" or ".ttf" or ".otf";
+        return $"HTTP/1.1 {status}\r\nContent-Type: {type}\r\nContent-Length: {length}\r\nContent-Security-Policy: sandbox allow-scripts; connect-src 'none'\r\n{(shared?"Access-Control-Allow-Origin: *\r\n":"")}Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n";
+    }
     private static async Task WriteAsync(NetworkStream stream,string status,string type,FileStream? body,CancellationToken token,bool headOnly=false)
     {
         var length=body?.Length??0;
-        var head=Encoding.ASCII.GetBytes($"HTTP/1.1 {status}\r\nContent-Type: {type}\r\nContent-Length: {length}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n");
+        var head=Encoding.ASCII.GetBytes(Head(status,type,length,body?.Name));
         await stream.WriteAsync(head,token);
         if(body is not null&&!headOnly)
         {
