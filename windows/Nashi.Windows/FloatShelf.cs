@@ -111,7 +111,7 @@ public sealed class FloatShelf:Window
         chevron.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty,"Ink");
         row.Children.Add(chevron);
         row.Children.Add(new TextBlock{Text=label,VerticalAlignment=VerticalAlignment.Center});
-        count.Content=row;count.ToolTip=tip;System.Windows.Automation.AutomationProperties.SetName(count,tip);
+        count.Content=row;count.ToolTip=tip;System.Windows.Automation.AutomationProperties.SetName(count,$"{label}, {tip}");
         status.Text=L10n.Text(files.SelectedItems.Count>0?$"{files.SelectedItems.Count} selected":"Space · Preview");Title=$"Float · {paths.Count} · Nashi";
     }
     private void Present()
