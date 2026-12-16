@@ -24,6 +24,8 @@ public static class FileActions
     public static void CopyPaths(IReadOnlyList<string> paths)=>Clipboard.SetText(string.Join(Environment.NewLine,paths));
     internal static ProcessStartInfo BuildTerminalStartInfo(string path,string? windowsTerminalPath=null)
     {
+        if(string.IsNullOrWhiteSpace(path)||(!Directory.Exists(path)&&!File.Exists(path)))
+            throw new DirectoryNotFoundException("Folder not found.");
         var folder=Directory.Exists(path)?path:Path.GetDirectoryName(path);
         if(string.IsNullOrWhiteSpace(folder)||!Directory.Exists(folder))
             throw new DirectoryNotFoundException("Folder not found.");

@@ -27,6 +27,8 @@ internal static class ShellShortcutChecks
         check(wtInfo.WorkingDirectory==trickyFolder&&wtInfo.ArgumentList.SequenceEqual(new[]{"-d","."}),"Terminal launcher passed raw folder path in wt arguments");
         var normalWtInfo=FileActions.BuildTerminalStartInfo(folder,fakeWt);
         check(normalWtInfo.WorkingDirectory==folder&&normalWtInfo.ArgumentList.SequenceEqual(new[]{"-d","."}),"Terminal launcher valid control failed");
+        var fileWtInfo=FileActions.BuildTerminalStartInfo(target,fakeWt);
+        check(fileWtInfo.WorkingDirectory==folder&&fileWtInfo.ArgumentList.SequenceEqual(new[]{"-d","."}),"Terminal launcher did not open parent folder for a file target");
         var missingThrown=false;try{FileActions.BuildTerminalStartInfo(Path.Combine(folder,"does-not-exist"));}catch(DirectoryNotFoundException){missingThrown=true;}
         check(missingThrown,"Terminal launcher did not reject missing folder");
     }
