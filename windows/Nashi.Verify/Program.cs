@@ -47,6 +47,7 @@ try
     MediaTimecodeChecks.Run(Check);
     await DownloadChecks.Run(Check,root);
     ToolSetupChecks.Run(Check,root);
+    TargetSizeChecks.Run(Check);
     WheelCustomizationChecks.Run(Check,root);
     var parityRoot=Path.Combine(root,"Parity");Directory.CreateDirectory(parityRoot);try{ParityChecks.Run(Check,parityRoot);}finally{Directory.Delete(parityRoot,true);}
     Check(FeatureCatalog.IsVideo("Clip.m4v")&&FeatureCatalog.IsAudio("Clip.aac"),"Media preview classification differs from Mac aliases");
@@ -243,6 +244,9 @@ if(Environment.GetEnvironmentVariable("NASHI_VERIFY_FFMPEG") is {} encoder && En
         var writtenTags=await Tags(taggedAudio[0]);Check(writtenTags.GetValueOrDefault("title")=="Fixture title"&&writtenTags.GetValueOrDefault("artist")=="Fixture artist","MP3 metadata editing failed");var clearedTitle=await engine.ToolAsync("removeMetadata",taggedAudio,directory,new(){RemoveAllMetadata=false,Metadata=new(){{"title",""}}});Check(!(await Tags(clearedTitle[0])).ContainsKey("title")&&(await Tags(clearedTitle[0])).GetValueOrDefault("artist")=="Fixture artist","Clearing one media tag removed another");var clearedAll=await engine.ToolAsync("removeMetadata",taggedAudio,directory,new());Check(!(await Tags(clearedAll[0])).ContainsKey("title")&&!(await Tags(clearedAll[0])).ContainsKey("artist"),"Remove all media metadata retained user tags");
         async Task<string> AudioHash(string file)=>(await ProcessRunner.RunAsync(encoder,["-v","error","-i",file,"-map","0:a:0","-c:a","copy","-f","hash","-"])).Output;Check(await AudioHash(audio[0])==await AudioHash(taggedAudio[0]),"Media tag edit changed encoded audio");
         var muted=await engine.ToolAsync("muteVideo",[source],directory,new());Check(!(await engine.InspectAsync(muted[0])).HasAudio,"Mute retained audio");
+        var opusMp4=Path.Combine(directory,"Opus audio.mp4");await ProcessRunner.RunAsync(encoder,["-v","error","-f","lavfi","-i","testsrc2=size=128x72:rate=12:duration=1","-f","lavfi","-i","sine=duration=1:sample_rate=48000","-c:v","libx264","-c:a","libopus","-strict","-2",opusMp4]);
+        var remuxedAac=await engine.RemuxWithAacAudioAsync(opusMp4,await engine.InspectAsync(opusMp4),directory);
+        var remuxedInfo=await engine.InspectAsync(remuxedAac);Check(remuxedInfo.Video?.Codec=="h264"&&remuxedInfo.Audio?.Codec=="aac","RemuxWithAacAudioAsync did not convert Opus audio to AAC while keeping H.264 video");
         // Black with white from column 62 and row 62. overlay rounds x and y down to even pixels in 4:2:0 video, so a patch cut at an odd position
         // landed one pixel up and left and the selection's last column and row (62) stayed unredacted; column 63 lies outside the selection.
         var oddOrigin=Path.Combine(directory,"Odd origin.mkv");await ProcessRunner.RunAsync(encoder,["-v","error","-f","lavfi","-i","color=black:s=128x96:r=12:d=1,drawbox=x=62:y=0:w=66:h=96:color=white:t=fill,drawbox=x=0:y=62:w=128:h=34:color=white:t=fill","-c:v","ffv1",oddOrigin]);
@@ -384,7 +388,7 @@ if(Environment.GetEnvironmentVariable("NASHI_VERIFY_FFMPEG") is {} encoder && En
         {var gifSource=Path.Combine(directory,$"GIF source {gifSize} {gifSar.Replace('/',' ')}.mp4");await ProcessRunner.RunAsync(encoder,["-v","error","-f","lavfi","-i",$"testsrc2=size={gifSize}:rate=12:duration=0.5,setsar={gifSar}","-c:v","libx264","-pix_fmt","yuv420p",gifSource]);var gifShaped=(await engine.InspectAsync((await engine.ConvertAsync([gifSource],"gif",directory,new()))[0])).Video;Check($"{gifShaped?.Width}x{gifShaped?.Height}"==gifShape,$"A {gifSize} video with {gifSar} pixels became a {gifShaped?.Width}x{gifShaped?.Height} GIF instead of {gifShape}");}
         var portrait=Path.Combine(directory,"Portrait.mp4");
         await ProcessRunner.RunAsync(encoder,["-v","error","-display_rotation:v:0","90","-i",source,"-map","0","-c","copy",portrait]);
-        var portraitInfo=await engine.InspectAsync(portrait);Check(portraitInfo.Video?.Width==72&&portraitInfo.Video.Height==128,"Portrait display dimensions ignored rotation");
+        var portraitInfo=await engine.InspectAsync(portrait);Check(portraitInfo.Video?.Width==72&&portraitInfo.Video.Height==128,"Portrait display dimensions ignored rotation");Check(portraitInfo.Video?.Rotation==270,"Portrait rotation was not reported clockwise");
         var portraitCrop=await engine.ToolAsync("cropVideo",[portrait],directory,new(){Regions=[new(0,0,32,100)]});var portraitCropped=await engine.InspectAsync(portraitCrop[0]);
         Check(portraitCropped.Video?.Width==32&&portraitCropped.Video.Height==100,"Portrait crop used encoded instead of displayed bounds");
         var finalHash=System.Security.Cryptography.SHA256.HashData(await File.ReadAllBytesAsync(source));

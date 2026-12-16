@@ -2,6 +2,22 @@ import XCTest
 @testable import NashiCore
 
 final class ToolSetupTests:XCTestCase {
+
+    func testMacPortsExecutableSearchPaths() {
+        let home = URL(fileURLWithPath: "/fixture/home")
+        for name in ["ffmpeg", "ffprobe", "yt-dlp", "deno"] {
+            let paths = Dependencies.systemExecutablePaths(name, home: home)
+            XCTAssertTrue(paths.contains("/opt/local/bin/" + name))
+        }
+    }
+
+    func testDenoUserInstallationSearchPath() {
+        let home = URL(fileURLWithPath: "/fixture/home")
+        XCTAssertTrue(Dependencies.systemExecutablePaths("deno", home: home)
+            .contains("/fixture/home/.deno/bin/deno"))
+        XCTAssertFalse(Dependencies.systemExecutablePaths("ffmpeg", home: home)
+            .contains("/fixture/home/.deno/bin/deno"))
+    }
     func testEmptyExecutableCannotReportReady() throws {
         try temporary { root in
             let name="nashi_setup_fixture_"+UUID().uuidString.replacingOccurrences(of:"-",with:""),file=root.appendingPathComponent("tool")
@@ -100,6 +116,32 @@ final class ToolSetupTests:XCTestCase {
             XCTFail("Cancellation must propagate.")
         } catch { if case NashiError.cancelled=error {} else { XCTFail("\(error)") } }
         XCTAssertEqual(tried,[1])
+    }
+    func testWebToolUsesTheFolderBuildOfYtDlp() {
+        XCTAssertEqual(ExternalToolSetup.webPackage.url.lastPathComponent,"yt-dlp_macos.zip")
+        XCTAssertEqual(ExternalToolSetup.webPackage.digest.count,64)
+        XCTAssertTrue(ExternalToolSetup.webFolder.hasPrefix("yt-dlp-"))
+    }
+    func testFolderToolKeepsItsLibrariesAndRunsFromTheFolder() throws {
+        try temporary { root in
+            let source=root.appendingPathComponent("source"),zip=root.appendingPathComponent("tool.zip"),folder=root.appendingPathComponent("tool")
+            try FileManager.default.createDirectory(at:source.appendingPathComponent("_internal"),withIntermediateDirectories:true)
+            try Data("#!/bin/sh\ncat \"$(dirname \"$0\")/_internal/version\"\n".utf8).write(to:source.appendingPathComponent("yt-dlp_macos"))
+            try Data("2026.10.26".utf8).write(to:source.appendingPathComponent("_internal/version"))
+            try ArchiveCodec.create(from:source,at:zip,format:"zip",token:.init())
+            try ExternalToolSetup.unpackFolderTool(zip,into:folder,executable:"yt-dlp_macos",token:.init())
+            let result=try ProcessRunner.run(folder.appendingPathComponent("yt-dlp_macos"),[])
+            XCTAssertEqual(result.text,"2026.10.26")
+        }
+    }
+    func testFolderToolWithoutARegularEntryPointIsRejected() throws {
+        try temporary { root in
+            let source=root.appendingPathComponent("source"),zip=root.appendingPathComponent("tool.zip")
+            try FileManager.default.createDirectory(at:source.appendingPathComponent("yt-dlp_macos"),withIntermediateDirectories:true)
+            try Data("x".utf8).write(to:source.appendingPathComponent("yt-dlp_macos/inner"))
+            try ArchiveCodec.create(from:source,at:zip,format:"zip",token:.init())
+            XCTAssertThrowsError(try ExternalToolSetup.unpackFolderTool(zip,into:root.appendingPathComponent("tool"),executable:"yt-dlp_macos",token:.init()))
+        }
     }
     func testBusyServerIsRetriedButMissingFileFailsAtOnce() async throws {
         var attempts=0
