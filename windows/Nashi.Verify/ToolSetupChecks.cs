@@ -36,7 +36,7 @@ internal static class ToolSetupChecks
             if(!OperatingSystem.IsWindows())
             {
                 File.SetUnixFileMode(Path.Combine(platform,"deno"),UnixFileMode.UserRead|UnixFileMode.UserWrite);check(!new Toolchain(platform).Ready,"A tool without the executable bit must not count as installed");
-                var metadata=Path.Combine(directory,"metadata");var exiftool=Path.Combine(metadata,"metadata-13.59","exiftool");Directory.CreateDirectory(Path.GetDirectoryName(exiftool)!);File.WriteAllText(exiftool,"x");
+                var metadata=Path.Combine(directory,"metadata");var exiftool=Path.Combine(metadata,"metadata-13.69","exiftool");Directory.CreateDirectory(Path.GetDirectoryName(exiftool)!);File.WriteAllText(exiftool,"x");
                 // The perl search path is a test directory so the real system perl is never touched.
                 var perlBin=Path.Combine(directory,"perl-bin");Directory.CreateDirectory(perlBin);var perl=Path.Combine(perlBin,"perl");File.WriteAllText(perl,"x");ToolInstallation.MakeExecutable(perl);
                 var library=Path.Combine(Path.GetDirectoryName(exiftool)!,"lib","Image","ExifTool.pm");Directory.CreateDirectory(Path.GetDirectoryName(library)!);File.WriteAllText(library,"x");
@@ -48,6 +48,10 @@ internal static class ToolSetupChecks
                 var noPerlInstall=false;try{new MetadataService(Path.Combine(directory,"fresh-metadata"),noPerl).InstallAsync(null,CancellationToken.None).GetAwaiter().GetResult();}catch(InvalidOperationException){noPerlInstall=true;}check(noPerlInstall,"Metadata setup must stop before downloading when perl is missing");
                 File.SetUnixFileMode(perl,UnixFileMode.UserRead|UnixFileMode.UserWrite);check(new MetadataService(metadata,perlBin).Executable is null,"A perl without the executable bit must not count as usable");
                 ToolInstallation.MakeExecutable(perl);var perlLink=Path.Combine(directory,"perl-link");Directory.CreateDirectory(perlLink);File.CreateSymbolicLink(Path.Combine(perlLink,"perl"),perl);check(new MetadataService(metadata,perlLink).Executable==exiftool,"A perl symlink to an executable must count as usable");
+                // Metadata tools set up by an earlier build keep working; the current version wins once it is installed.
+                string FakeExifTool(string version){var path=Path.Combine(directory,"earlier-metadata","metadata-"+version,"exiftool");Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(path)!,"lib","Image"));File.WriteAllText(Path.Combine(Path.GetDirectoryName(path)!,"lib","Image","ExifTool.pm"),"x");File.WriteAllText(path,"x");ToolInstallation.MakeExecutable(path);return path;}
+                var earlier=FakeExifTool("13.59");check(new MetadataService(Path.Combine(directory,"earlier-metadata"),perlBin).Executable==earlier,"Metadata tools installed by an earlier build must stay usable");
+                var current=FakeExifTool("13.69");check(new MetadataService(Path.Combine(directory,"earlier-metadata"),perlBin).Executable==current,"The current metadata tools must be preferred over an earlier install");
                 var mode=Path.Combine(directory,"mode");File.WriteAllText(mode,"x");
                 File.SetUnixFileMode(mode,UnixFileMode.UserRead|UnixFileMode.UserWrite|UnixFileMode.GroupRead|UnixFileMode.OtherRead);check(!ToolInstallation.CanExecute(mode),"A 0644 file must not be executable");
                 ToolInstallation.MakeExecutable(mode);check(ToolInstallation.CanExecute(mode),"A 0755 file must be executable");
