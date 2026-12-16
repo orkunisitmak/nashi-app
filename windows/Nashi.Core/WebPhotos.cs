@@ -43,48 +43,72 @@ public static class WebPhotos
         using var doc=JsonDocument.Parse(json);return doc.RootElement.GetProperty("entries")[items[0]-1].GetRawText();
     }
     private static bool IsVideo(JsonElement entry)=>entry.ValueKind==JsonValueKind.Object&&(entry.TryGetProperty("duration",out var duration)&&duration.ValueKind==JsonValueKind.Number&&duration.TryGetDouble(out var seconds)&&seconds>0||entry.TryGetProperty("formats",out var formats)&&formats.ValueKind==JsonValueKind.Array&&formats.EnumerateArray().Any(f=>f.ValueKind==JsonValueKind.Object&&f.TryGetProperty("url",out _)));
-    internal static bool IsProxyConnection(Uri? targetUri,DnsEndPoint endpoint,IWebProxy? proxy)
+    public static Task<string> DownloadImageAsync(string url,string directory,IProgress<OperationProgress>? progress,CancellationToken token,string name="Image")
+        =>DownloadImageCoreAsync(url,directory,progress,token,name,HttpClient.DefaultProxy);
+    internal static HttpClient CreateImageClient(IWebProxy? localEgressProxy)
     {
-        if(targetUri is null||proxy is null||proxy.IsBypassed(targetUri))return false;
-        var proxyUri=proxy.GetProxy(targetUri);
-        return proxyUri is not null&&!Uri.Equals(proxyUri,targetUri)&&
-            string.Equals(endpoint.Host,proxyUri.DnsSafeHost,StringComparison.OrdinalIgnoreCase)&&
-            endpoint.Port==proxyUri.Port;
+        var handler=localEgressProxy is not null
+            ?new SocketsHttpHandler{AllowAutoRedirect=false,UseProxy=true,Proxy=localEgressProxy}
+            :new SocketsHttpHandler
+            {
+                AllowAutoRedirect=false,
+                UseProxy=false,
+                ConnectCallback=async(context,ct)=>
+                {
+                    var addresses=await WebDownload.ResolvePublicAddressesAsync(context.DnsEndPoint.Host,ct);
+                    var socket=new Socket(SocketType.Stream,ProtocolType.Tcp){NoDelay=true};
+                    try{await socket.ConnectAsync(addresses,context.DnsEndPoint.Port,ct);return new NetworkStream(socket,ownsSocket:true);}
+                    catch{socket.Dispose();throw;}
+                }
+            };
+        var client=new HttpClient(handler){Timeout=TimeSpan.FromMinutes(10)};
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Nashi");
+        return client;
     }
-    public static async Task<string> DownloadImageAsync(string url,string directory,IProgress<OperationProgress>? progress,CancellationToken token,string name="Image")
+    internal static async Task<string> DownloadImageCoreAsync(string url,string directory,IProgress<OperationProgress>? progress,CancellationToken token,string name,IWebProxy? systemProxy,Func<string,CancellationToken,Task<IPAddress[]>>? resolveOverride=null)
     {
         var uri=WebDownload.Validate(url);
-        using var handler=new SocketsHttpHandler
+        HttpClient? directClient=null;
+        HttpClient? proxiedClient=null;
+        PublicEgressProxy? egress=null;
+        HttpResponseMessage? response=null;
+        try
         {
-            AllowAutoRedirect=false,
-            ConnectCallback=async(context,ct)=>
+            for(var n=0;n<6;n++)
             {
-                var targetUri=context.InitialRequestMessage?.RequestUri;
-                var socket=new Socket(SocketType.Stream,ProtocolType.Tcp){NoDelay=true};
-                try
+                HttpClient client;
+                if(PublicEgressProxy.ResolveSystemProxy(uri,systemProxy) is not null)
                 {
-                    if(IsProxyConnection(targetUri,context.DnsEndPoint,HttpClient.DefaultProxy))
-                    {
-                        await WebDownload.ResolvePublicAddressesAsync(targetUri!.DnsSafeHost,ct);
-                        await socket.ConnectAsync(context.DnsEndPoint.Host,context.DnsEndPoint.Port,ct);
-                    }
-                    else
-                    {
-                        var addresses=await WebDownload.ResolvePublicAddressesAsync(context.DnsEndPoint.Host,ct);
-                        await socket.ConnectAsync(addresses,context.DnsEndPoint.Port,ct);
-                    }
-                    return new NetworkStream(socket,ownsSocket:true);
+                    egress??=PublicEgressProxy.Start(resolveOverride,systemProxyOverride:systemProxy);
+                    proxiedClient??=CreateImageClient(egress.AsWebProxy());
+                    client=proxiedClient;
                 }
-                catch{socket.Dispose();throw;}
+                else
+                {
+                    if(resolveOverride is not null)await resolveOverride(uri.DnsSafeHost,token);
+                    directClient??=CreateImageClient(null);
+                    client=directClient;
+                }
+                response=await client.GetAsync(uri,HttpCompletionOption.ResponseHeadersRead,token);
+                if((int)response.StatusCode is >=300 and <400&&response.Headers.Location is {} location)
+                {
+                    var next=location.IsAbsoluteUri?location:new Uri(uri,location);
+                    WebDownload.Validate(next.AbsoluteUri);
+                    if(uri.Scheme=="https"&&next.Scheme!="https")throw new InvalidDataException("The media server redirected to an insecure URL.");
+                    response.Dispose();response=null;uri=next;continue;
+                }
+                break;
             }
-        };
-        using var client=new HttpClient(handler){Timeout=TimeSpan.FromMinutes(10)};client.DefaultRequestHeaders.UserAgent.ParseAdd("Nashi");
-        HttpResponseMessage? response=null;try
-        {
-            for(var n=0;n<6;n++){response=await client.GetAsync(uri,HttpCompletionOption.ResponseHeadersRead,token);if((int)response.StatusCode is >=300 and <400&&response.Headers.Location is {} location){var next=location.IsAbsoluteUri?location:new Uri(uri,location);WebDownload.Validate(next.AbsoluteUri);if(uri.Scheme=="https"&&next.Scheme!="https")throw new InvalidDataException("The media server redirected to an insecure URL.");response.Dispose();response=null;uri=next;continue;}break;}
             if(response is null)throw new IOException("Too many image redirects.");response.EnsureSuccessStatusCode();var mime=response.Content.Headers.ContentType?.MediaType??"";var extension=ImageExtension(mime)??throw new InvalidDataException("This link did not return a downloadable image.");
             var length=response.Content.Headers.ContentLength;if(length>200_000_000)throw new InvalidDataException("Image exceeds 200 MB.");var file=SafePaths.Unique(directory,name+"."+extension);await using(var source=await response.Content.ReadAsStreamAsync(token))await using(var target=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None,81920,true)){var buffer=new byte[81920];long total=0;int count;while((count=await source.ReadAsync(buffer,token))>0){total+=count;if(total>200_000_000)throw new InvalidDataException("Image exceeds 200 MB.");await target.WriteAsync(buffer.AsMemory(0,count),token);progress?.Report(new(length is >0?(double)total/length.Value*.98:null,"Downloading image…"));}if(total==0||length is {} expected&&total!=expected)throw new IOException("The image download ended early.");}return file;
-        }finally{response?.Dispose();}
+        }
+        finally
+        {
+            response?.Dispose();
+            directClient?.Dispose();
+            proxiedClient?.Dispose();
+            if(egress is not null)await egress.DisposeAsync();
+        }
     }
     public static async Task<string> YoutubeThumbnail(string id,string directory,IProgress<OperationProgress>? progress,CancellationToken token)
     {
