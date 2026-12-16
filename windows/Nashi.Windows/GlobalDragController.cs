@@ -27,7 +27,8 @@ public sealed class GlobalDragController:IDisposable
     private static bool InMoveSize(){var info=new GuiThreadInfo{Size=Marshal.SizeOf<GuiThreadInfo>()};return GetGUIThreadInfo(0,ref info)&&(info.Flags&0x2)!=0;}
     [DllImport("oleacc.dll")]private static extern int AccessibleObjectFromPoint(NativePoint point,[MarshalAs(UnmanagedType.Interface)]out object accessible,[MarshalAs(UnmanagedType.Struct)]out object child);
     private readonly Window owner;private readonly PreferencesStore preferences;private readonly Action<string,IDataObject,string?> dropped;private readonly Action link;private readonly System.Windows.Threading.DispatcherTimer timer;
-    private NativePoint start;private bool down,opened;private Task<string?>? hint;private GlobalDropWheel? wheel;private HwndSource? source;private IntPtr handle;private bool? shortcutEnabled;
+    private NativePoint start;private bool down,opened;private Task<string?>? hint;private GlobalDropWheel? wheel,dismissingWheel;private HwndSource? source;private IntPtr handle;private bool? shortcutEnabled;private System.Windows.Threading.DispatcherTimer? dismiss;
+    private void ClosePendingWheel(){dismiss?.Stop();dismiss=null;if(dismissingWheel is {IsVisible:true} stale)stale.Close();dismissingWheel=null;}
     private readonly ForegroundAppIdentity foregroundIdentity=new();
     private readonly HotkeyRegistrationRetry hotkeyRetry=new();
     internal GlobalDropWheel? ActiveWheel=>wheel;
@@ -65,9 +66,9 @@ public sealed class GlobalDragController:IDisposable
     private string Chord()=>DragChord.Name(Held(0x11),Held(0x10),Held(0x12));
     private void Poll()
     {
-        UpdateShortcut();if(shortcutEnabled!=true||!OwnerAvailable){wheel?.Close();wheel=null;down=false;opened=false;hint=null;return;}var held=PrimaryMouseButton.IsPressed;GetCursorPos(out var point);
-        if(!held){if(down){down=false;opened=false;hint=null;if(wheel is {IsVisible:true}){var old=wheel;var dismiss=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(150)};dismiss.Tick+=(_,_)=>{dismiss.Stop();if(old.IsVisible)old.Close();};dismiss.Start();}wheel=null;}return;}
-        if(!down){down=true;start=point;opened=false;openedKind=null;hint=null;return;}
+        UpdateShortcut();if(shortcutEnabled!=true||!OwnerAvailable){ClosePendingWheel();wheel?.Close();wheel=null;down=false;opened=false;hint=null;return;}var held=PrimaryMouseButton.IsPressed;GetCursorPos(out var point);
+        if(!held){if(down){down=false;opened=false;hint=null;if(wheel is {IsVisible:true}){ClosePendingWheel();var old=wheel;dismissingWheel=old;dismiss=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(150)};dismiss.Tick+=(_,_)=>ClosePendingWheel();dismiss.Start();}wheel=null;}return;}
+        if(!down){ClosePendingWheel();down=true;start=point;opened=false;openedKind=null;hint=null;return;}
         // Holding another shortcut while the wheel is open switches it in place (Ctrl, Shift and Alt each pick their own wheel).
         if(opened){var next=DragChord.Wheel(Chord(),preferences.Value);if(next is not null&&next!=openedKind&&wheel is {IsVisible:true}){wheel.SwitchMode(next);openedKind=next;}return;}
         if(Math.Abs(point.X-start.X)+Math.Abs(point.Y-start.Y)<10)return;
@@ -96,7 +97,7 @@ public sealed class GlobalDragController:IDisposable
             }
         }catch(ElementNotAvailableException){}catch(InvalidOperationException){}catch(COMException){}catch(System.Reflection.TargetInvocationException){}catch(MissingMethodException){}return null;
     }
-    public void Dispose(){timer.Stop();wheel?.Close();if(handle!=IntPtr.Zero)UnregisterHotKey(handle,7701);source?.RemoveHook(Hook);}
+    public void Dispose(){timer.Stop();ClosePendingWheel();wheel?.Close();if(handle!=IntPtr.Zero)UnregisterHotKey(handle,7701);source?.RemoveHook(Hook);}
 }
 
 internal sealed class GlobalDropWheel:Window
