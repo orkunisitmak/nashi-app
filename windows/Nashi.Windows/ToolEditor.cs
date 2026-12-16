@@ -14,7 +14,10 @@ public sealed partial class ToolEditor:Window
     private readonly string tool;private readonly BitmapSource? bitmap;private readonly Dictionary<string,TextBox> fields=[];private readonly Dictionary<string,string> defaults=[];
     private readonly ComboBox format=new();private readonly ComboBox drawingTool=new(){ItemsSource=new[]{"Marker","Rectangle"},SelectedIndex=0};
     private readonly Canvas drawing=new(){Background=Brushes.Transparent,Focusable=true};private Rectangle? selection,activeRectangle;private Polyline? activeStroke;private Point origin;private bool dragging;
-    private readonly MediaElement player=new(){LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Close,Stretch=Stretch.Uniform,Height=260};private bool playing;private bool syncingScrubber;private bool resumeAfterScrub;private long scrubHoldUntil;
+    private readonly MediaElement player=new(){LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Close,Stretch=Stretch.Uniform,Height=260};private bool syncingScrubber;private bool resumeAfterScrub;private long scrubHoldUntil;
+    // Playback starts and stops in many places, so the button follows the state itself.
+    private bool isPlaying;private Button? playButton;private bool playing{get=>isPlaying;set{if(isPlaying==value)return;isPlaying=value;ShowPlaybackState();}}
+    private void ShowPlaybackState(){if(playButton is null)return;playButton.Content=isPlaying?"Ⅱ":"▶";L10n.Bind(playButton,System.Windows.Automation.AutomationProperties.NameProperty,isPlaying?"Pause":"Play");}
     private readonly Slider scrubber=new(){Minimum=0,IsMoveToPointEnabled=true,Margin=new(4,12,4,8),ToolTip="Preview position"};
     private readonly StackPanel previewStack=new();
     private readonly RangeTimeline timeline=new();private readonly TextBlock time=new(){Margin=new(4,6,4,10)};private double duration=1;
@@ -61,7 +64,7 @@ public sealed partial class ToolEditor:Window
                     fields["Start"].Text=MediaTimecode.Format(a);fields["End"].Text=MediaTimecode.Format(b);if(!valid||Math.Abs(a-previousStart)>.001)ShowRangeEdge(a);else if(Math.Abs(b-previousEnd)>.001)ShowRangeEdge(b);
                 };
             }
-            var controls=new StackPanel{Orientation=Orientation.Horizontal};var play=MainWindow.Button("▶ / Ⅱ",TogglePlayback);controls.Children.Add(MainWindow.Button("−1s",()=>Seek(player.Position.TotalSeconds-1)));controls.Children.Add(play);controls.Children.Add(MainWindow.Button("+1s",()=>Seek(player.Position.TotalSeconds+1)));previewStack.Children.Add(controls);previewStack.Children.Add(time);
+            var controls=new StackPanel{Orientation=Orientation.Horizontal};var play=playButton=new Button{Width=56};play.Click+=(_,_)=>TogglePlayback();System.Windows.Automation.AutomationProperties.SetAutomationId(play,"media.playback.toggle");ShowPlaybackState();controls.Children.Add(MainWindow.Button("−1s",()=>Seek(player.Position.TotalSeconds-1)));controls.Children.Add(play);controls.Children.Add(MainWindow.Button("+1s",()=>Seek(player.Position.TotalSeconds+1)));previewStack.Children.Add(controls);previewStack.Children.Add(time);
             if((media.Video is null&&tool is "normalizeAudio" or "audioChannels" or "redactAudio")||tool is "redactVideo" or "splitVideo" or "audioToVideo")
             {
                 var comparison=new StackPanel{Orientation=Orientation.Horizontal};comparison.Children.Add(MainWindow.Button("Original",PlayOriginalPreview));processedButton=MainWindow.Button(tool=="splitVideo"?"Play Result":tool=="audioToVideo"?"Preview Visualization":"Preview Processed",async()=>await PreviewProcessed());comparison.Children.Add(processedButton);previewStack.Children.Add(comparison);
