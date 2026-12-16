@@ -34,6 +34,7 @@ public static class FileActions
         using var tx=new ExportTransaction(destination);
         var dest=Path.TrimEndingDirectorySeparator(Path.GetFullPath(destination));
         var toMove=new List<string>();
+        var copies=new List<List<Copied>>();
         var staged=new List<string>();
         var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var resolved=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
@@ -47,9 +48,9 @@ public static class FileActions
             if(parent is not null&&SameDirectory(parent,dest)){resolved[full]=Path.Combine(dest,Path.GetFileName(full));continue;}
             if(!seen.Add(full))continue;
             var target=SafePaths.Unique(tx.StagingDirectory,Path.GetFileName(full));
-            await CopyTree(full,target,token);
+            var copied=new List<Copied>();await CopyTree(full,target,copied,token);
             staged.Add(target);
-            toMove.Add(full);
+            toMove.Add(full);copies.Add(copied);
             progress?.Report(new(staged.Count/(double)inputs.Count*.95,"Preparing move…"));
         }
         token.ThrowIfCancellationRequested();
@@ -60,26 +61,50 @@ public static class FileActions
             // Only after every copy was published may originals be removed. If a
             // locked original remains, the destination is retained and reported.
             var retained=new List<string>();
-            foreach(var orig in toMove)
-            {
-                var deleted=false;
-                for(var attempt=0;attempt<5;attempt++)
-                {
-                    try{if(Directory.Exists(orig))Directory.Delete(orig,true);else if(File.Exists(orig))File.Delete(orig);deleted=true;break;}
-                    catch(Exception ex)when(attempt<4&&(ex is IOException or UnauthorizedAccessException)){await Task.Delay(25*(attempt+1),CancellationToken.None);}
-                    catch(Exception ex)when(ex is IOException or UnauthorizedAccessException){break;}
-                }
-                if(!deleted&&(File.Exists(orig)||Directory.Exists(orig)))retained.Add(orig);
-            }
+            for(var i=0;i<toMove.Count;i++)if(!await RemoveCopied(copies[i]))retained.Add(toMove[i]);
             if(retained.Count>0)throw new IOException("Files were copied safely, but some originals could not be removed. New copies are in "+destination+". Check the originals before retrying.");
         }
         return inputs.Select(p=>resolved[Path.GetFullPath(p)]).ToArray();
     }
-    private static async Task CopyTree(string source,string target,CancellationToken token,int depth=0)
+    // One copied file or folder of a move, with the size and time the file had when it was copied.
+    private readonly record struct Copied(string Path,bool Folder,long Length,DateTime Written);
+    // Folders are recorded before their contents, so the list read backwards removes contents first.
+    private static async Task CopyTree(string source,string target,List<Copied> copied,CancellationToken token,int depth=0)
     {
         token.ThrowIfCancellationRequested();if(depth>64||SafePaths.IsLink(source))throw new InvalidDataException("Move regular files and folders without symbolic links.");
-        if(Directory.Exists(source)){Directory.CreateDirectory(target);foreach(var item in Directory.EnumerateFileSystemEntries(source))await CopyTree(item,SafePaths.ArchiveEntry(target,Path.GetFileName(item)),token,depth+1);}
-        else{await using var input=File.OpenRead(source);await using var output=new FileStream(target,FileMode.CreateNew,FileAccess.Write,FileShare.None,81920,true);await input.CopyToAsync(output,token);}
+        if(Directory.Exists(source)){Directory.CreateDirectory(target);copied.Add(new(source,true,0,default));foreach(var item in Directory.EnumerateFileSystemEntries(source))await CopyTree(item,SafePaths.ArchiveEntry(target,Path.GetFileName(item)),copied,token,depth+1);}
+        else{var info=new FileInfo(source);copied.Add(new(source,false,info.Length,info.LastWriteTimeUtc));await using var input=File.OpenRead(source);await using var output=new FileStream(target,FileMode.CreateNew,FileAccess.Write,FileShare.None,81920,true);await input.CopyToAsync(output,token);}
+    }
+    // Removes only what was copied and has not changed since. A file that another program added or changed during
+    // the move stays in the source, and so does every folder above it, so nothing is lost that the destination lacks.
+    private static async Task<bool> RemoveCopied(List<Copied> copied)
+    {
+        var complete=true;
+        for(var i=copied.Count-1;i>=0;i--)
+        {
+            var item=copied[i];
+            if(item.Folder)
+            {
+                if(!Directory.Exists(item.Path))continue;
+                if(Directory.EnumerateFileSystemEntries(item.Path).Any()||!await Retry(()=>Directory.Delete(item.Path,false)))complete=false;
+            }
+            else
+            {
+                var info=new FileInfo(item.Path);if(!info.Exists)continue;
+                if(info.Length!=item.Length||info.LastWriteTimeUtc!=item.Written||!await Retry(()=>File.Delete(item.Path)))complete=false;
+            }
+        }
+        return complete;
+    }
+    // A file can stay locked for a moment after it was read (antivirus, indexing, sync): retry a few times.
+    private static async Task<bool> Retry(Action remove)
+    {
+        for(var attempt=0;;attempt++)
+        {
+            try{remove();return true;}
+            catch(Exception ex)when(attempt<4&&(ex is IOException or UnauthorizedAccessException)){await Task.Delay(25*(attempt+1),CancellationToken.None);}
+            catch(Exception ex)when(ex is IOException or UnauthorizedAccessException){return false;}
+        }
     }
     [DllImport("kernel32.dll",SetLastError=true,CharSet=CharSet.Auto)]private static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFile(string lpFileName,uint dwDesiredAccess,uint dwShareMode,IntPtr lpSecurityAttributes,uint dwCreationDisposition,uint dwFlagsAndAttributes,IntPtr hTemplateFile);
     [StructLayout(LayoutKind.Sequential)]internal struct BY_HANDLE_FILE_INFORMATION{public uint dwFileAttributes;public System.Runtime.InteropServices.ComTypes.FILETIME ftCreationTime,ftLastAccessTime,ftLastWriteTime;public uint dwVolumeSerialNumber,nFileSizeHigh,nFileSizeLow,nNumberOfLinks,nFileIndexHigh,nFileIndexLow;}
