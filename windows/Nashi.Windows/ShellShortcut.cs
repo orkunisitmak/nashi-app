@@ -9,10 +9,11 @@ namespace Nashi.Windows;
 internal static class ShellShortcut
 {
     internal static string[] Resolve(IEnumerable<string> paths)=>paths.Select(Resolve).ToArray();
+    internal static bool IsLocalDrivePath(string target)=>target.Length>=3&&char.IsAsciiLetter(target[0])&&target[1]==':'&&(target[2]=='\\'||target[2]=='/');
     internal static string Resolve(string path)
     {
         if(!IsShortcut(path)||!File.Exists(path))return path;
-        try{var target=Target(path);return target.Length>0&&(File.Exists(target)||Directory.Exists(target))?Path.GetFullPath(target):path;}
+        try{var target=Target(path);return IsLocalDrivePath(target)&&(File.Exists(target)||Directory.Exists(target))?Path.GetFullPath(target):path;}
         catch(Exception error)when(error is COMException or InvalidCastException or IOException or UnauthorizedAccessException or ArgumentException){return path;}
     }
     internal static bool IsShortcut(string path)=>string.Equals(Path.GetExtension(path),".lnk",StringComparison.OrdinalIgnoreCase);
