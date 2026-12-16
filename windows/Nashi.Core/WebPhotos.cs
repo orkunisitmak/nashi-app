@@ -45,7 +45,7 @@ public static class WebPhotos
     private static bool IsVideo(JsonElement entry)=>entry.ValueKind==JsonValueKind.Object&&(entry.TryGetProperty("duration",out var duration)&&duration.ValueKind==JsonValueKind.Number&&duration.TryGetDouble(out var seconds)&&seconds>0||entry.TryGetProperty("formats",out var formats)&&formats.ValueKind==JsonValueKind.Array&&formats.EnumerateArray().Any(f=>f.ValueKind==JsonValueKind.Object&&f.TryGetProperty("url",out _)));
     public static Task<string> DownloadImageAsync(string url,string directory,IProgress<OperationProgress>? progress,CancellationToken token,string name="Image")
         =>DownloadImageCoreAsync(url,directory,progress,token,name,HttpClient.DefaultProxy);
-    internal static HttpClient CreateImageClient(IWebProxy? localEgressProxy,CookieContainer cookies)
+    internal static HttpClient CreateImageClient(IWebProxy? localEgressProxy,CookieContainer cookies,Func<string,CancellationToken,Task<IPAddress[]>>? resolveOverride=null)
     {
         var handler=localEgressProxy is not null
             ?new SocketsHttpHandler{AllowAutoRedirect=false,UseCookies=true,CookieContainer=cookies,UseProxy=true,Proxy=localEgressProxy}
@@ -57,7 +57,8 @@ public static class WebPhotos
                 UseProxy=false,
                 ConnectCallback=async(context,ct)=>
                 {
-                    var addresses=await WebDownload.ResolvePublicAddressesAsync(context.DnsEndPoint.Host,ct);
+                    var resolver=resolveOverride??WebDownload.ResolvePublicAddressesAsync;
+                    var addresses=await resolver(context.DnsEndPoint.Host,ct);
                     var socket=new Socket(SocketType.Stream,ProtocolType.Tcp){NoDelay=true};
                     try{await socket.ConnectAsync(addresses,context.DnsEndPoint.Port,ct);return new NetworkStream(socket,ownsSocket:true);}
                     catch{socket.Dispose();throw;}
@@ -88,8 +89,7 @@ public static class WebPhotos
                 }
                 else
                 {
-                    if(resolveOverride is not null)await resolveOverride(uri.DnsSafeHost,token);
-                    directClient??=CreateImageClient(null,cookies);
+                    directClient??=CreateImageClient(null,cookies,resolveOverride);
                     client=directClient;
                 }
                 response=await client.GetAsync(uri,HttpCompletionOption.ResponseHeadersRead,token);
@@ -102,7 +102,12 @@ public static class WebPhotos
                 }
                 break;
             }
-            if(response is null)throw new IOException("Too many image redirects.");response.EnsureSuccessStatusCode();var mime=response.Content.Headers.ContentType?.MediaType??"";var extension=ImageExtension(mime)??throw new InvalidDataException("This link did not return a downloadable image.");
+            if(response is null)throw new IOException("Too many image redirects.");
+            if((int)response.StatusCode==403&&response.Headers.Contains("X-Nashi-Proxy-Error"))
+                throw new InvalidDataException(uri.Scheme=="http"
+                    ?$"The system proxy blocked tunneling to plain HTTP port {uri.Port}. Try the HTTPS link instead."
+                    :$"The system proxy blocked tunneling to port {uri.Port}.");
+            response.EnsureSuccessStatusCode();var mime=response.Content.Headers.ContentType?.MediaType??"";var extension=ImageExtension(mime)??throw new InvalidDataException("This link did not return a downloadable image.");
             var length=response.Content.Headers.ContentLength;if(length>200_000_000)throw new InvalidDataException("Image exceeds 200 MB.");var file=SafePaths.Unique(directory,name+"."+extension);await using(var source=await response.Content.ReadAsStreamAsync(token))await using(var target=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None,81920,true)){var buffer=new byte[81920];long total=0;int count;while((count=await source.ReadAsync(buffer,token))>0){total+=count;if(total>200_000_000)throw new InvalidDataException("Image exceeds 200 MB.");await target.WriteAsync(buffer.AsMemory(0,count),token);progress?.Report(new(length is >0?(double)total/length.Value*.98:null,"Downloading image…"));}if(total==0||length is {} expected&&total!=expected)throw new IOException("The image download ended early.");}return file;
         }
         finally

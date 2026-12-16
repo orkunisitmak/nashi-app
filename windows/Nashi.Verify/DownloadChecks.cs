@@ -111,13 +111,15 @@ internal static class DownloadChecks
         check(PublicEgressProxy.ResolveSystemProxy(new Uri("https://example.com/a.jpg"),proxy)?.Scheme=="http","System HTTP proxy was not resolved");
         check(PublicEgressProxy.ResolveSystemProxy(new Uri("https://example.com/a.jpg"),new WebProxy("socks5://127.0.0.1:1080"))?.Scheme=="socks5","System SOCKS5 proxy was not resolved");
         check(PublicEgressProxy.ResolveSystemProxy(new Uri("https://bypass.example/a.jpg"),proxy) is null,"Bypassed host matched system proxy");
-        static async Task<string> ReadHttpHeadersAsync(Stream stream)
+        using var testTimeout=new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var ct=testTimeout.Token;
+        static async Task<string> ReadHttpHeadersAsync(Stream stream,CancellationToken token)
         {
             var ms=new MemoryStream();
             var buf=new byte[1024];
             while(true)
             {
-                var n=await stream.ReadAsync(buf);
+                var n=await stream.ReadAsync(buf,token);
                 if(n==0)throw new EndOfStreamException("Unexpected EOF while reading HTTP headers.");
                 ms.Write(buf,0,n);
                 var data=ms.ToArray();
@@ -133,21 +135,21 @@ internal static class DownloadChecks
             var auth="Basic "+Convert.ToBase64String(Encoding.ASCII.GetBytes(creds));
             async Task<string> ProbeAsync(string rawRequest)
             {
-                using var c=new TcpClient();await c.ConnectAsync(IPAddress.Loopback,egress.Port);
-                using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes(rawRequest));
-                return await ReadHttpHeadersAsync(s);
+                using var c=new TcpClient();await c.ConnectAsync(IPAddress.Loopback,egress.Port,ct);
+                using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes(rawRequest),ct);
+                return await ReadHttpHeadersAsync(s,ct);
             }
             check((await ProbeAsync("CONNECT 8.8.8.8:443 HTTP/1.1\r\nHost: 8.8.8.8:443\r\n\r\n")).StartsWith("HTTP/1.1 407",StringComparison.Ordinal),"Egress proxy did not require auth");
             check((await ProbeAsync($"CONNECT 127.0.0.1:80 HTTP/1.1\r\nHost: 127.0.0.1:80\r\nProxy-Authorization: {auth}\r\n\r\n")).StartsWith("HTTP/1.1 403",StringComparison.Ordinal),"Egress proxy allowed loopback CONNECT");
             check((await ProbeAsync($"CONNECT 169.254.169.254:80 HTTP/1.1\r\nHost: 169.254.169.254:80\r\nProxy-Authorization: {auth}\r\n\r\n")).StartsWith("HTTP/1.1 403",StringComparison.Ordinal),"Egress proxy allowed metadata CONNECT");
             check((await ProbeAsync($"GET http://10.0.0.1/secret HTTP/1.1\r\nHost: 10.0.0.1\r\nProxy-Authorization: {auth}\r\n\r\n")).StartsWith("HTTP/1.1 403",StringComparison.Ordinal),"Egress proxy allowed RFC1918 HTTP GET");
             check((await ProbeAsync($"CONNECT rebind.example:443 HTTP/1.1\r\nHost: rebind.example:443\r\nProxy-Authorization: {auth}\r\n\r\n")).StartsWith("HTTP/1.1 403",StringComparison.Ordinal)&&attempts==0,"Egress proxy allowed DNS rebind target");
-            using var ok=new TcpClient();await ok.ConnectAsync(IPAddress.Loopback,egress.Port);
-            using var os=ok.GetStream();await os.WriteAsync(Encoding.ASCII.GetBytes($"CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\nProxy-Authorization: {auth}\r\n\r\n"));
-            var oresp=await ReadHttpHeadersAsync(os);
+            using var ok=new TcpClient();await ok.ConnectAsync(IPAddress.Loopback,egress.Port,ct);
+            using var os=ok.GetStream();await os.WriteAsync(Encoding.ASCII.GetBytes($"CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\nProxy-Authorization: {auth}\r\n\r\n"),ct);
+            var oresp=await ReadHttpHeadersAsync(os,ct);
             check(oresp.StartsWith("HTTP/1.1 200",StringComparison.Ordinal)&&attempts==1,"Egress proxy rejected valid public CONNECT");
-            await os.WriteAsync("PING"u8.ToArray());
-            var pong=new byte[4];await os.ReadExactlyAsync(pong);
+            await os.WriteAsync("PING"u8.ToArray(),ct);
+            var pong=new byte[4];await os.ReadExactlyAsync(pong,ct);
             check(Encoding.ASCII.GetString(pong)=="PING","Egress proxy tunnel did not relay valid public data");
         }
         var png=Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=");
@@ -159,47 +161,57 @@ internal static class DownloadChecks
             var capturedTunneledRequests=new List<string>();
             var httpServerTask=Task.Run(async()=>
             {
-                for(var i=0;i<5;i++)
+                for(var i=0;i<6;i++)
                 {
-                    using var c=await upstreamHttpListener.AcceptTcpClientAsync();
+                    using var c=await upstreamHttpListener.AcceptTcpClientAsync(ct);
                     using var s=c.GetStream();
-                    var connectReq=await ReadHttpHeadersAsync(s);
+                    var connectReq=await ReadHttpHeadersAsync(s,ct);
                     capturedConnectRequests.Add(connectReq);
-                    if(connectReq.StartsWith("CONNECT 93.184.216.35:",StringComparison.Ordinal))
+                    if(connectReq.StartsWith("CONNECT 93.184.216.36:",StringComparison.Ordinal))
                     {
-                        await s.WriteAsync("HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\n"u8.ToArray());
+                        await s.WriteAsync("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n"u8.ToArray(),ct);
                         continue;
                     }
-                    await s.WriteAsync("HTTP/1.1 200 Connection Established\r\n\r\n"u8.ToArray());
+                    if(connectReq.StartsWith("CONNECT 93.184.216.35:",StringComparison.Ordinal))
+                    {
+                        await s.WriteAsync("HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\n"u8.ToArray(),ct);
+                        continue;
+                    }
+                    await s.WriteAsync("HTTP/1.1 200 Connection Established\r\n\r\n"u8.ToArray(),ct);
                     if(connectReq.StartsWith("CONNECT 93.184.216.34:443 ",StringComparison.Ordinal))
                     {
-                        var ping=new byte[4];await s.ReadExactlyAsync(ping);
-                        await s.WriteAsync(ping);
+                        var ping=new byte[4];await s.ReadExactlyAsync(ping,ct);
+                        await s.WriteAsync(ping,ct);
                     }
                     else
                     {
-                        var originReq=await ReadHttpHeadersAsync(s);
+                        var originReq=await ReadHttpHeadersAsync(s,ct);
                         capturedTunneledRequests.Add(originReq);
                         var header=Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: {png.Length}\r\nConnection: close\r\n\r\n");
-                        await s.WriteAsync(header);
-                        await s.WriteAsync(png);
+                        await s.WriteAsync(header,ct);
+                        await s.WriteAsync(png,ct);
                     }
                 }
-            });
+            },ct);
             var httpSysProxy=new WebProxy($"http://127.0.0.1:{upstreamHttpPort}");
-            await using(var egressHttp=PublicEgressProxy.Start((host,_)=>Task.FromResult<IPAddress[]>(host=="rebind.example"?[IPAddress.Loopback]:host=="fallback.example"?[IPAddress.Parse("93.184.216.35"),IPAddress.Parse("93.184.216.34")]:[IPAddress.Parse("93.184.216.34")]),null,httpSysProxy))
+            await using(var egressHttp=PublicEgressProxy.Start((host,_)=>Task.FromResult<IPAddress[]>(host=="rebind.example"?[IPAddress.Loopback]:host=="fallback.example"?[IPAddress.Parse("93.184.216.35"),IPAddress.Parse("93.184.216.34")]:host=="blocked-port.example"?[IPAddress.Parse("93.184.216.36")]:[IPAddress.Parse("93.184.216.34")]),null,httpSysProxy))
             {
                 var creds=new Uri(egressHttp.ProxyUrl).UserInfo;
                 var auth="Basic "+Convert.ToBase64String(Encoding.ASCII.GetBytes(creds));
-                using(var c=new TcpClient()){await c.ConnectAsync(IPAddress.Loopback,egressHttp.Port);using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes($"CONNECT rebind.example:443 HTTP/1.1\r\nHost: rebind.example:443\r\nProxy-Authorization: {auth}\r\n\r\n"));var resp=await ReadHttpHeadersAsync(s);check(resp.StartsWith("HTTP/1.1 403",StringComparison.Ordinal),"Upstream HTTP proxy branch allowed DNS rebind target");}
-                using(var c=new TcpClient()){await c.ConnectAsync(IPAddress.Loopback,egressHttp.Port);using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes($"CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\nProxy-Authorization: {auth}\r\n\r\n"));var resp=await ReadHttpHeadersAsync(s);check(resp.StartsWith("HTTP/1.1 200",StringComparison.Ordinal),"Upstream HTTP proxy CONNECT failed");await s.WriteAsync("PING"u8.ToArray());var pong=new byte[4];await s.ReadExactlyAsync(pong);check(Encoding.ASCII.GetString(pong)=="PING","Upstream HTTP proxy CONNECT failed to relay");}
-                using(var c=new TcpClient()){await c.ConnectAsync(IPAddress.Loopback,egressHttp.Port);using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes($"GET http://example.com/media HTTP/1.1\r\nHost: example.com\r\nProxy-Authorization: {auth}\r\n\r\n"));var ms=new MemoryStream();await s.CopyToAsync(ms);var text=Encoding.Latin1.GetString(ms.ToArray());var sep=text.IndexOf("\r\n\r\n",StringComparison.Ordinal);check(sep>0&&text.StartsWith("HTTP/1.1 200",StringComparison.Ordinal)&&ms.ToArray()[(sep+4)..].SequenceEqual(png),"Upstream HTTP GET did not return expected 200 PNG payload");}
-                using(var c=new TcpClient()){await c.ConnectAsync(IPAddress.Loopback,egressHttp.Port);using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes($"GET http://fallback.example/media HTTP/1.1\r\nHost: fallback.example\r\nProxy-Authorization: {auth}\r\n\r\n"));var ms=new MemoryStream();await s.CopyToAsync(ms);var text=Encoding.Latin1.GetString(ms.ToArray());var sep=text.IndexOf("\r\n\r\n",StringComparison.Ordinal);check(sep>0&&text.StartsWith("HTTP/1.1 200",StringComparison.Ordinal)&&ms.ToArray()[(sep+4)..].SequenceEqual(png),"Upstream HTTP GET did not fall back to second resolved IP");}
-                var imgFile=await WebPhotos.DownloadImageCoreAsync("http://example.com/photo.png",root,null,CancellationToken.None,"ProxyImg",httpSysProxy,(_, _)=>Task.FromResult<IPAddress[]>([IPAddress.Parse("93.184.216.34")]));
+                using(var c=new TcpClient()){await c.ConnectAsync(IPAddress.Loopback,egressHttp.Port,ct);using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes($"CONNECT rebind.example:443 HTTP/1.1\r\nHost: rebind.example:443\r\nProxy-Authorization: {auth}\r\n\r\n"),ct);var resp=await ReadHttpHeadersAsync(s,ct);check(resp.StartsWith("HTTP/1.1 403",StringComparison.Ordinal),"Upstream HTTP proxy branch allowed DNS rebind target");}
+                using(var c=new TcpClient()){await c.ConnectAsync(IPAddress.Loopback,egressHttp.Port,ct);using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes($"CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\nProxy-Authorization: {auth}\r\n\r\n"),ct);var resp=await ReadHttpHeadersAsync(s,ct);check(resp.StartsWith("HTTP/1.1 200",StringComparison.Ordinal),"Upstream HTTP proxy CONNECT failed");await s.WriteAsync("PING"u8.ToArray(),ct);var pong=new byte[4];await s.ReadExactlyAsync(pong,ct);check(Encoding.ASCII.GetString(pong)=="PING","Upstream HTTP proxy CONNECT failed to relay");}
+                using(var c=new TcpClient()){await c.ConnectAsync(IPAddress.Loopback,egressHttp.Port,ct);using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes($"GET http://example.com/media HTTP/1.1\r\nHost: example.com\r\nProxy-Authorization: {auth}\r\n\r\n"),ct);var ms=new MemoryStream();await s.CopyToAsync(ms,ct);var text=Encoding.Latin1.GetString(ms.ToArray());var sep=text.IndexOf("\r\n\r\n",StringComparison.Ordinal);check(sep>0&&text.StartsWith("HTTP/1.1 200",StringComparison.Ordinal)&&ms.ToArray()[(sep+4)..].SequenceEqual(png),"Upstream HTTP GET did not return expected 200 PNG payload");}
+                using(var c=new TcpClient()){await c.ConnectAsync(IPAddress.Loopback,egressHttp.Port,ct);using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes($"GET http://fallback.example/media HTTP/1.1\r\nHost: fallback.example\r\nProxy-Authorization: {auth}\r\n\r\n"),ct);var ms=new MemoryStream();await s.CopyToAsync(ms,ct);var text=Encoding.Latin1.GetString(ms.ToArray());var sep=text.IndexOf("\r\n\r\n",StringComparison.Ordinal);check(sep>0&&text.StartsWith("HTTP/1.1 200",StringComparison.Ordinal)&&ms.ToArray()[(sep+4)..].SequenceEqual(png),"Upstream HTTP GET did not fall back to second resolved IP");}
+                var imgFile=await WebPhotos.DownloadImageCoreAsync("http://example.com/photo.png",root,null,ct,"ProxyImg",httpSysProxy,(_, _)=>Task.FromResult<IPAddress[]>([IPAddress.Parse("93.184.216.34")]));
                 check(File.Exists(imgFile)&&File.ReadAllBytes(imgFile).SequenceEqual(png),"WebPhotos did not save expected PNG via upstream HTTP proxy");File.Delete(imgFile);
+                var policyDenied=false;
+                try{await WebPhotos.DownloadImageCoreAsync("http://blocked-port.example/photo.png",root,null,ct,"BlockedPort",httpSysProxy,(_, _)=>Task.FromResult<IPAddress[]>([IPAddress.Parse("93.184.216.36")]));}
+                catch(InvalidDataException error){policyDenied=error.Message.Contains("HTTPS",StringComparison.Ordinal);}
+                check(policyDenied,"Proxy port-80 CONNECT denial was not distinguished from generic 502 with HTTPS guidance");
             }
-            await httpServerTask;
-            check(capturedConnectRequests.Count==5,"Expected 5 upstream CONNECT requests");
+            try{await httpServerTask.WaitAsync(TimeSpan.FromSeconds(10),ct);}
+            catch(TimeoutException){throw new Exception($"Timed out waiting for upstream CONNECT requests: expected 6, received {capturedConnectRequests.Count}.");}
+            check(capturedConnectRequests.Count==6,$"Expected 6 upstream CONNECT requests, received {capturedConnectRequests.Count}");
             check(capturedConnectRequests[0].StartsWith("CONNECT 93.184.216.34:443 ",StringComparison.Ordinal),"Upstream CONNECT leaked hostname instead of pinned IP");
             check(capturedConnectRequests[1].StartsWith("CONNECT 93.184.216.34:80 ",StringComparison.Ordinal),"Upstream HTTP request did not establish pinned CONNECT tunnel");
             check(capturedConnectRequests[2].StartsWith("CONNECT 93.184.216.35:80 ",StringComparison.Ordinal)&&capturedConnectRequests[3].StartsWith("CONNECT 93.184.216.34:80 ",StringComparison.Ordinal),"Multi-IP fallback order mismatch");
@@ -207,30 +219,116 @@ internal static class DownloadChecks
             check(capturedTunneledRequests[2].StartsWith("GET /photo.png HTTP/1.1",StringComparison.Ordinal)&&capturedTunneledRequests[2].Contains("Host: example.com",StringComparison.OrdinalIgnoreCase),"WebPhotos tunneled GET did not preserve origin-form and Host header");
         }
         finally{upstreamHttpListener.Stop();}
-        await using(var egressClearHttp=PublicEgressProxy.Start((host,_)=>Task.FromResult<IPAddress[]>([IPAddress.Parse("8.8.8.8")]),null,new WebProxy("http://user:secret@127.0.0.1:1")))
+        var clearHttpListener=new TcpListener(IPAddress.Loopback,0);clearHttpListener.Start();
+        try
         {
-            var creds=new Uri(egressClearHttp.ProxyUrl).UserInfo;
-            var auth="Basic "+Convert.ToBase64String(Encoding.ASCII.GetBytes(creds));
-            using var c=new TcpClient();await c.ConnectAsync(IPAddress.Loopback,egressClearHttp.Port);
-            using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes($"CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\nProxy-Authorization: {auth}\r\n\r\n"));
-            var resp=await ReadHttpHeadersAsync(s);
-            check(resp.StartsWith("HTTP/1.1 502",StringComparison.Ordinal),"Egress proxy transmitted credentials over unencrypted HTTP proxy");
+            var clearHttpPort=((IPEndPoint)clearHttpListener.LocalEndpoint).Port;
+            var clearHttpAccepted=0;
+            var clearHttpTask=Task.Run(async()=>
+            {
+                using var c=await clearHttpListener.AcceptTcpClientAsync(ct);
+                Interlocked.Increment(ref clearHttpAccepted);
+                using var s=c.GetStream();
+                await ReadHttpHeadersAsync(s,ct);
+                await s.WriteAsync("HTTP/1.1 200 Connection Established\r\n\r\n"u8.ToArray(),ct);
+                var p=new byte[4];await s.ReadExactlyAsync(p,ct);
+                await s.WriteAsync(p,ct);
+            },ct);
+            await using(var egressClearHttpProbe=PublicEgressProxy.Start((host,_)=>Task.FromResult<IPAddress[]>([IPAddress.Parse("8.8.8.8")]),null,new WebProxy($"http://127.0.0.1:{clearHttpPort}")))
+            {
+                var creds=new Uri(egressClearHttpProbe.ProxyUrl).UserInfo;
+                var auth="Basic "+Convert.ToBase64String(Encoding.ASCII.GetBytes(creds));
+                using var c=new TcpClient();await c.ConnectAsync(IPAddress.Loopback,egressClearHttpProbe.Port,ct);
+                using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes($"CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\nProxy-Authorization: {auth}\r\n\r\n"),ct);
+                check((await ReadHttpHeadersAsync(s,ct)).StartsWith("HTTP/1.1 200",StringComparison.Ordinal),"Uncredentialed HTTP proxy control failed");
+                await s.WriteAsync("PING"u8.ToArray(),ct);var p=new byte[4];await s.ReadExactlyAsync(p,ct);
+            }
+            await clearHttpTask.WaitAsync(TimeSpan.FromSeconds(5),ct);
+            await using(var egressClearHttp=PublicEgressProxy.Start((host,_)=>Task.FromResult<IPAddress[]>([IPAddress.Parse("8.8.8.8")]),null,new WebProxy($"http://user:secret@127.0.0.1:{clearHttpPort}")))
+            {
+                var creds=new Uri(egressClearHttp.ProxyUrl).UserInfo;
+                var auth="Basic "+Convert.ToBase64String(Encoding.ASCII.GetBytes(creds));
+                using var c=new TcpClient();await c.ConnectAsync(IPAddress.Loopback,egressClearHttp.Port,ct);
+                using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes($"CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\nProxy-Authorization: {auth}\r\n\r\n"),ct);
+                var resp=await ReadHttpHeadersAsync(s,ct);
+                check(resp.StartsWith("HTTP/1.1 502",StringComparison.Ordinal),"Egress proxy transmitted credentials over unencrypted HTTP proxy");
+            }
+            check(clearHttpAccepted==1,"Credentialed cleartext HTTP proxy opened an upstream connection");
         }
-        await using(var egressClearSocks=PublicEgressProxy.Start((host,_)=>Task.FromResult<IPAddress[]>([IPAddress.Parse("8.8.8.8")]),null,new WebProxy("socks5://user:secret@127.0.0.1:1")))
+        finally{clearHttpListener.Stop();}
+        var clearSocksListener=new TcpListener(IPAddress.Loopback,0);clearSocksListener.Start();
+        try
         {
-            var creds=new Uri(egressClearSocks.ProxyUrl).UserInfo;
-            var auth="Basic "+Convert.ToBase64String(Encoding.ASCII.GetBytes(creds));
-            using var c=new TcpClient();await c.ConnectAsync(IPAddress.Loopback,egressClearSocks.Port);
-            using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes($"CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\nProxy-Authorization: {auth}\r\n\r\n"));
-            var resp=await ReadHttpHeadersAsync(s);
-            check(resp.StartsWith("HTTP/1.1 502",StringComparison.Ordinal),"Egress proxy transmitted credentials over unencrypted SOCKS5 proxy");
+            var clearSocksPort=((IPEndPoint)clearSocksListener.LocalEndpoint).Port;
+            var clearSocksAccepted=0;
+            var clearSocksTask=Task.Run(async()=>
+            {
+                using var c=await clearSocksListener.AcceptTcpClientAsync(ct);
+                Interlocked.Increment(ref clearSocksAccepted);
+                using var s=c.GetStream();
+                var greet=new byte[3];await s.ReadExactlyAsync(greet,ct);
+                await s.WriteAsync(new byte[]{0x05,0x00},ct);
+                var req=new byte[10];await s.ReadExactlyAsync(req,ct);
+                await s.WriteAsync(new byte[]{0x05,0x00,0x00,0x01,0,0,0,0,0,0},ct);
+                var p=new byte[4];await s.ReadExactlyAsync(p,ct);
+                await s.WriteAsync(p,ct);
+            },ct);
+            await using(var egressClearSocksProbe=PublicEgressProxy.Start((host,_)=>Task.FromResult<IPAddress[]>([IPAddress.Parse("8.8.8.8")]),null,new WebProxy($"socks5://127.0.0.1:{clearSocksPort}")))
+            {
+                var creds=new Uri(egressClearSocksProbe.ProxyUrl).UserInfo;
+                var auth="Basic "+Convert.ToBase64String(Encoding.ASCII.GetBytes(creds));
+                using var c=new TcpClient();await c.ConnectAsync(IPAddress.Loopback,egressClearSocksProbe.Port,ct);
+                using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes($"CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\nProxy-Authorization: {auth}\r\n\r\n"),ct);
+                check((await ReadHttpHeadersAsync(s,ct)).StartsWith("HTTP/1.1 200",StringComparison.Ordinal),"Uncredentialed SOCKS5 proxy control failed");
+                await s.WriteAsync("PING"u8.ToArray(),ct);var p=new byte[4];await s.ReadExactlyAsync(p,ct);
+            }
+            await clearSocksTask.WaitAsync(TimeSpan.FromSeconds(5),ct);
+            await using(var egressClearSocks=PublicEgressProxy.Start((host,_)=>Task.FromResult<IPAddress[]>([IPAddress.Parse("8.8.8.8")]),null,new WebProxy($"socks5://user:secret@127.0.0.1:{clearSocksPort}")))
+            {
+                var creds=new Uri(egressClearSocks.ProxyUrl).UserInfo;
+                var auth="Basic "+Convert.ToBase64String(Encoding.ASCII.GetBytes(creds));
+                using var c=new TcpClient();await c.ConnectAsync(IPAddress.Loopback,egressClearSocks.Port,ct);
+                using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes($"CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\nProxy-Authorization: {auth}\r\n\r\n"),ct);
+                var resp=await ReadHttpHeadersAsync(s,ct);
+                check(resp.StartsWith("HTTP/1.1 502",StringComparison.Ordinal),"Egress proxy transmitted credentials over unencrypted SOCKS5 proxy");
+            }
+            check(clearSocksAccepted==1,"Credentialed cleartext SOCKS5 proxy opened an upstream connection");
         }
-        var sharedCookies=new CookieContainer();
-        using(var directClient=WebPhotos.CreateImageClient(null,sharedCookies))using(var proxiedClient=WebPhotos.CreateImageClient(new WebProxy("http://127.0.0.1:1"),sharedCookies))
+        finally{clearSocksListener.Stop();}
+        var cookieDirectListener=new TcpListener(IPAddress.Loopback,0);cookieDirectListener.Start();
+        var cookieProxiedListener=new TcpListener(IPAddress.Loopback,0);cookieProxiedListener.Start();
+        try
         {
-            sharedCookies.Add(new Uri("https://example.com"),new Cookie("session","ok","/"));
-            check(sharedCookies.GetCookies(new Uri("https://example.com"))["session"]?.Value=="ok","Shared redirect CookieContainer failed");
+            var directPort=((IPEndPoint)cookieDirectListener.LocalEndpoint).Port;
+            var proxiedPort=((IPEndPoint)cookieProxiedListener.LocalEndpoint).Port;
+            var step1Task=Task.Run(async()=>
+            {
+                using var c=await cookieDirectListener.AcceptTcpClientAsync(ct);
+                using var s=c.GetStream();
+                await ReadHttpHeadersAsync(s,ct);
+                await s.WriteAsync("HTTP/1.1 200 OK\r\nSet-Cookie: session=ok; Path=/\r\nContent-Length: 2\r\nConnection: close\r\n\r\nOK"u8.ToArray(),ct);
+            },ct);
+            var step2Headers="";
+            var step2Task=Task.Run(async()=>
+            {
+                using var c=await cookieProxiedListener.AcceptTcpClientAsync(ct);
+                using var s=c.GetStream();
+                step2Headers=await ReadHttpHeadersAsync(s,ct);
+                await s.WriteAsync("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nOK"u8.ToArray(),ct);
+            },ct);
+            var sharedCookies=new CookieContainer();
+            using(var directClient=WebPhotos.CreateImageClient(null,sharedCookies,(_, _)=>Task.FromResult<IPAddress[]>([IPAddress.Loopback])))
+            using(var proxiedClient=WebPhotos.CreateImageClient(new WebProxy($"http://127.0.0.1:{proxiedPort}"),sharedCookies))
+            {
+                using var r1=await directClient.GetAsync($"http://cookie.example:{directPort}/step1",ct);
+                check((int)r1.StatusCode==200,"Direct step1 request failed");
+                using var r2=await proxiedClient.GetAsync($"http://cookie.example:{directPort}/step2",ct);
+                check((int)r2.StatusCode==200,"Proxied step2 request failed");
+            }
+            await Task.WhenAll(step1Task,step2Task).WaitAsync(TimeSpan.FromSeconds(5),ct);
+            check(step2Headers.Contains("Cookie: session=ok",StringComparison.OrdinalIgnoreCase),"Cookie set on direct hop was not forwarded on proxied hop");
         }
+        finally{cookieDirectListener.Stop();cookieProxiedListener.Stop();}
         var socks5Listener=new TcpListener(IPAddress.Loopback,0);socks5Listener.Start();
         try
         {
@@ -239,27 +337,27 @@ internal static class DownloadChecks
             byte[] socksAddr=Array.Empty<byte>();
             var socks5Task=Task.Run(async()=>
             {
-                using var c=await socks5Listener.AcceptTcpClientAsync();
+                using var c=await socks5Listener.AcceptTcpClientAsync(ct);
                 using var s=c.GetStream();
-                var greet=new byte[3];await s.ReadExactlyAsync(greet);
+                var greet=new byte[3];await s.ReadExactlyAsync(greet,ct);
                 check(greet[0]==0x05,"SOCKS5 upstream did not receive SOCKS5 greeting (received HTTP CONNECT?)");
-                await s.WriteAsync(new byte[]{0x05,0x00});
-                var req=new byte[10];await s.ReadExactlyAsync(req);
+                await s.WriteAsync(new byte[]{0x05,0x00},ct);
+                var req=new byte[10];await s.ReadExactlyAsync(req,ct);
                 socksAtyp=req[3];
                 socksAddr=req[4..8];
-                await s.WriteAsync(new byte[]{0x05,0x00,0x00,0x01,0,0,0,0,0,0});
-                var ping=new byte[4];await s.ReadExactlyAsync(ping);
-                await s.WriteAsync(ping);
-            });
+                await s.WriteAsync(new byte[]{0x05,0x00,0x00,0x01,0,0,0,0,0,0},ct);
+                var ping=new byte[4];await s.ReadExactlyAsync(ping,ct);
+                await s.WriteAsync(ping,ct);
+            },ct);
             var socks5Proxy=new WebProxy($"socks5://127.0.0.1:{socks5Port}");
             await using(var egressSocks=PublicEgressProxy.Start((host,_)=>Task.FromResult<IPAddress[]>(host=="rebind.example"?[IPAddress.Loopback]:[IPAddress.Parse("8.8.8.8")]),null,socks5Proxy))
             {
                 var creds=new Uri(egressSocks.ProxyUrl).UserInfo;
                 var auth="Basic "+Convert.ToBase64String(Encoding.ASCII.GetBytes(creds));
-                using(var c=new TcpClient()){await c.ConnectAsync(IPAddress.Loopback,egressSocks.Port);using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes($"CONNECT rebind.example:443 HTTP/1.1\r\nHost: rebind.example:443\r\nProxy-Authorization: {auth}\r\n\r\n"));var resp=await ReadHttpHeadersAsync(s);check(resp.StartsWith("HTTP/1.1 403",StringComparison.Ordinal),"SOCKS5 proxy branch allowed DNS rebind target");}
-                using(var c=new TcpClient()){await c.ConnectAsync(IPAddress.Loopback,egressSocks.Port);using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes($"CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\nProxy-Authorization: {auth}\r\n\r\n"));var resp=await ReadHttpHeadersAsync(s);check(resp.StartsWith("HTTP/1.1 200",StringComparison.Ordinal),"SOCKS5 CONNECT failed");await s.WriteAsync("PING"u8.ToArray());var pong=new byte[4];await s.ReadExactlyAsync(pong);check(Encoding.ASCII.GetString(pong)=="PING","SOCKS5 CONNECT did not relay data");}
+                using(var c=new TcpClient()){await c.ConnectAsync(IPAddress.Loopback,egressSocks.Port,ct);using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes($"CONNECT rebind.example:443 HTTP/1.1\r\nHost: rebind.example:443\r\nProxy-Authorization: {auth}\r\n\r\n"),ct);var resp=await ReadHttpHeadersAsync(s,ct);check(resp.StartsWith("HTTP/1.1 403",StringComparison.Ordinal),"SOCKS5 proxy branch allowed DNS rebind target");}
+                using(var c=new TcpClient()){await c.ConnectAsync(IPAddress.Loopback,egressSocks.Port,ct);using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes($"CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\nProxy-Authorization: {auth}\r\n\r\n"),ct);var resp=await ReadHttpHeadersAsync(s,ct);check(resp.StartsWith("HTTP/1.1 200",StringComparison.Ordinal),"SOCKS5 CONNECT failed");await s.WriteAsync("PING"u8.ToArray(),ct);var pong=new byte[4];await s.ReadExactlyAsync(pong,ct);check(Encoding.ASCII.GetString(pong)=="PING","SOCKS5 CONNECT did not relay data");}
             }
-            await socks5Task;
+            await socks5Task.WaitAsync(TimeSpan.FromSeconds(5),ct);
             check(socksAtyp==0x01&&socksAddr.SequenceEqual(new byte[]{8,8,8,8}),"SOCKS5 proxy did not receive pinned IPv4 address");
         }
         finally{socks5Listener.Stop();}

@@ -134,15 +134,15 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
         var upstreamProxy=ResolveSystemProxy(targetUri,systemProxy);
         if(upstreamProxy is not null&&connectOverride is null)
         {
-            var channel=await TryOpenUpstreamConnectAsync(addresses,port,upstreamProxy,token);
-            if(channel is null)
+            var outcome=await TryOpenUpstreamConnectAsync(addresses,port,upstreamProxy,token);
+            if(outcome.Stream is null)
             {
-                await SendStatusAsync(clientStream,"502 Bad Gateway",token);
+                await SendUpstreamFailureAsync(clientStream,outcome.TunnelPolicyRejected,token);
                 return;
             }
-            await using var upstream=channel.Value.Stream;
+            await using var upstream=outcome.Stream;
             await clientStream.WriteAsync("HTTP/1.1 200 Connection Established\r\n\r\n"u8.ToArray(),token);
-            if(!channel.Value.Remainder.IsEmpty)await clientStream.WriteAsync(channel.Value.Remainder,token);
+            if(!outcome.Remainder.IsEmpty)await clientStream.WriteAsync(outcome.Remainder,token);
             await RelayBothAsync(clientStream,upstream,token);
             return;
         }
@@ -170,14 +170,14 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
         ReadOnlyMemory<byte> upstreamRemainder=ReadOnlyMemory<byte>.Empty;
         if(upstreamProxy is not null)
         {
-            var channel=await TryOpenUpstreamConnectAsync(addresses,targetUri.Port,upstreamProxy,token);
-            if(channel is null)
+            var outcome=await TryOpenUpstreamConnectAsync(addresses,targetUri.Port,upstreamProxy,token);
+            if(outcome.Stream is null)
             {
-                await SendStatusAsync(clientStream,"502 Bad Gateway",token);
+                await SendUpstreamFailureAsync(clientStream,outcome.TunnelPolicyRejected,token);
                 return;
             }
-            upstream=channel.Value.Stream;
-            upstreamRemainder=channel.Value.Remainder;
+            upstream=outcome.Stream;
+            upstreamRemainder=outcome.Remainder;
         }
         else
         {
@@ -271,10 +271,12 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
 
     private static bool AllowsProxyCredentials(UpstreamProxy proxy)=>proxy.Scheme=="https";
 
-    private async Task<(Stream Stream,ReadOnlyMemory<byte> Remainder)?> TryOpenUpstreamConnectAsync(IPAddress[] addresses,int port,UpstreamProxy proxy,CancellationToken token)
+    private readonly record struct UpstreamConnectOutcome(Stream? Stream,ReadOnlyMemory<byte> Remainder,bool TunnelPolicyRejected);
+
+    private async Task<UpstreamConnectOutcome> TryOpenUpstreamConnectAsync(IPAddress[] addresses,int port,UpstreamProxy proxy,CancellationToken token)
     {
         if(!string.IsNullOrEmpty(proxy.Credentials?.UserName)&&!AllowsProxyCredentials(proxy))
-            return null;
+            return default;
         foreach(var ip in SelectAddressesForScheme(addresses,proxy.Scheme))
         {
             Stream? stream=null;
@@ -284,13 +286,13 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
                 {
                     stream=await ConnectUpstreamHostAsync(proxy.Uri.DnsSafeHost,proxy.Port,false,token);
                     await HandshakeSocks5Async(stream,ip,port,token);
-                    return (stream,ReadOnlyMemory<byte>.Empty);
+                    return new(stream,ReadOnlyMemory<byte>.Empty,false);
                 }
                 if(proxy.Scheme is "socks4" or "socks4a")
                 {
                     stream=await ConnectUpstreamHostAsync(proxy.Uri.DnsSafeHost,proxy.Port,false,token);
                     await HandshakeSocks4Async(stream,ip,port,token);
-                    return (stream,ReadOnlyMemory<byte>.Empty);
+                    return new(stream,ReadOnlyMemory<byte>.Empty,false);
                 }
                 if(proxy.Scheme is "http" or "https")
                 {
@@ -304,8 +306,16 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
                     req.Append("Connection: keep-alive\r\n\r\n");
                     await stream.WriteAsync(Encoding.ASCII.GetBytes(req.ToString()),token);
                     var (header,remainder)=await ReadHeaderAsync(stream,token);
-                    if(IsSuccessConnectStatus(header))
-                        return (stream,remainder);
+                    if(TryParseConnectStatusCode(header,out var code))
+                    {
+                        if(code is >=200 and <300)
+                            return new(stream,remainder,false);
+                        if(code is 403 or 405)
+                        {
+                            await stream.DisposeAsync();
+                            return new(null,ReadOnlyMemory<byte>.Empty,true);
+                        }
+                    }
                 }
             }
             catch(OperationCanceledException)when(token.IsCancellationRequested)
@@ -316,7 +326,7 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
             catch{}
             if(stream is not null)await stream.DisposeAsync();
         }
-        return null;
+        return default;
     }
 
     private static IEnumerable<IPAddress> SelectAddressesForScheme(IPAddress[] addresses,string scheme)
@@ -389,11 +399,25 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
         }
     }
 
-    private static bool IsSuccessConnectStatus(string? headerText)
+    private static bool TryParseConnectStatusCode(string? headerText,out int code)
     {
+        code=0;
         if(string.IsNullOrWhiteSpace(headerText))return false;
         var firstLine=headerText.Split("\r\n",2)[0].Split(' ',3);
-        return firstLine.Length>=2&&int.TryParse(firstLine[1],out var code)&&code is >=200 and <300;
+        return firstLine.Length>=2&&int.TryParse(firstLine[1],out code);
+    }
+
+    private static Task SendUpstreamFailureAsync(Stream stream,bool tunnelPolicyRejected,CancellationToken token)
+        =>tunnelPolicyRejected
+            ?SendStatusAsync(stream,"403 Forbidden",token,"X-Nashi-Proxy-Error: tunnel-port-blocked")
+            :SendStatusAsync(stream,"502 Bad Gateway",token);
+
+    private static Task SendStatusAsync(Stream stream,string status,CancellationToken token,string? extraHeader=null)
+    {
+        var payload=extraHeader is null
+            ?$"HTTP/1.1 {status}\r\nConnection: close\r\n\r\n"
+            :$"HTTP/1.1 {status}\r\n{extraHeader}\r\nConnection: close\r\n\r\n";
+        return stream.WriteAsync(Encoding.ASCII.GetBytes(payload),token).AsTask();
     }
 
     private static string? BasicProxyAuthHeader(NetworkCredential? credentials)
@@ -460,9 +484,6 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
         catch(ObjectDisposedException){}
         finally{linked.Cancel();}
     }
-
-    private static Task SendStatusAsync(Stream stream,string status,CancellationToken token)
-        =>stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {status}\r\nConnection: close\r\n\r\n"),token).AsTask();
 
     public async ValueTask DisposeAsync()
     {
