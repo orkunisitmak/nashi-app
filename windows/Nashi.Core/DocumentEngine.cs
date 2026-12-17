@@ -48,7 +48,7 @@ public static partial class DocumentEngine
             }
             else if(tool=="removeMetadata")
             {
-                using var result=new PdfDocument();var copies=new Dictionary<PdfPage,PdfPage>();foreach(var page in source.Pages){var copy=result.AddPage(page);copy.Elements.Remove("/Metadata");copies[page]=copy;}CopyOutlines(source,result,copies);CopyPageLabels(source,result);ClearAnnotationMetadata(result);result.Options.CompressContentStreams=true;result.Info.Title="";result.Info.Author="";result.Info.Subject="";result.Info.Keywords="";
+                using var result=new PdfDocument();var copies=new Dictionary<PdfPage,PdfPage>();foreach(var page in source.Pages){var copy=result.AddPage(page);copy.Elements.Remove("/Metadata");copy.Elements.Remove("/PieceInfo");copies[page]=copy;}CopyOutlines(source,result,copies);CopyPageLabels(source,result);ClearAnnotationMetadata(result);StripPdfMetadataObjects(result);result.Options.CompressContentStreams=true;result.Info.Title="";result.Info.Author="";result.Info.Subject="";result.Info.Keywords="";result.Info.Creator="";foreach(var k in new[]{"/CreationDate","/ModDate","/Trapped"})result.Info.Elements.Remove(k);
                 var output=SafePaths.Unique(tx.StagingDirectory,Path.GetFileNameWithoutExtension(input)+(tool=="compress"?" Compressed.pdf":" Metadata.pdf"));result.Save(output);outputs.Add(output);
             }
             else throw new ArgumentException("Unknown PDF tool.");
@@ -111,6 +111,82 @@ public static partial class DocumentEngine
         foreach(var page in pdf.Pages)if(page.Elements.GetArray("/Annots") is {} annotations)foreach(var item in annotations.Elements)
             if((item is PdfSharp.Pdf.Advanced.PdfReference reference?reference.Value:item) is PdfDictionary annotation&&annotation.Elements.GetName("/Subtype")!="/Widget")
                 foreach(var key in new[]{"/T","/M","/CreationDate"})annotation.Elements.Remove(key);
+    }
+    private static void StripPdfMetadataObjects(PdfDocument pdf)
+    {
+        pdf.Internals.Catalog.Elements.Remove("/Metadata");
+        pdf.Internals.Catalog.Elements.Remove("/PieceInfo");
+        var seen=new HashSet<object>(ReferenceEqualityComparer.Instance);
+        static PdfItem? Deref(PdfItem? item)=>item is PdfSharp.Pdf.Advanced.PdfReference r?r.Value:item;
+        void WalkResources(PdfDictionary? resources,int depth)
+        {
+            if(resources is null||depth>32||!seen.Add(resources))return;
+            if(Deref(resources.Elements["/XObject"]) is not PdfDictionary xobjects||!seen.Add(xobjects))return;
+            foreach(var key in xobjects.Elements.Keys)
+            {
+                if(Deref(xobjects.Elements[key]) is not PdfDictionary xobj||!seen.Add(xobj))continue;
+                xobj.Elements.Remove("/Metadata");
+                xobj.Elements.Remove("/PieceInfo");
+                var subtype=xobj.Elements.GetName("/Subtype");
+                if(subtype=="/Form")
+                {
+                    WalkResources(Deref(xobj.Elements["/Resources"]) as PdfDictionary,depth+1);
+                }
+                else if(subtype=="/Image"&&xobj.Stream?.Value is {Length:>4} raw&&Deref(xobj.Elements["/Filter"]) is PdfName filter&&filter.Value=="/DCTDecode")
+                {
+                    var stripped=StripJpegMetadata(raw);
+                    if(!ReferenceEquals(stripped,raw)&&stripped.Length!=raw.Length)
+                    {
+                        xobj.Stream.Value=stripped;
+                        xobj.Elements.SetInteger("/Length",stripped.Length);
+                    }
+                }
+            }
+        }
+        foreach(var page in pdf.Pages)
+            WalkResources(Deref(page.Elements["/Resources"]) as PdfDictionary,0);
+    }
+    /// Strips APP1 (EXIF/XMP), APP13 (IPTC/Photoshop), and COM marker segments from a raw JPEG byte stream
+    /// while preserving JFIF/ICC/Adobe headers, quantization/Huffman tables, and entropy scan data verbatim.
+    internal static byte[] StripJpegMetadata(byte[] data)
+    {
+        if(data.Length<4||data[0]!=0xFF||data[1]!=0xD8)return data;
+        using var output=new MemoryStream(data.Length);
+        output.WriteByte(0xFF);
+        output.WriteByte(0xD8);
+        var pos=2;
+        while(pos<data.Length)
+        {
+            if(data[pos]!=0xFF)return data;
+            while(pos<data.Length&&data[pos]==0xFF)pos++;
+            if(pos>=data.Length)return data;
+            var marker=data[pos++];
+            if(marker is 0x00 or 0x01 or (>=0xD0 and <=0xD8))
+            {
+                output.WriteByte(0xFF);
+                output.WriteByte(marker);
+                continue;
+            }
+            if(marker==0xD9)return data;
+            if(marker==0xDA)
+            {
+                output.WriteByte(0xFF);
+                output.WriteByte(0xDA);
+                output.Write(data,pos,data.Length-pos);
+                return output.ToArray();
+            }
+            if(pos+2>data.Length)return data;
+            var length=(data[pos]<<8)|data[pos+1];
+            if(length<2||pos+length>data.Length)return data;
+            if(marker is not (0xE1 or 0xED or 0xFE))
+            {
+                output.WriteByte(0xFF);
+                output.WriteByte(marker);
+                output.Write(data,pos,length);
+            }
+            pos+=length;
+        }
+        return data;
     }
     private static void CopyOutlines(PdfDocument source,PdfDocument result,Dictionary<PdfPage,PdfPage> copies)
     {

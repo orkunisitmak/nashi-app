@@ -410,11 +410,14 @@ if(Environment.GetEnvironmentVariable("NASHI_VERIFY_DOWNLOAD_TOOLS")=="1"&&Envir
         Check((await metadata.ReadAsync(tagged[0])).GetValueOrDefault("EXIF:Artist")=="Nashi fixture","ExifTool did not write and read back a tag");
         Check(!(await metadata.ReadAsync(photo)).ContainsKey("EXIF:Artist"),"Metadata editing changed the original");
         var tiff=Path.Combine(directory,"Fixture.tif");using(var image=new ImageMagick.MagickImage(ImageMagick.MagickColors.Gold,16,16))image.Write(tiff,ImageMagick.MagickFormat.Tiff);
-        var taggedTiff=await metadata.WriteAsync([tiff],directory,false,new Dictionary<string,string>{{"EXIF:Artist","Private TIFF author"},{"EXIF:Software","Private TIFF app"}});
+        var taggedTiff=await metadata.WriteAsync([tiff],directory,false,new Dictionary<string,string>{{"EXIF:Artist","Private TIFF author"},{"EXIF:Software","Private TIFF app"},{"EXIF:Copyright","Keep TIFF copyright"}});
         Check((await metadata.ReadAsync(taggedTiff[0])).GetValueOrDefault("EXIF:Artist")=="Private TIFF author","ExifTool did not write TIFF IFD0 tags");
+        var partialTiff=await metadata.WriteAsync(taggedTiff,directory,false,removeIdentifyingOnly:true,resetTimestamps:true);
+        var partialTiffTags=await metadata.ReadAsync(partialTiff[0]);
+        Check(!partialTiffTags.ContainsKey("EXIF:Artist")&&!partialTiffTags.ContainsKey("EXIF:Software")&&partialTiffTags.GetValueOrDefault("EXIF:Copyright")=="Keep TIFF copyright","Identifying-only cleanup dropped copyright or retained artist/software");
         var cleanedTiff=await metadata.WriteAsync(taggedTiff,directory,true);
         var cleanedTiffTags=await metadata.ReadAsync(cleanedTiff[0]);
-        Check(!cleanedTiffTags.ContainsKey("EXIF:Artist")&&!cleanedTiffTags.ContainsKey("EXIF:Software"),"Remove all metadata retained TIFF IFD0 identifying tags");
+        Check(!cleanedTiffTags.ContainsKey("EXIF:Artist")&&!cleanedTiffTags.ContainsKey("EXIF:Software")&&!cleanedTiffTags.ContainsKey("EXIF:Copyright"),"Remove all metadata retained TIFF IFD0 identifying tags");
 
         // Regression check: Non-ASCII TMP/TEMP, non-ASCII and Turkish file paths, multiline with bare CR, and leading space
         var prevTmp = Environment.GetEnvironmentVariable("TMP");

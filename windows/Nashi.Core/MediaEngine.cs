@@ -206,26 +206,7 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
         {
             case "muteVideo": RequireVideo(info);args.AddRange(["-map","0:v:0","-c:v","copy","-an"]);break;
             case "removeMetadata":
-                HashSet<int> removedStreams=[];
-                if(options.RemoveAllMetadata)
-                {
-                    args.AddRange(["-map","0","-map","-0:d?","-map","-0:t?","-c","copy","-map_metadata","-1","-map_metadata:s","-1","-map_chapters","-1","-fflags","+bitexact"]);
-                    foreach(var stream in info.Streams.Where(s=>s.AttachedPicture))args.AddRange(["-map","-0:"+stream.Index]);
-                    removedStreams=info.Streams.Where(s=>s.Kind is "data" or "attachment"||s.AttachedPicture).Select(s=>s.Index).ToHashSet();
-                }
-                else args.AddRange(["-map","0","-c","copy","-map_metadata","0","-map_chapters","0"]);
-                foreach(var pair in options.Metadata)
-                {
-                    if(string.IsNullOrWhiteSpace(pair.Key)||pair.Key.Contains('=')||pair.Key.Contains('\0')||pair.Value.Contains('\0'))throw new ArgumentException("Invalid metadata field.");
-                    if(options.RemoveAllMetadata&&pair.Value.Length==0)continue;
-                    var key=pair.Key;var option="-metadata";var parts=key.Split(':');if(parts.Length==3&&parts[0] is "stream" or "chapter")
-                    {
-                        if(!int.TryParse(parts[1],out var number)||number<0||number>10000||(parts[0]=="stream"&&(!info.Streams.Any(s=>s.Index==number)||removedStreams.Contains(number)))||(parts[0]=="chapter"&&options.RemoveAllMetadata))throw new ArgumentException("Invalid metadata stream/chapter.");
-                        var target=parts[0]=="stream"?number-removedStreams.Count(r=>r<number):number;
-                        option+=parts[0]=="stream"?":s:"+target:":c:"+target;key=parts[2];if(key is not ("title" or "language" or "handler_name" or "comment"))throw new ArgumentException("Unsupported stream/chapter tag.");
-                    }
-                    args.AddRange([option,key+"="+pair.Value]);if(option=="-metadata"&&ext is "ogg" or "opus")args.AddRange(["-metadata:s:a:0",key+"="+pair.Value]);
-                }
+                args=BuildRemoveMetadataArguments(input,ext,info,options);
                 break;
             case "trimVideo":case "trimAudio":
                 if(tool=="trimAudio")RequireAudio(info);else RequireVideo(info);
@@ -492,5 +473,31 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
         if(o.SampleDepth is not ("matchSource" or "pcm16" or "pcm24" or "pcm32" or "float32")||o.GifFrameRate<1||o.GifFrameRate>60||o.GifWidth<16||o.GifWidth>8192)throw new ArgumentException("Choose supported GIF and audio sample settings.");
         if(!double.IsFinite(o.Quality)||o.Quality<0||o.Quality>1||o.AudioBitrate<8||o.AudioBitrate>512||!double.IsFinite(o.Speed)||o.Speed<.05||o.Speed>100||o.Channels is not (1 or 2)||!double.IsFinite(o.LeftVolume)||!double.IsFinite(o.RightVolume)||o.LeftVolume<0||o.RightVolume<0||o.LeftVolume>4||o.RightVolume>4||o.Width is <2 or >8192||o.Height is <2 or >8192||o.TargetBytes is <=0||o.ReductionPercent is {} reduction&&(!double.IsFinite(reduction)||reduction<=0||reduction>=100)||!double.IsFinite(o.SplitInterval)||o.SplitInterval<=0)throw new ArgumentException("One or more media settings are outside their supported range.");
         if(!double.IsFinite(o.TargetLoudness)||o.TargetLoudness< -70||o.TargetLoudness> -5||!double.IsFinite(o.LoudnessRange)||o.LoudnessRange<1||o.LoudnessRange>50||!double.IsFinite(o.TruePeak)||o.TruePeak< -9||o.TruePeak>0)throw new ArgumentException("Choose supported loudness targets.");
+    }
+
+    internal static List<string> BuildRemoveMetadataArguments(string input,string ext,MediaInfo info,MediaOptions options)
+    {
+        var args=new List<string>{"-i",input};
+        HashSet<int> removedStreams=[];
+        if(options.RemoveAllMetadata)
+        {
+            args.AddRange(["-map","0","-map","-0:d?","-map","-0:t?","-c","copy","-map_metadata","-1","-map_metadata:s","-1","-map_chapters","-1","-fflags","+bitexact","-flags:v","+bitexact","-flags:a","+bitexact"]);
+            foreach(var stream in info.Streams.Where(s=>s.AttachedPicture))args.AddRange(["-map","-0:"+stream.Index]);
+            removedStreams=info.Streams.Where(s=>s.Kind is "data" or "attachment"||s.AttachedPicture).Select(s=>s.Index).ToHashSet();
+        }
+        else args.AddRange(["-map","0","-c","copy","-map_metadata","0","-map_chapters","0"]);
+        foreach(var pair in options.Metadata)
+        {
+            if(string.IsNullOrWhiteSpace(pair.Key)||pair.Key.Contains('=')||pair.Key.Contains('\0')||pair.Value.Contains('\0'))throw new ArgumentException("Invalid metadata field.");
+            if(options.RemoveAllMetadata&&pair.Value.Length==0)continue;
+            var key=pair.Key;var option="-metadata";var parts=key.Split(':');if(parts.Length==3&&parts[0] is "stream" or "chapter")
+            {
+                if(!int.TryParse(parts[1],out var number)||number<0||number>10000||(parts[0]=="stream"&&(!info.Streams.Any(s=>s.Index==number)||removedStreams.Contains(number)))||(parts[0]=="chapter"&&options.RemoveAllMetadata))throw new ArgumentException("Invalid metadata stream/chapter.");
+                var target=parts[0]=="stream"?number-removedStreams.Count(r=>r<number):number;
+                option+=parts[0]=="stream"?":s:"+target:":c:"+target;key=parts[2];if(key is not ("title" or "language" or "handler_name" or "comment"))throw new ArgumentException("Unsupported stream/chapter tag.");
+            }
+            args.AddRange([option,key+"="+pair.Value]);if(option=="-metadata"&&ext is "ogg" or "opus")args.AddRange(["-metadata:s:a:0",key+"="+pair.Value]);
+        }
+        return args;
     }
 }
