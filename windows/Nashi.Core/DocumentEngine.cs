@@ -142,10 +142,10 @@ public static partial class DocumentEngine
                     if(Deref(xobj.Elements["/Resources"]) is PdfDictionary formRes)
                         stack.Push((formRes,item.Depth+1));
                 }
-                else if(subtype=="/Image"&&xobj.Stream?.Value is {Length:>4} raw&&Deref(xobj.Elements["/Filter"]) is PdfName filter&&filter.Value=="/DCTDecode")
+                else if(subtype=="/Image"&&xobj.Stream?.Value is {Length:>4} raw&&IsDirectDctDecode(Deref(xobj.Elements["/Filter"])))
                 {
                     var stripped=StripJpegMetadata(raw);
-                    if(!ReferenceEquals(stripped,raw)&&stripped.Length!=raw.Length)
+                    if(stripped.Length!=raw.Length||!stripped.AsSpan().SequenceEqual(raw))
                     {
                         xobj.Stream.Value=stripped;
                         xobj.Elements.SetInteger("/Length",stripped.Length);
@@ -153,6 +153,9 @@ public static partial class DocumentEngine
                 }
             }
         }
+        static bool IsDirectDctDecode(PdfItem? filterItem)
+            =>filterItem is PdfName name&&name.Value=="/DCTDecode"
+            ||filterItem is PdfArray array&&array.Elements.Count==1&&Deref(array.Elements[0]) is PdfName single&&single.Value=="/DCTDecode";
     }
     /// Strips APP1 (EXIF/XMP), APP13 (IPTC/Photoshop), and COM marker segments across single and progressive
     /// multi-scan JPEG streams while preserving JFIF/ICC/Adobe headers, tables, byte stuffing, and RST markers.
