@@ -18,10 +18,16 @@ internal sealed class PublicOnlyProxy:IDisposable
     }
     public string Url=>"http://127.0.0.1:"+((IPEndPoint)listener.LocalEndpoint).Port;
     /// Null when the user already routes traffic through a proxy: that proxy resolves names, so Nashi leaves it alone.
-    internal static PublicOnlyProxy? ForRequest(Uri uri)
+    internal static PublicOnlyProxy? ForRequest(Uri uri)=>ForRequest(uri,HttpClient.DefaultProxy);
+    internal static PublicOnlyProxy? ForRequest(Uri uri,IWebProxy? proxy)=>UsesProxy(uri,proxy)?null:new PublicOnlyProxy();
+    /// Whether a request for `uri` would really leave through `proxy`. IsBypassed alone cannot answer this: the Windows
+    /// system proxy always reports false, even with no proxy configured. So ask for the proxy itself: none, or the
+    /// link's own address, is a direct connection. A lookup that fails counts as direct, so the guard stays on.
+    internal static bool UsesProxy(Uri uri,IWebProxy? proxy)
     {
-        try{if(!HttpClient.DefaultProxy.IsBypassed(uri))return null;}catch(Exception error)when(error is ArgumentException or InvalidOperationException or NotSupportedException){return null;}
-        return new PublicOnlyProxy();
+        if(proxy is null)return false;
+        try{return !proxy.IsBypassed(uri)&&proxy.GetProxy(uri) is {} via&&via!=uri;}
+        catch(Exception error)when(error is ArgumentException or InvalidOperationException or NotSupportedException or HttpRequestException or IOException or SocketException or System.ComponentModel.Win32Exception){return false;}
     }
     private async Task AcceptLoop()
     {

@@ -31,10 +31,13 @@ public sealed partial class WebDownload(Toolchain tools)
     /// Handler for requests Nashi makes itself. A name that resolves to this computer or a private network is refused
     /// when the connection is made, so DNS tricks and redirects cannot reach it. Behind a proxy the proxy resolves the
     /// name, so the connection to the proxy itself is left alone. Media fetched by yt-dlp is not covered.
-    internal static SocketsHttpHandler PublicOnlyHandler()=>new(){AllowAutoRedirect=false,ConnectTimeout=TimeSpan.FromSeconds(30),ConnectCallback=async(context,token)=>
+    /// `resolve` replaces the DNS lookup in checks.
+    internal static SocketsHttpHandler PublicOnlyHandler(Func<string,CancellationToken,Task<System.Net.IPAddress[]>>? resolve=null)=>new(){AllowAutoRedirect=false,ConnectTimeout=TimeSpan.FromSeconds(30),ConnectCallback=async(context,token)=>
     {
-        var host=context.DnsEndPoint.Host;var viaProxy=context.InitialRequestMessage?.RequestUri is {} target&&!string.Equals(target.DnsSafeHost,host,StringComparison.OrdinalIgnoreCase);
-        var addresses=System.Net.IPAddress.TryParse(host,out var literal)?new[]{literal}:await System.Net.Dns.GetHostAddressesAsync(host,token);
+        // The connection uses the punycode form of an internationalized name, so compare with IdnHost: with DnsSafeHost
+        // such a name would look like a proxy connection and skip the check.
+        var host=context.DnsEndPoint.Host;var viaProxy=context.InitialRequestMessage?.RequestUri is {} target&&!string.Equals(target.IdnHost,host,StringComparison.OrdinalIgnoreCase);
+        var addresses=System.Net.IPAddress.TryParse(host,out var literal)?new[]{literal}:await(resolve?.Invoke(host,token)??System.Net.Dns.GetHostAddressesAsync(host,token));
         if(addresses.Length==0||(!viaProxy&&addresses.Any(IsPrivate)))throw new HttpRequestException("That link points to this computer or a private network.");
         var socket=new System.Net.Sockets.Socket(System.Net.Sockets.SocketType.Stream,System.Net.Sockets.ProtocolType.Tcp){NoDelay=true};
         try{await socket.ConnectAsync(addresses,context.DnsEndPoint.Port,token);return new System.Net.Sockets.NetworkStream(socket,true);}
