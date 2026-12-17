@@ -70,8 +70,7 @@ public sealed class MetadataService(string root,string? perlSearchPath=null)
                 if(beforeHash is not null)
                 {
                     var afterHash=await EncodedImageHashAsync(output,token);
-                    if(afterHash is not null&&!string.Equals(beforeHash,afterHash,StringComparison.OrdinalIgnoreCase))
-                        throw new IOException("Metadata changes altered encoded image data. No output was saved.");
+                    VerifyEncodedImageHashMatch(beforeHash,afterHash);
                 }
             }
             if(resetTimestamps)
@@ -130,6 +129,15 @@ public sealed class MetadataService(string root,string? perlSearchPath=null)
         }
         args.AddRange(["--",output]);
         return args;
+    }
+
+    internal static void VerifyEncodedImageHashMatch(string? beforeHash,string? afterHash)
+    {
+        if(beforeHash is null)return;
+        if(afterHash is null)
+            throw new IOException("Could not read encoded image data hash after metadata write. No output was saved.");
+        if(!string.Equals(beforeHash,afterHash,StringComparison.OrdinalIgnoreCase))
+            throw new IOException("Metadata changes altered encoded image data. No output was saved.");
     }
 
     internal async Task<string?> EncodedImageHashAsync(string input,CancellationToken token=default)

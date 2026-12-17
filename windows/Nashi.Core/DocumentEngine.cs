@@ -114,14 +114,23 @@ public static partial class DocumentEngine
     }
     private static void StripPdfMetadataObjects(PdfDocument pdf)
     {
+        const int maxDepth=64;
+        const int maxResources=10_000;
         pdf.Internals.Catalog.Elements.Remove("/Metadata");
         pdf.Internals.Catalog.Elements.Remove("/PieceInfo");
         var seen=new HashSet<object>(ReferenceEqualityComparer.Instance);
         static PdfItem? Deref(PdfItem? item)=>item is PdfSharp.Pdf.Advanced.PdfReference r?r.Value:item;
-        void WalkResources(PdfDictionary? resources,int depth)
+        var stack=new Stack<(PdfDictionary Resources,int Depth)>();
+        foreach(var page in pdf.Pages)
+            if(Deref(page.Elements["/Resources"]) is PdfDictionary pageRes)
+                stack.Push((pageRes,0));
+        var visitedCount=0;
+        while(stack.TryPop(out var item))
         {
-            if(resources is null||depth>32||!seen.Add(resources))return;
-            if(Deref(resources.Elements["/XObject"]) is not PdfDictionary xobjects||!seen.Add(xobjects))return;
+            if(!seen.Add(item.Resources))continue;
+            if(item.Depth>maxDepth||++visitedCount>maxResources)
+                throw new InvalidDataException("This PDF contains too many nested resources. Metadata cleanup cannot verify every image. No copy was exported.");
+            if(Deref(item.Resources.Elements["/XObject"]) is not PdfDictionary xobjects||!seen.Add(xobjects))continue;
             foreach(var key in xobjects.Elements.Keys)
             {
                 if(Deref(xobjects.Elements[key]) is not PdfDictionary xobj||!seen.Add(xobj))continue;
@@ -130,7 +139,8 @@ public static partial class DocumentEngine
                 var subtype=xobj.Elements.GetName("/Subtype");
                 if(subtype=="/Form")
                 {
-                    WalkResources(Deref(xobj.Elements["/Resources"]) as PdfDictionary,depth+1);
+                    if(Deref(xobj.Elements["/Resources"]) is PdfDictionary formRes)
+                        stack.Push((formRes,item.Depth+1));
                 }
                 else if(subtype=="/Image"&&xobj.Stream?.Value is {Length:>4} raw&&Deref(xobj.Elements["/Filter"]) is PdfName filter&&filter.Value=="/DCTDecode")
                 {
@@ -143,11 +153,9 @@ public static partial class DocumentEngine
                 }
             }
         }
-        foreach(var page in pdf.Pages)
-            WalkResources(Deref(page.Elements["/Resources"]) as PdfDictionary,0);
     }
-    /// Strips APP1 (EXIF/XMP), APP13 (IPTC/Photoshop), and COM marker segments from a raw JPEG byte stream
-    /// while preserving JFIF/ICC/Adobe headers, quantization/Huffman tables, and entropy scan data verbatim.
+    /// Strips APP1 (EXIF/XMP), APP13 (IPTC/Photoshop), and COM marker segments across single and progressive
+    /// multi-scan JPEG streams while preserving JFIF/ICC/Adobe headers, tables, byte stuffing, and RST markers.
     internal static byte[] StripJpegMetadata(byte[] data)
     {
         if(data.Length<4||data[0]!=0xFF||data[1]!=0xD8)return data;
@@ -155,29 +163,57 @@ public static partial class DocumentEngine
         output.WriteByte(0xFF);
         output.WriteByte(0xD8);
         var pos=2;
+        var sawSos=false;
         while(pos<data.Length)
         {
             if(data[pos]!=0xFF)return data;
             while(pos<data.Length&&data[pos]==0xFF)pos++;
             if(pos>=data.Length)return data;
             var marker=data[pos++];
-            if(marker is 0x00 or 0x01 or (>=0xD0 and <=0xD8))
+            if(marker is 0x01 or (>=0xD0 and <=0xD7))
             {
                 output.WriteByte(0xFF);
                 output.WriteByte(marker);
                 continue;
             }
-            if(marker==0xD9)return data;
-            if(marker==0xDA)
+            if(marker==0xD9)
             {
+                if(!sawSos)return data;
                 output.WriteByte(0xFF);
-                output.WriteByte(0xDA);
-                output.Write(data,pos,data.Length-pos);
+                output.WriteByte(0xD9);
                 return output.ToArray();
             }
             if(pos+2>data.Length)return data;
             var length=(data[pos]<<8)|data[pos+1];
             if(length<2||pos+length>data.Length)return data;
+            if(marker==0xDA)
+            {
+                sawSos=true;
+                output.WriteByte(0xFF);
+                output.WriteByte(0xDA);
+                output.Write(data,pos,length);
+                pos+=length;
+                while(pos<data.Length)
+                {
+                    var ffOffset=data.AsSpan(pos).IndexOf((byte)0xFF);
+                    if(ffOffset<0)return data;
+                    if(ffOffset>0)output.Write(data,pos,ffOffset);
+                    pos+=ffOffset;
+                    var ffEnd=pos;
+                    while(ffEnd<data.Length&&data[ffEnd]==0xFF)ffEnd++;
+                    if(ffEnd>=data.Length)return data;
+                    var next=data[ffEnd];
+                    if(next==0x00||next is >=0xD0 and <=0xD7)
+                    {
+                        output.Write(data,pos,ffEnd-pos+1);
+                        pos=ffEnd+1;
+                        continue;
+                    }
+                    pos=ffEnd-1;
+                    break;
+                }
+                continue;
+            }
             if(marker is not (0xE1 or 0xED or 0xFE))
             {
                 output.WriteByte(0xFF);
