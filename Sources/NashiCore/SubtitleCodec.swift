@@ -34,11 +34,14 @@ enum SubtitleCodec {
         let webVTT = header == "WEBVTT" || header.hasPrefix("WEBVTT ") || header.hasPrefix("WEBVTT\t")
         let timing = try NSRegularExpression(pattern: #"^\s*((?:\d+:)?\d{2}:\d{2}[.,]\d{1,3})\s*-->\s*((?:\d+:)?\d{2}:\d{2}[.,]\d{1,3})(?:\s+(.*))?\s*$"#)
         var cues: [Cue] = [], index = 0
+        func endsBlock(_ line: String) -> Bool {
+            webVTT ? line.isEmpty : line.trimmingCharacters(in: .whitespaces).isEmpty
+        }
         while index < lines.count {
             let line = lines[index].trimmingCharacters(in: .whitespaces)
             if line == "NOTE" || line.hasPrefix("NOTE ") || line.hasPrefix("NOTE\t") || line == "STYLE" || line == "REGION" {
                 index += 1
-                while index < lines.count && !lines[index].trimmingCharacters(in: .whitespaces).isEmpty { index += 1 }
+                while index < lines.count && !endsBlock(lines[index]) { index += 1 }
                 continue
             }
             let ns = lines[index] as NSString
@@ -49,7 +52,7 @@ enum SubtitleCodec {
             let settings = match.range(at: 3).location == NSNotFound ? "" : ns.substring(with: match.range(at: 3)).trimmingCharacters(in: .whitespaces)
             index += 1
             var text: [String] = []
-            while index < lines.count && !lines[index].trimmingCharacters(in: .whitespaces).isEmpty {
+            while index < lines.count && !endsBlock(lines[index]) {
                 // WebVTT ends cue text at the next timing line. SRT files that
                 // omit the blank line also put the next cue's number before it.
                 if timing.firstMatch(in: lines[index], range: NSRange(location: 0, length: (lines[index] as NSString).length)) != nil {
@@ -138,7 +141,9 @@ enum SubtitleCodec {
         let withoutTags = text.replacingOccurrences(of: #"(?i)<(?:/?(?:(?:c|ruby|rt)(?:\.[^<>\s]*)?|(?:v|lang)(?:\.[^<>\s]*)?(?:[ \t\f][^<>\n]*)?)>|\d{2,}:\d{2}(?::\d{2})?\.\d{3}>)"#, with: "", options: .regularExpression)
             // SRT has no classes, so <b.loud> keeps its formatting as <b>.
             .replacingOccurrences(of: #"(?i)<(/?[biu])\.[^<>\s]*>"#, with: "<$1>", options: .regularExpression)
-        return DocumentText.decodeEntities(withoutTags, html: true)
+        // A whitespace-only line ends an SRT cue, so one kept from a WebVTT cue would cut off the text after it.
+        return DocumentText.decodeEntities(withoutTags, html: true).components(separatedBy: "\n")
+            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.joined(separator: "\n")
     }
     private static func plainText(_ text: String) -> String {
         // Only real cue tags are markup. "5 < 6 and 7 > 3" is text and must survive export.
