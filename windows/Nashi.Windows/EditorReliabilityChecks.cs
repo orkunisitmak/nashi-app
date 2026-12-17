@@ -31,6 +31,8 @@ internal static class EditorReliabilityChecks
         Click(toggle);DesktopInput.Pump();check(editor.Playing&&editor.PreviewSeconds<1.5,"One press did not restart playback after scrubbing to the end");
         PlayFrom(4.9);player.RaiseEvent(new RoutedEventArgs(MediaElement.MediaEndedEvent));Click(toggle);DesktopInput.Pump();
         check(editor.Playing&&editor.PreviewSeconds<1.5,"One press did not restart a file that ended before its reported duration");
+        PlayFrom(1);Hold();Click(toggle);Click(toggle);Release();DesktopInput.Pump();
+        check(!editor.Playing,"Pausing while the scrubber was held was undone on release");
         PlayFrom(1);Hold();scrub.Value=3;Click(reset);Release();DesktopInput.Pump();
         check(!editor.Playing&&editor.PreviewSeconds<.05,"Reset while the scrubber was held did not stay stopped at the start");
     }

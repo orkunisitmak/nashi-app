@@ -254,7 +254,8 @@ public sealed partial class ToolEditor:Window
     private void StartPreview(){player.Play();if(scrubbing){player.Pause();resumeAfterScrub=true;}else playing=true;}
     // Seek clears the range limit, so pause first instead of playing past the selected end.
     private void ShowRangeEdge(double seconds){if(playing){player.Pause();playing=false;}Seek(seconds);}
-    private void TogglePlayback(){playingRange=false;if(playing){player.Pause();playing=false;}else{if(atEnd||player.Position.TotalSeconds>=duration-.001)Seek(0);player.Play();playing=true;}}
+    // A press while the thumb is held decides the state itself, so release must not resume afterwards.
+    private void TogglePlayback(){playingRange=false;resumeAfterScrub=false;if(playing){player.Pause();playing=false;}else{if(atEnd||player.Position.TotalSeconds>=duration-.001)Seek(0);player.Play();playing=true;}}
     private void OnKey(object sender,KeyEventArgs e)
     {
         var modifiers=Keyboard.Modifiers;
