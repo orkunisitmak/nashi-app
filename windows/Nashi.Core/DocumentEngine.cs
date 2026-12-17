@@ -158,7 +158,8 @@ public static partial class DocumentEngine
     /// multi-scan JPEG streams while preserving JFIF/ICC/Adobe headers, tables, byte stuffing, and RST markers.
     internal static byte[] StripJpegMetadata(byte[] data)
     {
-        if(data.Length<4||data[0]!=0xFF||data[1]!=0xD8)return data;
+        static InvalidDataException Malformed()=>new("This PDF contains a malformed JPEG image whose metadata cannot be verified clean. No copy was exported.");
+        if(data.Length<4||data[0]!=0xFF||data[1]!=0xD8)throw Malformed();
         using var output=new MemoryStream(data.Length);
         output.WriteByte(0xFF);
         output.WriteByte(0xD8);
@@ -166,9 +167,9 @@ public static partial class DocumentEngine
         var sawSos=false;
         while(pos<data.Length)
         {
-            if(data[pos]!=0xFF)return data;
+            if(data[pos]!=0xFF)throw Malformed();
             while(pos<data.Length&&data[pos]==0xFF)pos++;
-            if(pos>=data.Length)return data;
+            if(pos>=data.Length)throw Malformed();
             var marker=data[pos++];
             if(marker is 0x01 or (>=0xD0 and <=0xD7))
             {
@@ -178,14 +179,14 @@ public static partial class DocumentEngine
             }
             if(marker==0xD9)
             {
-                if(!sawSos)return data;
+                if(!sawSos)throw Malformed();
                 output.WriteByte(0xFF);
                 output.WriteByte(0xD9);
                 return output.ToArray();
             }
-            if(pos+2>data.Length)return data;
+            if(pos+2>data.Length)throw Malformed();
             var length=(data[pos]<<8)|data[pos+1];
-            if(length<2||pos+length>data.Length)return data;
+            if(length<2||pos+length>data.Length)throw Malformed();
             if(marker==0xDA)
             {
                 sawSos=true;
@@ -196,12 +197,12 @@ public static partial class DocumentEngine
                 while(pos<data.Length)
                 {
                     var ffOffset=data.AsSpan(pos).IndexOf((byte)0xFF);
-                    if(ffOffset<0)return data;
+                    if(ffOffset<0)throw Malformed();
                     if(ffOffset>0)output.Write(data,pos,ffOffset);
                     pos+=ffOffset;
                     var ffEnd=pos;
                     while(ffEnd<data.Length&&data[ffEnd]==0xFF)ffEnd++;
-                    if(ffEnd>=data.Length)return data;
+                    if(ffEnd>=data.Length)throw Malformed();
                     var next=data[ffEnd];
                     if(next==0x00||next is >=0xD0 and <=0xD7)
                     {
@@ -222,7 +223,7 @@ public static partial class DocumentEngine
             }
             pos+=length;
         }
-        return data;
+        throw Malformed();
     }
     private static void CopyOutlines(PdfDocument source,PdfDocument result,Dictionary<PdfPage,PdfPage> copies)
     {
