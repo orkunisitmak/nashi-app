@@ -23,8 +23,78 @@ internal static class DownloadChecks
         public override async ValueTask<int> ReadAsync(Memory<byte> buffer,CancellationToken token=default){await Task.Delay(100,token);var count=System.Math.Min(buffer.Length,data.Length-offset);if(count>0){data.AsSpan(offset,count).CopyTo(buffer.Span);offset+=count;}return count;}
         public override int Read(byte[] buffer,int offset,int count)=>throw new NotSupportedException();public override void Flush(){}public override long Seek(long offset,SeekOrigin origin)=>throw new NotSupportedException();public override void SetLength(long length)=>throw new NotSupportedException();public override void Write(byte[] buffer,int offset,int count)=>throw new NotSupportedException();
     }
+    // A proxy with fixed answers, so the guard decision does not depend on this machine's proxy settings.
+    private sealed class FixedProxy(bool bypassed,Func<Uri,Uri?> proxy):IWebProxy
+    {
+        public ICredentials? Credentials{get;set;}public Uri? GetProxy(Uri destination)=>proxy(destination);public bool IsBypassed(Uri host)=>bypassed;
+    }
     public static async Task Run(Action<bool,string> check,string root)
     {
+        // A real listener on loopback: the refusal must happen before the request reaches it, not because the port is closed.
+        var listener=new System.Net.Sockets.TcpListener(IPAddress.Loopback,0);listener.Start();
+        try
+        {
+            var port=((IPEndPoint)listener.LocalEndpoint).Port;
+            using var handler=WebDownload.PublicOnlyHandler();handler.UseProxy=false;using var client=new HttpClient(handler);
+            try{await client.GetAsync($"http://localhost:{port}/");check(false,"A name that resolves to this computer was reached");}
+            catch(HttpRequestException error){check(!listener.Pending()&&error.ToString().Contains("private network"),"A name that resolves to this computer is refused before the connection is made");}
+        }
+        finally{listener.Stop();}
+        // An internationalized name is connected in its punycode form; it must get the same check, not pass as a proxy connection.
+        var unicodeListener=new System.Net.Sockets.TcpListener(IPAddress.Loopback,0);unicodeListener.Start();
+        try
+        {
+            var port=((IPEndPoint)unicodeListener.LocalEndpoint).Port;var asked="";
+            using var handler=WebDownload.PublicOnlyHandler((name,_)=>{asked=name;return Task.FromResult(new[]{IPAddress.Loopback});});handler.UseProxy=false;using var client=new HttpClient(handler){Timeout=TimeSpan.FromSeconds(10)};
+            try{await client.GetAsync($"http://bücher.example:{port}/");check(false,"A Unicode name that resolves to this computer was reached");}
+            catch(HttpRequestException error){check(asked=="xn--bcher-kva.example"&&!unicodeListener.Pending()&&error.ToString().Contains("private network"),"A Unicode name that resolves to this computer is refused before the connection is made");}
+        }
+        finally{unicodeListener.Stop();}
+        // The yt-dlp guard is decided from the proxy a request would really use, not from IsBypassed.
+        var link=new Uri("https://media.example/watch?v=1");
+        void Guarded(IWebProxy? proxy,bool expected,string message){using var guard=PublicOnlyProxy.ForRequest(link,proxy);check(guard is not null==expected,message);}
+        Guarded(null,true,"No proxy at all left yt-dlp without the guard");
+        Guarded(new FixedProxy(false,_=>null),true,"A system proxy that reports no bypass but has no proxy for the link left yt-dlp without the guard");
+        Guarded(new FixedProxy(false,uri=>uri),true,"A proxy answering with the link itself left yt-dlp without the guard");
+        Guarded(new FixedProxy(true,_=>new Uri("http://proxy.example:8080")),true,"A bypassed link left yt-dlp without the guard");
+        Guarded(new FixedProxy(false,_=>throw new InvalidOperationException("no proxy settings")),true,"A failed proxy lookup left yt-dlp without the guard");
+        Guarded(new WebProxy("http://proxy.example:8080"){BypassList=[@"media\.example"]},true,"A link on the proxy's bypass list left yt-dlp without the guard");
+        Guarded(new FixedProxy(false,_=>new Uri("http://proxy.example:8080")),false,"The guard replaced a proxy the user really uses");
+        Guarded(new WebProxy("http://proxy.example:8080"),false,"The guard replaced a configured proxy");
+        // The proxy used for yt-dlp: private targets get 403 before any connection; allowed targets are piped through.
+        async Task<string> ProxyRequest(PublicOnlyProxy proxy,string request)
+        {
+            using var tcp=new System.Net.Sockets.TcpClient();await tcp.ConnectAsync(IPAddress.Loopback,int.Parse(proxy.Url[(proxy.Url.LastIndexOf(':')+1)..]));
+            var stream=tcp.GetStream();await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(request));
+            // The status line can arrive in pieces: read until it is complete.
+            var buffer=new byte[512];var length=0;
+            while(length<buffer.Length&&buffer.AsSpan(0,length).IndexOf("\r\n"u8)<0){var read=await stream.ReadAsync(buffer.AsMemory(length));if(read==0)break;length+=read;}
+            return System.Text.Encoding.ASCII.GetString(buffer,0,length);
+        }
+        var secret=new System.Net.Sockets.TcpListener(IPAddress.Loopback,0);secret.Start();
+        try
+        {
+            var secretPort=((IPEndPoint)secret.LocalEndpoint).Port;
+            using(var strict=new PublicOnlyProxy())
+            {
+                foreach(var target in new[]{"localhost","127.0.0.1","10.0.0.5","192.168.1.9","169.254.169.254","198.18.0.1","198.19.255.1","[::1]"})
+                {
+                    var answer=await ProxyRequest(strict,$"CONNECT {target}:{secretPort} HTTP/1.1\r\nHost: {target}\r\n\r\n");
+                    check(answer.StartsWith("HTTP/1.1 403"),"Proxy let CONNECT reach "+target);
+                }
+                check((await ProxyRequest(strict,$"GET http://localhost:{secretPort}/x HTTP/1.1\r\nHost: localhost\r\n\r\n")).StartsWith("HTTP/1.1 403"),"Proxy let a plain HTTP request reach localhost");
+                check((await ProxyRequest(strict,"CONNECT\r\n\r\n")).StartsWith("HTTP/1.1 400"),"Proxy accepted a malformed request");
+                check(!secret.Pending(),"A refused request still reached the local service");
+            }
+            using var open=new PublicOnlyProxy(_=>true);
+            var accept=secret.AcceptTcpClientAsync();
+            var connected=await ProxyRequest(open,$"CONNECT 127.0.0.1:{secretPort} HTTP/1.1\r\nHost: x\r\n\r\n");
+            check(connected.StartsWith("HTTP/1.1 200")&&await Task.WhenAny(accept,Task.Delay(3000))==accept,"Proxy did not connect an allowed target");
+        }
+        finally{secret.Stop();}
+        foreach(var name in new[]{"http://127.1/a","http://2130706433/a","http://0x7f.1/a","http://167772161/a","http://198.18.0.1/a","http://198.19.255.1/a"})try{WebDownload.Validate(name);check(false,"Short or numeric loopback form accepted: "+name);}catch(ArgumentException){check(true,"Short and numeric IPv4 forms of private addresses are refused");}
+        check(WebDownload.IsPrivate(IPAddress.Parse("198.18.0.1"))&&WebDownload.IsPrivate(IPAddress.Parse("198.19.255.255"))&&!WebDownload.IsPrivate(IPAddress.Parse("198.17.255.255"))&&!WebDownload.IsPrivate(IPAddress.Parse("198.20.0.1")),"The 198.18.0.0/15 benchmarking range is private and its neighbours are not");
+        foreach(var name in new[]{"http://localhost./a","http://app.localhost./a","http://printer.local./a"})try{WebDownload.Validate(name);check(false,"Trailing-dot local name accepted: "+name);}catch(ArgumentException){check(true,"Trailing-dot local names are refused");}
         var culture=System.Globalization.CultureInfo.CurrentCulture;
         try
         {
