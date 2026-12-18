@@ -375,8 +375,8 @@ enum StatusMenuItem:String,CaseIterable,Identifiable {
         L10n.windowTitle(window,source:title);window.titleVisibility = .hidden;window.titlebarAppearsTransparent=true;window.isReleasedWhenClosed=false;window.contentView=NSHostingView(rootView:view.tint(Color.nashi).nashiLanguage());window.center();fitToScreen(window);return window
     }
     func makeToolWindow<V:View>(title:String,size:NSSize,view:V)->NSWindow {
-        let window=ToolPanel(contentRect:NSRect(origin:.zero,size:size),styleMask:[.borderless,.closable,.resizable],backing:.buffered,defer:false)
-        L10n.windowTitle(window,source:title);window.isReleasedWhenClosed=false;window.isOpaque=false;window.backgroundColor = .clear;window.hasShadow=true;window.isMovableByWindowBackground=false;window.hidesOnDeactivate=false
+        let window=ToolPanel(contentRect:NSRect(origin:.zero,size:size),styleMask:[.titled,.closable,.miniaturizable,.resizable,.fullSizeContentView],backing:.buffered,defer:false)
+        L10n.windowTitle(window,source:title);window.isReleasedWhenClosed=false;window.isOpaque=false;window.backgroundColor = .clear;window.hasShadow=true;window.titleVisibility = .hidden;window.titlebarAppearsTransparent=true;window.isMovableByWindowBackground=true;window.hidesOnDeactivate=false
         let hosting=NSHostingView(rootView:view.tint(Color.nashi).nashiLanguage());hosting.wantsLayer=true;hosting.layer?.cornerRadius=24;hosting.layer?.masksToBounds=true;window.contentView=hosting;window.center();fitToScreen(window);return window
     }
     private func fitToScreen(_ window:NSWindow) {

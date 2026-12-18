@@ -17,7 +17,7 @@ import NashiCore
         let toast=ProgressToastPanel(contentRect:frame,styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
         toast.title="Nashi — Progress"
         toast.isReleasedWhenClosed=false;toast.isOpaque=false;toast.backgroundColor = .clear
-        toast.hasShadow=true;toast.level = .floating;toast.isFloatingPanel=true
+        toast.hasShadow=true;toast.isMovableByWindowBackground=true;toast.isMovableByWindowBackground=true;toast.level = .floating;toast.isFloatingPanel=true
         toast.hidesOnDeactivate=false;toast.animationBehavior = .none
         toast.collectionBehavior=[.canJoinAllSpaces,.fullScreenAuxiliary,.transient,.ignoresCycle]
         let host=NSHostingView(rootView:JobProgressView(state:state).frame(maxWidth:.infinity,maxHeight:.infinity).tint(Color.nashi).nashiLanguage())
