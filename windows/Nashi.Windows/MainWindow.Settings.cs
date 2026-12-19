@@ -17,9 +17,10 @@ public sealed partial class MainWindow
     {
         globalDrag=new(this,preferences,OnGlobalDrop,OpenCopiedLink);
         try{tray=new(this,ShowMain,TrayMenu);}catch(InvalidOperationException error){L10n.SetText(status,error.Message);}
-        Closing+=(_,e)=>{if(!e.Cancel&&tray is not null&&preferences.Value.KeepInTray&&!quitting){e.Cancel=true;Hide();}};
+        Closing+=(_,e)=>{if(!e.Cancel&&tray is {IsVisible:true}&&preferences.Value.KeepInTray&&!quitting){e.Cancel=true;Hide();}};
         // Without a tray icon (Explorer not ready at sign-in), a hidden Nashi could not be reached.
-        Closed+=(_,_)=>{launchTimer?.Stop();tray?.Dispose();};if(tray is not null&&Environment.GetCommandLineArgs().Contains("--background"))Hide();
+        Closed+=(_,_)=>{launchTimer?.Stop();tray?.Dispose();};// At sign-in the icon may still be on its way; stay visible until it is really there.
+        if(tray is {IsVisible:true}&&Environment.GetCommandLineArgs().Contains("--background"))Hide();
     }
     private void ShowMain(){Show();if(WindowState==WindowState.Minimized)WindowState=WindowState.Normal;Activate();if(monitorToolSetup)Dispatcher.BeginInvoke(OfferFirstRunTools);}
     // Internal for the native interaction check, which drives the real menu item.
