@@ -2268,6 +2268,7 @@
 "SET UP OFFICE TOOLS IN NASHI TO PREVIEW THIS DOCUMENT HERE, OR USE OPEN." = "BU BELGEYİ BURADA ÖNİZLEMEK İÇİN NASHI'DE OFİS ARAÇLARINI KUR YA DA AÇ'I KULLAN.";
 "SET UP TOOLS" = "ARAÇLARI KUR";
 "SETTINGS" = "AYARLAR";
+"SETTINGS ARE STILL IN USE BY ANOTHER PROGRAM. TRY AGAIN IN A MOMENT." = "AYARLAR HÂLÂ BAŞKA BİR PROGRAM TARAFINDAN KULLANILIYOR. BİRAZ SONRA YENİDEN DENEYİN.";
 "SETTINGS COULD NOT BE SAVED" = "AYARLAR KAYDEDİLEMEDİ";
 "SETTINGS…" = "AYARLAR…";
 "SETUP CANCELLED." = "KURULUM İPTAL EDİLDİ.";
@@ -2449,6 +2450,7 @@
 "Set up office tools in Nashi to preview this document here, or use Open." = "Bu belgeyi burada önizlemek için Nashi'de ofis araçlarını kur ya da Aç'ı kullan.";
 "Set up tools" = "Araçları kur";
 "Settings" = "Ayarlar";
+"Settings are still in use by another program. Try again in a moment." = "Ayarlar hâlâ başka bir program tarafından kullanılıyor. Biraz sonra yeniden deneyin.";
 "Settings could not be saved" = "Ayarlar kaydedilemedi";
 "Settings…" = "Ayarlar…";
 "Setup cancelled." = "Kurulum iptal edildi.";

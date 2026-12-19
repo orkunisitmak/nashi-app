@@ -55,6 +55,32 @@ public sealed partial class WebDownload(Toolchain tools)
         if(addresses.Length==0||addresses.Any(a=>!IsPublicAddress(a)))throw new ArgumentException("Paste a public http(s) media or page link.");
         return addresses;
     }
+    // A trailing dot names the same host (`localhost.`), so compare without it. The returned Uri is unchanged.
+    private static bool IsLocalName(string host){var name=host.TrimEnd('.');return name.EndsWith(".local",StringComparison.OrdinalIgnoreCase)||name.Equals("localhost",StringComparison.OrdinalIgnoreCase)||name.EndsWith(".localhost",StringComparison.OrdinalIgnoreCase);}
+    // Literal private, link-local and carrier-grade NAT addresses never name a public media server.
+    internal static bool IsPrivate(System.Net.IPAddress address)
+    {
+        if(address.IsIPv4MappedToIPv6)address=address.MapToIPv4();
+        if(System.Net.IPAddress.IsLoopback(address)||address.Equals(System.Net.IPAddress.Any)||address.Equals(System.Net.IPAddress.IPv6Any))return true;
+        var b=address.GetAddressBytes();
+        if(b.Length==4)return b[0]==10||b[0]==127||(b[0]==172&&b[1] is >=16 and <=31)||(b[0]==192&&b[1]==168)||(b[0]==169&&b[1]==254)||(b[0]==100&&b[1] is >=64 and <=127)||(b[0]==198&&b[1] is 18 or 19);
+        return address.IsIPv6LinkLocal||address.IsIPv6SiteLocal||(b[0]&0xFE)==0xFC;
+    }
+    /// Handler for requests Nashi makes itself. A name that resolves to this computer or a private network is refused
+    /// when the connection is made, so DNS tricks and redirects cannot reach it. Behind a proxy the proxy resolves the
+    /// name, so the connection to the proxy itself is left alone. Media fetched by yt-dlp is not covered.
+    /// `resolve` replaces the DNS lookup in checks.
+    internal static SocketsHttpHandler PublicOnlyHandler(Func<string,CancellationToken,Task<System.Net.IPAddress[]>>? resolve=null)=>new(){AllowAutoRedirect=false,ConnectTimeout=TimeSpan.FromSeconds(30),ConnectCallback=async(context,token)=>
+    {
+        // The connection uses the punycode form of an internationalized name, so compare with IdnHost: with DnsSafeHost
+        // such a name would look like a proxy connection and skip the check.
+        var host=context.DnsEndPoint.Host;var viaProxy=context.InitialRequestMessage?.RequestUri is {} target&&!string.Equals(target.IdnHost,host,StringComparison.OrdinalIgnoreCase);
+        var addresses=System.Net.IPAddress.TryParse(host,out var literal)?new[]{literal}:await(resolve?.Invoke(host,token)??System.Net.Dns.GetHostAddressesAsync(host,token));
+        if(addresses.Length==0||(!viaProxy&&addresses.Any(IsPrivate)))throw new HttpRequestException("That link points to this computer or a private network.");
+        var socket=new System.Net.Sockets.Socket(System.Net.Sockets.SocketType.Stream,System.Net.Sockets.ProtocolType.Tcp){NoDelay=true};
+        try{await socket.ConnectAsync(addresses,context.DnsEndPoint.Port,token);return new System.Net.Sockets.NetworkStream(socket,true);}
+        catch{socket.Dispose();throw;}
+    }};
     internal string FfmpegLocation=>Path.GetDirectoryName(tools.Executable("ffmpeg"))!;
     /// yt-dlp's --remux-video for "video": everything becomes MP4 except audio files. A link with only
     /// audio (SoundCloud, a podcast) keeps the file the site served instead of an MP4 without a picture.
@@ -86,6 +112,7 @@ public sealed partial class WebDownload(Toolchain tools)
             "--paths","home:"+tx.StagingDirectory,"--paths","temp:"+tx.StagingDirectory,"-o","%(title).160B [%(id)s].%(ext)s"]);
         if(kind=="audio")args.AddRange(["-f","bestaudio/best","-x","--audio-format","mp3","--audio-quality","0"]);else if(kind=="thumbnail")args.AddRange(["--skip-download","--write-thumbnail","--convert-thumbnails","jpg"]);
         else{var heightFilter=maximumHeight is {} height?$"[height<=?{height}]":"";args.AddRange(["-f",$"bestvideo[ext=mp4]{heightFilter}+bestaudio[ext=m4a]/bestvideo[ext=mp4]{heightFilter}+bestaudio[acodec^=mp4a]/best[ext=mp4]{heightFilter}/bestvideo{heightFilter}+bestaudio/best{heightFilter}","--format-sort","res,vcodec:h264,acodec:m4a","--merge-output-format","mp4","--remux-video",VideoRemux]);}
+        // RunYtDlpAsync routes yt-dlp through PublicEgressProxy, which refuses private and local addresses.
         args.AddRange(["--",uri.AbsoluteUri]);
         await ResolvePublicAddressesAsync(uri.DnsSafeHost,token);
         progress?.Report(new(null,"Resolving media…"));
