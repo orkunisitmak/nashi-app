@@ -42,6 +42,17 @@ nashi_load_signing_configuration() {
   export NASHI_SIGNING_IDENTITY="$nashi_signing_identity"
 }
 
+nashi_require_developer_id_release() {
+  if [[ "$nashi_signing_mode" != developer-id ]]; then
+    print -u2 "Public macOS distribution requires NASHI_SIGNING_MODE=developer-id."
+    return 1
+  fi
+  if [[ -z "${NASHI_TEAM_ID:-}" || ! "${NASHI_TEAM_ID}" =~ '^[A-Z0-9]{10}$' ]]; then
+    print -u2 "Public macOS distribution requires a 10-character NASHI_TEAM_ID."
+    return 1
+  fi
+}
+
 nashi_require_release_signing() {
   local scope=${1:-release}
   if [[ "$nashi_signing_mode" == apple-development || "$nashi_signing_mode" == developer-id ]]; then return 0; fi
@@ -74,6 +85,14 @@ nashi_verify_signing_identity() {
     codesign --verify --strict --test-requirement '=anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' "$code" || {
       print -u2 "developer-id mode requires an Apple-issued Developer ID Application certificate."; return 1
     }
+    if [[ -n "${NASHI_TEAM_ID:-}" ]]; then
+      local actual_team
+      actual_team=$(codesign -dv --verbose=4 "$code" 2>&1 | sed -n 's/^TeamIdentifier=//p')
+      if [[ "$actual_team" != "$NASHI_TEAM_ID" ]]; then
+        print -u2 "Signed TeamIdentifier does not match NASHI_TEAM_ID."
+        return 1
+      fi
+    fi
   elif [[ "$nashi_signing_mode" == apple-development ]]; then
     # Apple's securityd development branch: WWDR CA and Mac Development leaf.
     # https://github.com/apple-oss-distributions/Security/blob/db15acbe6a7f257a859ad9a3bb86097bfe0679d9/securityd/src/clientid.cpp#L207-L211

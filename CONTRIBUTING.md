@@ -1,5 +1,7 @@
 # Contributing
 
+Release maintainers should follow [the macOS Developer ID distribution guide](docs/maintenance/MACOS-DISTRIBUTION.md) for signed, notarized DMG releases. Production credentials must never be added to pull requests or repository files.
+
 Please open an issue describing the problem, platform, app version and expected
 behavior before proposing a large change. Small fixes can go directly to a PR.
 Use synthetic, redistributable fixtures; never attach private documents or keys.
