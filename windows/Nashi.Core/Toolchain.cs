@@ -134,7 +134,7 @@ public sealed class Toolchain(string directory,string? searchPath=null)
             if(Directory.Exists(DirectoryPath))foreach(var file in Directory.GetFiles(DirectoryPath)){var kept=Path.Combine(stage,Path.GetFileName(file));if(!File.Exists(kept)&&ToolInstallation.UsableFile(file))File.Copy(file,kept);}
             ToolInstallation.Publish(stage,DirectoryPath,Complete);progress?.Report(new(1,"Media tools ready"));
         }
-        finally{if(Directory.Exists(stage))Directory.Delete(stage,true);}
+        finally{AtomicFile.TryDeleteDirectory(stage);}
     }
     // Linux FFmpeg is pinned to a month-end BtbN build because daily builds are deleted after 14 days.
     private static Package[] Packages()=>OperatingSystem.IsWindows()?[
