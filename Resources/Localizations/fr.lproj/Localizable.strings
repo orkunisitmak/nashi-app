@@ -209,6 +209,7 @@
 "ALL" = "TOUT";
 "ALL METADATA" = "TOUTES LES MÉTADONNÉES";
 "ALL SET. YOU’RE READY TO GO." = "TOUT EST EN PLACE. VOUS ÊTES PRÊT.";
+"ALL SUPPORTED FILE CONVERSIONS AND TOOLS, RUNNING LOCALLY ON WINDOWS." = "TOUTES LES CONVERSIONS ET TOUS LES OUTILS PRIS EN CHARGE, EXÉCUTÉS LOCALEMENT SUR WINDOWS.";
 "ALLOW ACCESS" = "AUTORISER L’ACCÈS";
 "ALLOW FOLDER ACCESS" = "AUTORISER L’ACCÈS AU DOSSIER";
 "ALLOW FOLDER…" = "AUTORISER UN DOSSIER…";
@@ -298,6 +299,7 @@
 "All" = "Tout";
 "All metadata" = "Toutes les métadonnées";
 "All set. You’re ready to go." = "Tout est en place. Vous êtes prêt.";
+"All supported file conversions and tools, running locally on Windows." = "Toutes les conversions et tous les outils pris en charge, exécutés localement sur Windows.";
 "Allow %@ once to move and resize other apps’ windows." = "Autorisez %@ une fois pour déplacer et redimensionner les fenêtres d’autres apps.";
 "Allow %lld once to move and resize other apps’ windows." = "Autorisez %lld une fois pour déplacer et redimensionner les fenêtres d’autres apps.";
 "Allow Access" = "Autoriser l’accès";
