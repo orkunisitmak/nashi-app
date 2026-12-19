@@ -22,13 +22,20 @@ public static class FileActions
     }
     public static void Copy(IReadOnlyList<string> paths){var values=new StringCollection();values.AddRange(paths.ToArray());Clipboard.SetFileDropList(values);}
     public static void CopyPaths(IReadOnlyList<string> paths)=>Clipboard.SetText(string.Join(Environment.NewLine,paths));
-    public static void Terminal(string path)
+    internal static ProcessStartInfo BuildTerminalStartInfo(string path,string? windowsTerminalPath=null)
     {
-        var folder=Directory.Exists(path)?path:Path.GetDirectoryName(path)!;
-        var terminal=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Microsoft","WindowsApps","wt.exe");
-        var info=new ProcessStartInfo(File.Exists(terminal)?terminal:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),"WindowsPowerShell","v1.0","powershell.exe")){UseShellExecute=false,WorkingDirectory=folder};
-        if(File.Exists(terminal)){info.ArgumentList.Add("-d");info.ArgumentList.Add(folder);}Process.Start(info)?.Dispose();
+        if(string.IsNullOrWhiteSpace(path)||(!Directory.Exists(path)&&!File.Exists(path)))
+            throw new DirectoryNotFoundException("Folder not found.");
+        var folder=Directory.Exists(path)?path:Path.GetDirectoryName(path);
+        if(string.IsNullOrWhiteSpace(folder)||!Directory.Exists(folder))
+            throw new DirectoryNotFoundException("Folder not found.");
+        var terminal=windowsTerminalPath??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Microsoft","WindowsApps","wt.exe");
+        var useWt=File.Exists(terminal);
+        var info=new ProcessStartInfo(useWt?terminal:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),"WindowsPowerShell","v1.0","powershell.exe")){UseShellExecute=false,WorkingDirectory=folder};
+        if(useWt){info.ArgumentList.Add("-d");info.ArgumentList.Add(".");}
+        return info;
     }
+    public static void Terminal(string path)=>Process.Start(BuildTerminalStartInfo(path))?.Dispose();
     public static async Task<IReadOnlyList<string>> MoveAsync(IReadOnlyList<string> inputs,string destination,IProgress<OperationProgress>? progress,CancellationToken token)
     {
         using var tx=new ExportTransaction(destination);
