@@ -209,6 +209,7 @@
 "ALL" = "TÜMÜ";
 "ALL METADATA" = "TÜM META VERİLER";
 "ALL SET. YOU’RE READY TO GO." = "HER ŞEY HAZIR.";
+"ALL SUPPORTED FILE CONVERSIONS AND TOOLS, RUNNING LOCALLY ON WINDOWS." = "DESTEKLENEN TÜM DOSYA DÖNÜŞTÜRME İŞLEMLERİ VE ARAÇLAR, WINDOWS'TA YEREL OLARAK ÇALIŞIR.";
 "ALLOW ACCESS" = "ERİŞİM İZNİ VER";
 "ALLOW FOLDER ACCESS" = "KLASÖRE ERİŞİM İZNİ VER";
 "ALLOW FOLDER…" = "KLASÖRE İZİN VER…";
@@ -298,6 +299,7 @@
 "All" = "Tümü";
 "All metadata" = "Tüm meta veriler";
 "All set. You’re ready to go." = "Her şey hazır.";
+"All supported file conversions and tools, running locally on Windows." = "Desteklenen tüm dosya dönüştürme işlemleri ve araçlar, Windows'ta yerel olarak çalışır.";
 "Allow %@ once to move and resize other apps’ windows." = "Diğer uygulamaların pencerelerini taşımak ve boyutlandırmak için bir kez %@ izni ver.";
 "Allow %lld once to move and resize other apps’ windows." = "Diğer uygulamaların pencerelerini taşımak ve boyutlandırmak için bir kez %lld izni ver.";
 "Allow Access" = "Erişim İzni Ver";
