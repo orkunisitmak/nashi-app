@@ -68,7 +68,7 @@ public enum WebDownloadEngine {
             return WebMediaInfo(url:url,title:cleanFilename(response.suggestedFilename ?? url.lastPathComponent,mime:response.mimeType),kind:kind,site:url.host ?? "Web",duration:nil,heights:[],direct:true,filename:response.suggestedFilename,byteCount:response.expectedContentLength>0 ? response.expectedContentLength:nil)
         }
         try Task.checkCancellation();try token.check()
-        let args=try baseArguments()+["--skip-download","--dump-single-json","--no-progress","--",url.absoluteString]
+        let args=try inspectArguments(url)
         let data=try await Task.detached { try WebDownloadProcess.run(Dependencies.executable("yt-dlp"),args,token:token,timeout:100) }.value
         try Task.checkCancellation();try token.check()
         return try parseMetadata(data,url:url)
@@ -185,6 +185,15 @@ public enum WebDownloadEngine {
          "--ffmpeg-location",try Dependencies.executable("ffmpeg").deletingLastPathComponent().path,
          "--socket-timeout","20","--retries","2","--extractor-retries","1","--no-colors"] +
         (photoPost ? ["--yes-playlist","--playlist-end","51"]:["--no-playlist","--playlist-items","1"])
+    }
+    /// The fields parseMetadata reads. A full --dump-single-json also carries YouTube's
+    /// automatic caption list (every translated language, several formats each), which
+    /// alone can pass the 8 MB output limit for a one-minute video.
+    static let metadataFields=["title","duration","is_live","live_status","has_drm","url","vcodec","extractor_key","formats"]
+    static func inspectArguments(_ url:URL) throws -> [String] {
+        // --print writes one JSON object for the selected item, the same shape as one of
+        // --dump-single-json's entries. Missing fields are left out rather than null.
+        try baseArguments()+["--skip-download","--no-progress","--print","%(.{\(metadataFields.joined(separator:","))})j","--",url.absoluteString]
     }
     static func downloadArguments(_ info:WebMediaInfo,mode:WebDownloadMode,maximumHeight:Int?,directory:URL) throws -> [String] {
         // A /p/ post can hold several videos; download each of them instead of silently keeping the first.
