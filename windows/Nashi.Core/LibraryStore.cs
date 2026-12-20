@@ -3,8 +3,9 @@ namespace Nashi.Core;
 
 public sealed record LibraryEntry(Guid Id,DateTimeOffset Created,string Action,string[] Paths)
 {
-    public string Name=>Paths.Length==1?Path.GetFileName(Paths[0]):$"{Paths.Length} files · {Path.GetFileName(Paths[0])}";
-    public string[] AvailablePaths=>Paths.Where(p=>File.Exists(p)||Directory.Exists(p)).ToArray();
+    // Computed from Paths: not written to library.json, so saving never probes every file on disk and the file stays half the size.
+    [System.Text.Json.Serialization.JsonIgnore]public string Name=>Paths.Length==1?Path.GetFileName(Paths[0]):$"{Paths.Length} files · {Path.GetFileName(Paths[0])}";
+    [System.Text.Json.Serialization.JsonIgnore]public string[] AvailablePaths=>Paths.Where(p=>File.Exists(p)||Directory.Exists(p)).ToArray();
 }
 
 // Lives outside the portable installation, so replacing the app never replaces
