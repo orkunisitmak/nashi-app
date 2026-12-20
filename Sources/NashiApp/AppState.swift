@@ -42,6 +42,8 @@ struct JobRecord:Codable,Identifiable {
         }catch{self.error=error.localizedDescription}
     }
     var token=CancellationToken()
+    /// Pending once SIGTERM asked Nashi to quit; no job starts after that.
+    var termination=TerminationRequest()
     var onOpenWheel:(()->Void)?
     var onChooseFiles:(()->Void)?
     var onSettings:(()->Void)?
@@ -67,6 +69,17 @@ struct JobRecord:Codable,Identifiable {
         let record:JobRecord?
         init(from decoder:Decoder) throws { record=try? JobRecord(from:decoder) }
     }
+    func removeHistory(_ id:UUID) {
+        guard !working else { return }
+        history.removeAll { $0.id==id }
+        if selectedHistoryID==id { selectedHistoryID=nil }
+        saveHistory()
+    }
+    func clearHistory() {
+        guard !working else { return }
+        history=[];selectedHistoryID=nil;saveHistory()
+    }
+    private func saveHistory() { if let data=try? JSONEncoder().encode(history) { historyDefaults.set(data,forKey:"history") } }
     func retainToolWindow(_ window:NSWindow) {
         toolWindows.append(window);let id=ObjectIdentifier(window)
         windowObservers[id]=NotificationCenter.default.addObserver(forName:NSWindow.willCloseNotification,object:window,queue:.main) { [weak self] _ in Task { @MainActor in guard let self else { return };self.toolWindows.removeAll{ObjectIdentifier($0)==id};if let token=self.windowObservers.removeValue(forKey:id) { NotificationCenter.default.removeObserver(token) } } }
@@ -82,7 +95,7 @@ struct JobRecord:Codable,Identifiable {
         execute(operation,options:settings)
     }
     func execute(_ operation:NashiCore.Operation,options:NashiCore.OperationOptions = .init(),inputs:[URL]?=nil) {
-        guard !working else { return }
+        guard !working,termination.allowsNewWork else { return }
         let selected=inputs ?? self.inputs
         beginJob(operation.title)
         let cancel=token
@@ -158,7 +171,7 @@ struct JobRecord:Codable,Identifiable {
                 // Keep Library records pointing at files Nashi itself moved.
                 let movedPaths=Dictionary(moved.map{($0.key.path,$0.value.path)},uniquingKeysWith:{first,_ in first})
                 if !movedPaths.isEmpty {
-                    history=history.map{var record=$0;record.outputs=record.outputs.map{movedPaths[$0] ?? $0};return record}
+                    history=history.map{var record=$0;record.outputs=record.outputs.map{OutputFiles.relocated($0,moved:movedPaths)};return record}
                     if let data=try? JSONEncoder().encode(history) { historyDefaults.set(data,forKey:"history") }
                 }
             }

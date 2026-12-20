@@ -11,6 +11,31 @@ internal static class EditorReliabilityChecks
     {
         for(var i=0;i<VisualTreeHelper.GetChildrenCount(root);i++){var child=VisualTreeHelper.GetChild(root,i);yield return child;foreach(var nested in Children(child))yield return nested;}
     }
+    private static Button PlaybackToggle(ToolEditor editor)=>Children(editor).OfType<Button>().Single(b=>System.Windows.Automation.AutomationProperties.GetAutomationId(b)=="media.playback.toggle");
+    private static bool ShowsState(ToolEditor editor)=>PlaybackToggle(editor) is var button&&button.Content as string==(editor.Playing?"Ⅱ":"▶")&&System.Windows.Automation.AutomationProperties.GetName(button)==L10n.Text(editor.Playing?"Pause":"Play");
+    // Raises the thumb's own drag events, so the result does not depend on hitting a moving thumb with the pointer.
+    internal static void Scrubber(ToolEditor editor,Action<bool,string> check)
+    {
+        Button Find(string label)=>Children(editor).OfType<Button>().Single(b=>b.Content as string==label);
+        var scrub=Children(editor).OfType<Slider>().Single(s=>s.ToolTip as string=="Preview position");var player=Children(editor).OfType<MediaElement>().Single();
+        var toggle=PlaybackToggle(editor);var range=Find("Play selected range");var reset=Find("↶ Reset");
+        void Click(Button button)=>button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        void Hold()=>scrub.RaiseEvent(new System.Windows.Controls.Primitives.DragStartedEventArgs(0,0));
+        void Release()=>scrub.RaiseEvent(new System.Windows.Controls.Primitives.DragCompletedEventArgs(0,0,false));
+        void PlayFrom(double seconds){if(editor.Playing)Click(toggle);editor.SeekForTest(seconds);Click(toggle);}
+        if(editor.Playing)Click(toggle);editor.FieldForTest("Start").Text="0";editor.FieldForTest("End").Text="2";Click(range);Hold();
+        check(!editor.Playing,"Holding the scrubber did not pause playback");Release();
+        check(editor.Playing&&editor.PlayingRangeForTest,"Clicking the scrubber thumb dropped the range limit during range playback");
+        PlayFrom(1);Hold();scrub.Value=scrub.Maximum;Release();
+        check(!editor.Playing,"Releasing the scrubber at the end still counted as playing");
+        Click(toggle);DesktopInput.Pump();check(editor.Playing&&editor.PreviewSeconds<1.5,"One press did not restart playback after scrubbing to the end");
+        PlayFrom(4.9);player.RaiseEvent(new RoutedEventArgs(MediaElement.MediaEndedEvent));Click(toggle);DesktopInput.Pump();
+        check(editor.Playing&&editor.PreviewSeconds<1.5,"One press did not restart a file that ended before its reported duration");
+        PlayFrom(1);Hold();Click(toggle);Click(toggle);Release();DesktopInput.Pump();
+        check(!editor.Playing,"Pausing while the scrubber was held was undone on release");
+        PlayFrom(1);Hold();scrub.Value=3;Click(reset);Release();DesktopInput.Pump();
+        check(!editor.Playing&&editor.PreviewSeconds<.05,"Reset while the scrubber was held did not stay stopped at the start");
+    }
     internal static void Run(string root,Action<bool,string> check)
     {
         // Only smoke fixtures are reported; no clipboard or user document contents.
@@ -34,8 +59,31 @@ internal static class EditorReliabilityChecks
                 Exception? failure=null;try{play.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));}catch(Exception error){failure=error;}
                 check(failure is null&&!editor.Playing,"Invalid range playback escaped the editor: "+end+" "+failure?.Message);
             }
-            editor.FieldForTest("End").Text="2";play.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            check(editor.Playing,"Valid range playback did not start after correcting invalid input");
+            var playToggle=PlaybackToggle(editor);var toggleWidth=playToggle.ActualWidth;check(!editor.Playing&&ShowsState(editor),"The playback button did not start as Play");
+            editor.SeekForTest(0);editor.FieldForTest("End").Focus();editor.FieldForTest("End").Text="00:02.500";playToggle.Focus();DesktopInput.Pump();
+            check(Math.Abs(editor.PreviewSeconds-2.5)<.05,"Focusing Play after editing an endpoint did not seek to the edited time");
+            playToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));check(editor.Playing,"Play did not start after editing an endpoint");
+            DesktopInput.Pump();check(ShowsState(editor)&&playToggle.ActualWidth==toggleWidth,"The playback button did not change to Pause at the same width");
+            Children(editor).OfType<MediaElement>().Single().RaiseEvent(new RoutedEventArgs(MediaElement.MediaEndedEvent));check(!editor.Playing&&ShowsState(editor),"The playback button did not return to Play when the media ended");
+            playToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));check(editor.Playing&&ShowsState(editor),"Play did not restart after the media ended");
+            playToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));check(!editor.Playing&&ShowsState(editor),"Play/Pause did not pause after the edited endpoint was previewed");
+            editor.FieldForTest("Start").Text="00:01.250";editor.FieldForTest("End").Text="00:04.500";
+            check(editor.AcceptForTest()&&Math.Abs(editor.MediaOptions.Start-1.25)<.001&&Math.Abs(editor.MediaOptions.End!.Value-4.5)<.001,"Trim fields did not accept mm:ss.fff");
+            editor.FieldForTest("End").Focus();editor.FieldForTest("End").Text="00:03.750";editor.Timeline.Focus();DesktopInput.Pump();
+            check(Math.Abs(editor.PreviewSeconds-3.75)<.05,"Typing a trim endpoint did not update the preview");
+            editor.SeekForTest(2.5);editor.FieldForTest("Start").Focus();editor.FieldForTest("Start").Text="00:01.250";
+            var setStart=Children(editor).OfType<Button>().Single(b=>b.Content as string=="Set Start Here");setStart.Focus();DesktopInput.Pump();setStart.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            check(editor.FieldForTest("Start").Text=="00:02.500"&&Math.Abs(editor.PreviewSeconds-2.5)<.05,"Set Start Here did not preserve the playhead frame: start="+editor.FieldForTest("Start").Text+"; preview="+editor.PreviewSeconds);
+            editor.SeekForTest(4.25);var setEnd=Children(editor).OfType<Button>().Single(b=>b.Content as string=="Set End Here");setEnd.Focus();DesktopInput.Pump();setEnd.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            check(editor.FieldForTest("End").Text=="00:04.250"&&Math.Abs(editor.PreviewSeconds-4.25)<.05,"Set End Here did not preserve the playhead frame");
+            editor.FieldForTest("Start").Text="0";editor.FieldForTest("End").Text="2";editor.SeekForTest(0);DesktopInput.Pump(300);play.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            check(editor.Playing&&ShowsState(editor),"Valid range playback did not start after correcting invalid input");
+            editor.FieldForTest("End").Focus();editor.Timeline.Focus();DesktopInput.Pump();
+            check(editor.Playing&&editor.PlayingRangeForTest,"Leaving an unchanged End field dropped the range limit during range playback");
+            editor.FieldForTest("End").Focus();editor.FieldForTest("End").Text="00:01.500";editor.Timeline.Focus();DesktopInput.Pump();
+            check(!editor.Playing&&Math.Abs(editor.PreviewSeconds-1.5)<.05,"Editing End during range playback kept playing past the selected range");
+            editor.FieldForTest("End").Text="2";editor.SeekForTest(0);DesktopInput.Pump(300);play.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            check(editor.Playing,"Range playback did not restart after an endpoint edit");
             editor.FieldForTest("End").Text="editing";DesktopInput.Pump(250);
             check(editor.IsVisible,"Editing the range during playback closed the editor");
             editor.Timeline.Focus();DesktopInput.Key(editor,Key.Space);
@@ -46,9 +94,10 @@ internal static class EditorReliabilityChecks
             var scrub=Children(editor).OfType<Slider>().Single(s=>s.ToolTip as string=="Preview position");scrub.Focus();var value=scrub.Value;
             DesktopInput.Key(editor,Key.Right);
             check(scrub.Value>value&&scrub.Value-value<1&&Math.Abs(editor.PreviewSeconds-scrub.Value)<.05,"Focused scrubber did not seek using its own keyboard increment");
+            Scrubber(editor,check);
             var silence=Children(editor).OfType<CheckBox>().Single(c=>c.Content as string=="Remove silence at the beginning and end");silence.IsChecked=true;
             Children(editor).OfType<Button>().Single(b=>b.Content as string=="↶ Reset").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            check(silence.IsChecked==false&&!editor.Playing&&editor.FieldForTest("Start").Text=="0"&&editor.FieldForTest("End").Text=="5","Reset retained media options or playback state");
+            check(silence.IsChecked==false&&!editor.Playing&&editor.FieldForTest("Start").Text=="00:00.000"&&editor.FieldForTest("End").Text=="00:05.000","Reset retained media options or playback state");
             var preferences=new PreferencesStore(Path.Combine(root,"Reset profiles"));preferences.SetProfile("wav",new(Quality:.62,SampleDepth:"pcm24",PreserveMetadata:false));
             var convert=new ToolEditor(owner,"convert","Convert",audio,new MediaInfo(5,new FileInfo(audio).Length,[new MediaStream(0,"audio","pcm_s16le",null,null,false)]),outputFormats:["wav"]);
             try
@@ -60,8 +109,31 @@ internal static class EditorReliabilityChecks
             }
             finally{convert.Close();}
             var pixels=System.Windows.Media.Imaging.BitmapSource.Create(100,60,96,96,PixelFormats.Bgra32,null,new byte[100*60*4],100*4);pixels.Freeze();
-            Trace("START photo editor");
-            var image=Path.Combine(root,"Reliability.png");ImageEngine.Save(pixels,image,"png");var photo=new ToolEditor(owner,"editImage","Edit Photo",image,preview:pixels);
+            // A slow STA photo render must not block the WPF dispatcher or use an MTA thread.
+            using(var started=new ManualResetEventSlim(false))
+            using(var release=new ManualResetEventSlim(false))
+            {
+                var caller=Thread.CurrentThread.ManagedThreadId;
+                var work=MainWindow.OnStaAsync(()=>
+                {
+                    started.Set();
+                    if(!release.Wait(TimeSpan.FromSeconds(10)))throw new TimeoutException("Photo worker fixture was not released.");
+                    var rotated=ImageEngine.Rotate(pixels,45);
+                    return(Thread.CurrentThread.GetApartmentState()==ApartmentState.STA&&Thread.CurrentThread.ManagedThreadId!=caller,rotated.PixelWidth,rotated.PixelHeight);
+                });
+                try
+                {
+                    check(started.Wait(TimeSpan.FromSeconds(5)),"STA photo renderer did not start");
+                    var uiProgress=false;owner.Dispatcher.BeginInvoke(new Action(()=>uiProgress=true));DesktopInput.Pump(150);
+                    check(uiProgress&&!work.IsCompleted,"An in-flight photo render blocked the WPF dispatcher");
+                }
+                finally{release.Set();}
+                var timer=System.Diagnostics.Stopwatch.StartNew();
+                while(!work.IsCompleted&&timer.Elapsed<TimeSpan.FromSeconds(15))DesktopInput.Pump(100);
+                check(work.IsCompletedSuccessfully&&work.Result.Item1&&work.Result.PixelWidth==114&&work.Result.PixelHeight==114,
+                    "Background STA photo render did not match 45-degree export: "+work.Exception?.GetBaseException().Message);
+            }
+            Trace("START photo editor");var image=Path.Combine(root,"Reliability.png");ImageEngine.Save(pixels,image,"png");var photo=new ToolEditor(owner,"editImage","Edit Photo",image,preview:pixels);
             try
             {
                 Trace("photo show");photo.Show();DesktopInput.Pump();photo.FieldForTest("Degrees").Text="invalid";var rotate=Children(photo).OfType<Button>().Single(b=>b.Content as string=="Rotate Right");
@@ -72,13 +144,21 @@ internal static class EditorReliabilityChecks
                 check(photo.FieldForTest("Degrees").Text=="90"&&photo.FieldForTest("Width").Text=="60","Photo rotation did not recover after correcting invalid input");
                 Trace("photo first image export");photo.AcceptForTest();var turned=ImageEngine.Load(ImageEngine.Apply("editImage",[image],root,photo.ImageOptions)[0]);
                 check(turned.PixelWidth==60&&turned.PixelHeight==100,$"Rotate Right distorted the photo to {turned.PixelWidth}×{turned.PixelHeight}");
-                Children(photo).OfType<Button>().Single(b=>b.Content as string=="↶ Reset").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Trace("photo reset and 45-degree preview");photo.FieldForTest("Degrees").Text="45";DesktopInput.Pump(1500);photo.AcceptForTest();
+                Children(photo).OfType<Button>().Single(b=>b.Content as string=="↶ Reset").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Trace("photo reset and 45-degree preview");
+                // A deliberately slow real STA render must not make this smoke test read a stale preview.
+                photo.PhotoWorkerGateForTest=()=>Thread.Sleep(4000);
+                photo.FieldForTest("Degrees").Text="45";Trace("45-degree field set; pumping WPF dispatcher");
+                var previewImage=(Image)Children(photo).OfType<Canvas>().First(c=>c.Children.Count>0&&c.Children[0] is Image).Children[0];
+                var previewWait=System.Diagnostics.Stopwatch.StartNew();
+                while(previewImage.Source is not System.Windows.Media.Imaging.BitmapSource{PixelWidth:114,PixelHeight:114}
+                    &&previewWait.Elapsed<TimeSpan.FromSeconds(15))DesktopInput.Pump(100);
+                Trace("45-degree dispatcher pump returned");photo.AcceptForTest();Trace("45-degree editor options accepted");
                 Trace("photo second image export");var tilted=ImageEngine.Load(ImageEngine.Apply("editImage",[image],root,photo.ImageOptions)[0]);
                 check(photo.IsVisible&&tilted.PixelWidth==114&&tilted.PixelHeight==114,$"A 45° photo rotation crashed the preview or lost the turned corners: {tilted.PixelWidth}×{tilted.PixelHeight}");
-                var shown=(System.Windows.Media.Imaging.BitmapSource)((Image)Children(photo).OfType<Canvas>().First(c=>c.Children.Count>0&&c.Children[0] is Image).Children[0]).Source;
+                var shown=(System.Windows.Media.Imaging.BitmapSource)previewImage.Source;
                 check(shown.PixelWidth==114&&shown.PixelHeight==114,$"The 45° preview ({shown.PixelWidth}×{shown.PixelHeight}) differs from the exported photo");
             }
-            finally{Trace("photo close");photo.Close();}
+            finally{photo.PhotoWorkerGateForTest=null;Trace("photo close");photo.Close();}
             Trace("START single-image resize editor");var single=new ToolEditor(owner,"resize","Resize",image,preview:pixels);
             try
             {

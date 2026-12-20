@@ -96,6 +96,8 @@ public struct VideoRedaction: Codable, Sendable {
 }
 
 public struct OperationOptions: Codable, Sendable {
+    /// Optional source encoding for subtitle and TXT imports; nil preserves automatic detection.
+    public var textEncoding: String? = nil
     public var quality: Double = 0.8
     public var audioBitrate: Int = 256
     public var audioSampleDepth: String = "matchSource"
@@ -111,6 +113,8 @@ public struct OperationOptions: Codable, Sendable {
     public var imageScale: Double? = nil
     /// Compress: shrink each image so its longest edge is at most this many pixels.
     public var imageMaxEdge: Int? = nil
+    /// Compress: keep the image's dimensions; a target that needs a smaller image fails instead of resizing.
+    public var preferQuality: Bool = false
     public var width: Int? = nil
     public var height: Int? = nil
     public var crop: EditRect? = nil

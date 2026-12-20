@@ -1,11 +1,11 @@
 Nashi for Mac. Independent implementation; not affiliated with LEAP STUDIO or its Tangerine product.
 
-FFmpeg 9.0 and ffprobe 9.0, Copyright FFmpeg contributors, GPL v2 or later.
+FFmpeg 9.1 and ffprobe 9.1, Copyright FFmpeg contributors, GPL v2 or later.
 Public packages download the Apple Silicon tools directly from OSXExperts during setup: https://www.osxexperts.net/
 Build configuration is available with ffmpeg -version. Source repository:
 https://github.com/FFmpeg/FFmpeg ; build recipes https://www.osxexperts.net/
-ffmpeg SHA256 591260c945d0eef150e3bf82b0ef988bd36a9cecc18ff05d6679617159f0a95e
-ffprobe SHA256 e11c17e8200b3ee4c4c186d245e2b4053f01d56957336c1817fca0b997469106
+ffmpeg SHA256 f3cc9de031a39020b7285a62667b951949a0377483b7cbf708c7126234fda34f
+ffprobe SHA256 a663dbfafcd144f441834bc4af50077ccb969b635775612e5eddb6574f2caed0
 
 LibreOffice 26.8.1, The Document Foundation and contributors.
 MPL 2.0. This upstream runtime is downloaded separately; it is not in the public app archive.
@@ -47,13 +47,13 @@ Upstream copyright (c) 2026 Alejandro Buján. MIT License.
 See licenses/Tendedero-MIT.txt. No Tendedero name or icon artwork is included.
 
 Web downloads
-yt-dlp 2026.08.19, contributors: https://github.com/yt-dlp/yt-dlp/tree/2026.08.19
+yt-dlp 2026.10.26, contributors: https://github.com/yt-dlp/yt-dlp/tree/2026.10.26
 The separately downloaded official yt-dlp_macos executable includes Python, yt-dlp-ejs and
 other dependencies. The standalone PyInstaller distribution is GPLv3+ in
 combination. Individual source and dependency licenses are reproduced in
 licenses/web-download/; corresponding official release/source references:
-https://github.com/yt-dlp/yt-dlp/releases/tag/2026.08.19
-https://github.com/yt-dlp/yt-dlp/archive/refs/tags/2026.08.19.tar.gz
+https://github.com/yt-dlp/yt-dlp/releases/tag/2026.10.26
+https://github.com/yt-dlp/yt-dlp/archive/refs/tags/2026.10.26.tar.gz
 The pinned unmodified upstream asset SHA256 and reproducible acquisition are
 in scripts/setup-web-download-tools.py. Packaging only adds our code signature.
 

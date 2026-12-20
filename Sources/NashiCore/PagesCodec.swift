@@ -187,7 +187,38 @@ private enum PagesDOCXReader {
         let defaultParagraph = paragraph(defaults?.first("pPrDefault")?.first("pPr"))
         let relationships = try relationMap(package.appendingPathComponent("word/_rels/document.xml.rels"))
         let reader = Reader(package: package, relationships: relationships, styles: styles, defaultCharacter: defaultCharacter, defaultParagraph: defaultParagraph, token: token)
-        var model: [String: Any] = ["blocks": try blockElements(body).flatMap { try reader.blocks($0) }]
+        // A paragraph-level sectPr ends a section, but its w:type says how that
+        // section itself began (ECMA-376 17.6.22). Whether the text after it
+        // starts a new page is decided by the next section's sectPr: the next
+        // paragraph-level one, or the body's for the last section.
+        let elements = blockElements(body)
+        let sections = elements.compactMap { $0.local == "p" ? $0.first("pPr")?.first("sectPr") : nil } + [body.first("sectPr")].compactMap { $0 }
+        var blocks: [[String: Any]] = [], endedSections = 0, sectionStartsPage = false
+        for element in elements {
+            for var block in try reader.blocks(element) {
+                if sectionStartsPage {
+                    // A table has no paragraph properties to carry the break:
+                    // an empty paragraph before it starts the page instead.
+                    if block["type"] as? String == "paragraph" { block["paragraph"] = (block["paragraph"] as? [String:Any] ?? [:]).merging(["pageBreakBefore":true]) { _,new in new } }
+                    else { blocks.append(["type":"paragraph","runs":[[String:Any]](),"character":visible(defaultCharacter),"paragraph":defaultParagraph.merging(["pageBreakBefore":true]) { _,new in new }]) }
+                    sectionStartsPage = false
+                }
+                blocks.append(block)
+            }
+            guard element.local == "p", element.first("pPr")?.first("sectPr") != nil else { continue }
+            endedSections += 1
+            let type = endedSections < sections.count ? sections[endedSections].first("type")?.attr("val") : nil
+            sectionStartsPage = ["nextPage","oddPage","evenPage"].contains(type ?? "nextPage")
+        }
+        // A page break that ends its Word paragraph leaves nothing to carry it.
+        // Start the next paragraph on the new page instead of keeping an empty
+        // one there, which would push a full-page image onto a third page.
+        for index in blocks.indices.reversed() where blocks[index].removeValue(forKey: "trailingPageBreak") != nil {
+            guard index + 1 < blocks.count, blocks[index + 1]["type"] as? String == "paragraph" else { continue }
+            blocks[index + 1]["paragraph"] = (blocks[index + 1]["paragraph"] as? [String:Any] ?? [:]).merging(["pageBreakBefore":true]) { _,new in new }
+            blocks.remove(at: index)
+        }
+        var model: [String: Any] = ["blocks": blocks]
         if let section = body.first("sectPr") {
             var page: [String: Any] = [:]
             if let size = section.first("pgSz") { if let w = size.number("w") { page["pageWidth"] = w / 20 }; if let h = size.number("h") { page["pageHeight"] = h / 20 } }
@@ -217,12 +248,16 @@ private enum PagesDOCXReader {
                 let properties = element.first("pPr")
                 let base = resolved(properties?.first("pStyle")?.attr("val"))
                 var runs: [[String:Any]] = []
-                // Open complex fields (fldChar begin ... end). A field's instruction
-                // ends at its first separate, where a HYPERLINK field resolves its
-                // link once; each entry carries the innermost link in effect, so a
-                // run reads it in constant time however deeply fields nest.
-                var fields: [(instruction: String, link: String?, result: Bool)] = []
-                func visit(_ item: XMLElement, link: String? = nil) throws {
+                // Open complex fields (fldChar begin ... end) and active hyperlink
+                // scopes in nesting order (outermost to innermost). A complex
+                // field's instruction ends at its first separate, where a
+                // HYPERLINK field pushes its link once; activeLinks keeps only
+                // scopes that carry a URL, so a run reads the innermost link in
+                // constant time however deeply fields nest.
+                var fields: [(instruction: String, result: Bool, id: Int, hasLink: Bool)] = []
+                var activeLinks: [(link: String, owner: Int)] = []
+                var nextScope = 1
+                func visit(_ item: XMLElement) throws {
                     try token.check()
                     if item.local == "r" {
                         let runBase = item.first("rPr")?.first("rStyle")?.attr("val").map {resolved($0).0} ?? [:]
@@ -230,19 +265,32 @@ private enum PagesDOCXReader {
                         for child in item.elements(nil) {
                             if child.local == "fldChar" {
                                 switch child.attr("fldCharType") {
-                                case "begin": fields.append(("", fields.last?.link, false))
+                                case "begin":
+                                    let id = nextScope; nextScope += 1
+                                    fields.append(("", false, id, false))
                                 case "separate":
                                     if fields.last?.result == false {
                                         let index = fields.count - 1
-                                        fields[index].link = hyperlinkField(fields[index].instruction) ?? fields[index].link
+                                        if let resolvedLink = hyperlinkField(fields[index].instruction) {
+                                            activeLinks.append((resolvedLink, fields[index].id))
+                                            fields[index].hasLink = true
+                                        }
                                         fields[index].result = true
                                     }
-                                case "end": _ = fields.popLast()
+                                case "end":
+                                    if let popped = fields.popLast(), popped.hasLink, let index = activeLinks.lastIndex(where: { $0.owner == popped.id }) {
+                                        activeLinks.remove(at: index)
+                                    }
                                 default: break
                                 }
                             }
                             else if child.local == "instrText", fields.last?.result == false { fields[fields.count-1].instruction += text(child) }
-                            else if child.local == "t" { var run: [String:Any] = ["text":text(child),"character":formatting];if let link = link ?? fields.last?.link {run["link"]=link};runs.append(run) }
+                            else if child.local == "t" || child.local == "softHyphen" {
+                                let value = child.local == "softHyphen" ? "\u{00AD}" : text(child)
+                                var run: [String:Any] = ["text":value, "character":formatting]
+                                if let link = activeLinks.last?.link { run["link"] = link }
+                                runs.append(run)
+                            }
                             else if child.local == "tab" { runs.append(["text":"\t","character":formatting]) }
                             else if child.local == "noBreakHyphen" { runs.append(["text":"\u{2011}","character":formatting]) }
                             else if child.local == "br", child.attr("type") == "page" { runs.append(["type":"pageBreak"]) }
@@ -253,8 +301,14 @@ private enum PagesDOCXReader {
                         var destination = item.attr("id").flatMap { relationships[$0] }
                         // Word keeps a URL's #fragment in w:anchor, not in the relationship target.
                         if let target = destination, !target.contains("#"), let anchor = item.attr("anchor")?.addingPercentEncoding(withAllowedCharacters: .urlFragmentAllowed), !anchor.isEmpty { destination = target + "#" + anchor }
-                        for child in item.elements(nil) { try visit(child, link:destination) }
-                    } else if ["sdt","sdtContent","ins","smartTag","fldSimple","customXml","moveTo","dir","bdo"].contains(item.local) { for child in item.elements(nil) { try visit(child, link:link) } }
+                        let owner: Int? = destination.map { target in let id = nextScope; nextScope += 1; activeLinks.append((target, id)); return id }
+                        defer { if let owner, let index = activeLinks.lastIndex(where: { $0.owner == owner }) { activeLinks.remove(at: index) } }
+                        for child in item.elements(nil) { try visit(child) }
+                    } else if item.local == "fldSimple" {
+                        let owner: Int? = item.attr("instr").flatMap(hyperlinkField).map { target in let id = nextScope; nextScope += 1; activeLinks.append((target, id)); return id }
+                        defer { if let owner, let index = activeLinks.lastIndex(where: { $0.owner == owner }) { activeLinks.remove(at: index) } }
+                        for child in item.elements(nil) { try visit(child) }
+                    } else if ["sdt","sdtContent","ins","smartTag","customXml","moveTo","dir","bdo"].contains(item.local) { for child in item.elements(nil) { try visit(child) } }
                 }
                 for child in element.elements(nil) { try visit(child) }
                 // An empty paragraph has no run from which to recover its font.
@@ -358,6 +412,7 @@ private enum PagesDOCXReader {
                 var part = block
                 part["runs"] = segment
                 if index > 0 { part["paragraph"] = paragraph.merging(["pageBreakBefore":true]) { _,new in new } }
+                if index > 0 && index == segments.count - 1 && segment.isEmpty { part["trailingPageBreak"] = true }
                 return part
             }
         }
@@ -446,6 +501,7 @@ private enum PagesDOCXReader {
             switch item.local {
             case "t": output += text(item)
             case "tab": output += "\t"
+            case "softHyphen": output += "\u{00AD}"
             case "noBreakHyphen": output += "\u{2011}"
             case "br", "cr": output += "\n"
             case "pPr", "rPr": return

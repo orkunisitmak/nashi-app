@@ -14,15 +14,20 @@ public sealed partial class ToolEditor:Window
     private readonly string tool;private readonly BitmapSource? bitmap;private readonly Dictionary<string,TextBox> fields=[];private readonly Dictionary<string,string> defaults=[];
     private readonly ComboBox format=new();private readonly ComboBox drawingTool=new(){ItemsSource=new[]{"Marker","Rectangle"},SelectedIndex=0};
     private readonly Canvas drawing=new(){Background=Brushes.Transparent,Focusable=true};private Rectangle? selection,activeRectangle;private Polyline? activeStroke;private Point origin;private bool dragging;
-    private readonly MediaElement player=new(){LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Close,Stretch=Stretch.Uniform,Height=260};private bool playing;
-    private readonly Slider scrubber=new(){Minimum=0,Margin=new(4,12,4,8),ToolTip="Preview position"};
+    private readonly MediaElement player=new(){LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Close,Stretch=Stretch.Uniform,Height=260};private bool syncingScrubber;private bool resumeAfterScrub,scrubbing,scrubMoved,atEnd;private long scrubHoldUntil;
+    // Playback starts and stops in many places, so the button follows the state itself.
+    private bool isPlaying;private Button? playButton;private bool playing{get=>isPlaying;set{if(isPlaying==value)return;isPlaying=value;ShowPlaybackState();}}
+    private void ShowPlaybackState(){if(playButton is null)return;playButton.Content=isPlaying?"Ⅱ":"▶";L10n.Bind(playButton,System.Windows.Automation.AutomationProperties.NameProperty,isPlaying?"Pause":"Play");}
+    private readonly Slider scrubber=new(){Minimum=0,IsMoveToPointEnabled=true,Margin=new(4,12,4,8),ToolTip="Preview position"};
     private readonly StackPanel previewStack=new();
     private readonly RangeTimeline timeline=new();private readonly TextBlock time=new(){Margin=new(4,6,4,10)};private double duration=1;
     internal double PreviewSeconds=>player.Position.TotalSeconds;
     internal bool Playing=>playing;
+    internal bool PlayingRangeForTest=>playingRange;
     internal RangeTimeline Timeline=>timeline;
     internal TextBox FieldForTest(string name)=>fields[name];
     internal bool AcceptForTest()=>ReadSettings(false);
+    internal void SeekForTest(double seconds)=>Seek(seconds);
     internal void ChooseAnnotationImageForTest(string file)=>ChooseAnnotationImage(file);
     private readonly string input;private readonly MediaInfo? media;private readonly StackPanel options=new(){Margin=new(18,0,0,0)};
     public ToolEditor(Window owner,string tool,string title,string input,MediaInfo? media=null,BitmapSource? preview=null,IReadOnlyList<string>? inputs=null,string[]? outputFormats=null)
@@ -49,19 +54,24 @@ public sealed partial class ToolEditor:Window
         duration=media?.Duration??1;
         if(media is not null)
         {
+            player.MediaOpened+=(_,_)=>OrientPlayer();
             player.ScrubbingEnabled=true;player.Loaded+=(_,_)=>{player.Play();player.Pause();};player.MediaFailed+=async(_,_)=>await CreatePreviewProxy();
             if(tool is "trimVideo" or "trimAudio" or "redactAudio")
             {
-                timeline.Set(duration,0,duration);previewStack.Children.Add(timeline);timeline.Changed+=(a,b)=>{var valid=double.TryParse(fields["Start"].Text,NumberStyles.Float,CultureInfo.CurrentCulture,out var previousStart)&&double.IsFinite(previousStart);fields["Start"].Text=Number(a);fields["End"].Text=Number(b);Seek(!valid||Math.Abs(a-previousStart)>.0001?a:b);};
+                timeline.Set(duration,0,duration);previewStack.Children.Add(timeline);timeline.Changed+=(a,b)=>
+                {
+                    var valid=true;var previousStart=0d;var previousEnd=0d;try{previousStart=Value("Start");previousEnd=Value("End",duration);}catch(ArgumentException){valid=false;}
+                    fields["Start"].Text=MediaTimecode.Format(a);fields["End"].Text=MediaTimecode.Format(b);if(!valid||Math.Abs(a-previousStart)>.001)ShowRangeEdge(a);else if(Math.Abs(b-previousEnd)>.001)ShowRangeEdge(b);
+                };
             }
-            var controls=new StackPanel{Orientation=Orientation.Horizontal};var play=MainWindow.Button("▶ / Ⅱ",TogglePlayback);controls.Children.Add(MainWindow.Button("−1s",()=>Seek(player.Position.TotalSeconds-1)));controls.Children.Add(play);controls.Children.Add(MainWindow.Button("+1s",()=>Seek(player.Position.TotalSeconds+1)));previewStack.Children.Add(controls);previewStack.Children.Add(time);
+            var controls=new StackPanel{Orientation=Orientation.Horizontal};var play=playButton=new Button{Width=56};play.Click+=(_,_)=>TogglePlayback();System.Windows.Automation.AutomationProperties.SetAutomationId(play,"media.playback.toggle");ShowPlaybackState();controls.Children.Add(MainWindow.Button("−1s",()=>Seek(player.Position.TotalSeconds-1)));controls.Children.Add(play);controls.Children.Add(MainWindow.Button("+1s",()=>Seek(player.Position.TotalSeconds+1)));previewStack.Children.Add(controls);previewStack.Children.Add(time);
             if((media.Video is null&&tool is "normalizeAudio" or "audioChannels" or "redactAudio")||tool is "redactVideo" or "splitVideo" or "audioToVideo")
             {
                 var comparison=new StackPanel{Orientation=Orientation.Horizontal};comparison.Children.Add(MainWindow.Button("Original",PlayOriginalPreview));processedButton=MainWindow.Button(tool=="splitVideo"?"Play Result":tool=="audioToVideo"?"Preview Visualization":"Preview Processed",async()=>await PreviewProcessed());comparison.Children.Add(processedButton);previewStack.Children.Add(comparison);
             }
-            scrubber.Maximum=duration;scrubber.ValueChanged+=(_,_)=>{if(scrubber.IsMouseCaptureWithin||scrubber.IsKeyboardFocusWithin)Seek(scrubber.Value);};previewStack.Children.Add(scrubber);
+            syncingScrubber=true;scrubber.Maximum=duration;syncingScrubber=false;scrubber.ValueChanged+=(_,_)=>{if(!syncingScrubber){scrubMoved=true;Seek(scrubber.Value);scrubHoldUntil=Environment.TickCount64+700;}};scrubber.AddHandler(System.Windows.Controls.Primitives.Thumb.DragStartedEvent,new System.Windows.Controls.Primitives.DragStartedEventHandler((_,_)=>{scrubbing=true;scrubMoved=false;resumeAfterScrub=playing;if(playing){player.Pause();playing=false;}player.IsMuted=true;}),true);scrubber.AddHandler(System.Windows.Controls.Primitives.Thumb.DragCompletedEvent,new System.Windows.Controls.Primitives.DragCompletedEventHandler((_,_)=>EndScrub()),true);previewStack.Children.Add(scrubber);
             if(tool is "trimAudio" or "trimVideo" or "redactAudio")previewStack.Children.Add(MainWindow.Button("Play selected range",PlayRange));
-            previewStack.Children.Add(L10n.Label(new TextBlock{Text="Space play/pause · ←/→ 1s · Shift+←/→ 1 frame (video), 0.1s (audio) · I/O set range · Enter save",TextWrapping=TextWrapping.Wrap,Foreground=Theme.Brush("Muted")}));
+            previewStack.Children.Add(L10n.Label(new TextBlock{Text=MediaShortcutHint,TextWrapping=TextWrapping.Wrap,Foreground=Theme.Brush("Muted")}));
         }
         if(tool=="convert")
         {
@@ -81,7 +91,7 @@ public sealed partial class ToolEditor:Window
         if(tool=="rotate")Field("Degrees",90);
         if(tool is "crop" or "cropVideo" or "redactVideo" or "redactImage")
         {
-            options.Children.Add(new TextBlock{Text=L10n.Text(tool=="redactVideo"?"Drag a region to cover with a solid block.":"Drag to select a crop. Hold Shift for a square; existing selections keep their ratio. Press Enter to save."),TextWrapping=TextWrapping.Wrap,Margin=new(4,4,4,16)});
+            options.Children.Add(new TextBlock{Text=L10n.Text(tool switch{"redactVideo"=>"Drag a region to cover with a solid block.","redactImage"=>"Drag over each area to cover, then pick how it is hidden.",_=>"Drag to select. Drag inside to move. Hold Shift to lock aspect ratio. Return saves a cropped copy."}),TextWrapping=TextWrapping.Wrap,Margin=new(4,4,4,16)});
             var w=bitmap?.PixelWidth??media?.Video?.Width??1280;var h=bitmap?.PixelHeight??media?.Video?.Height??720;
             Field("X",0);Field("Y",0);Field("Width",w);Field("Height",h);
             if(tool=="redactVideo"){Field("Start",0);Field("End",duration);}
@@ -92,13 +102,13 @@ public sealed partial class ToolEditor:Window
             options.Children.Add(L10n.Label(new TextBlock{Text="Drawing tool"}));options.Children.Add(drawingTool);TextField("Annotation text",L10n.Text("Note"));TextField("Ink color","#FF5200");Field("Stroke width",3);Field("Font size",24);options.Children.Add(L10n.Label(new TextBlock{Text="Drag to draw. One active tool per stroke.",TextWrapping=TextWrapping.Wrap,Margin=new(4,12,4,12)}));
             options.Children.Add(MainWindow.Button("Undo last mark",()=>{UndoAnnotation();}));
         }
-        BuildPhotoOptions(inputs??[input]);BuildInputOrder(inputs??[input]);BuildCropOptions();BuildCompressionOptions();BuildDocumentOptions();BuildMediaOptions();
+        BuildPhotoOptions(inputs??[input]);BuildInputOrder(inputs??[input]);BuildCropOptions();BuildCompressionOptions();BuildDocumentOptions();BuildMediaOptions();BuildMarkControls();
         if(options.Children.Count==1)options.Children.Add(L10n.Label(new TextBlock{Text="Ready to make a fresh copy. No extra settings needed.",TextWrapping=TextWrapping.Wrap,Margin=new(4,20,4,0)}));
         var footer=new DockPanel{Margin=new(0,20,0,0),LastChildFill=false};Grid.SetRow(footer,2);grid.Children.Add(footer);var save=MainWindow.Button("Save new copy  ↗",Save);save.Background=Theme.Primary;save.Foreground=new SolidColorBrush(Color.FromRgb(43,54,28));DockPanel.SetDock(save,Dock.Right);footer.Children.Add(save);var cancel=MainWindow.Button("Cancel",()=>DialogResult=false);DockPanel.SetDock(cancel,Dock.Left);footer.Children.Add(cancel);var reset=MainWindow.Button("↶ Reset",Reset);DockPanel.SetDock(reset,Dock.Left);footer.Children.Add(reset);var safe=L10n.Label(new TextBlock{Text="Original stays safe",Foreground=Theme.Brush("Muted"),FontSize=12,VerticalAlignment=VerticalAlignment.Center,Margin=new(0,0,16,0)});DockPanel.SetDock(safe,Dock.Right);footer.Children.Add(safe);
         var clock=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(100)};
-        clock.Tick+=(_,_)=>{if(!scrubber.IsMouseCaptureWithin&&!scrubber.IsKeyboardFocusWithin)scrubber.Value=Math.Clamp(player.Position.TotalSeconds,0,duration);if(playing){time.Text=$"{player.Position:mm\\:ss\\.fff} / {TimeSpan.FromSeconds(duration):mm\\:ss\\.fff}";if(playingRange&&player.Position.TotalSeconds>=rangePlaybackEnd){player.Pause();playing=false;playingRange=false;}}};
-        player.MediaEnded+=(_,_)=>{playing=false;player.Pause();};clock.Start();
-        PreviewKeyDown+=OnKey;Closed+=(_,_)=>{clock.Stop();player.Close();previewLifetime.Cancel();DeletePreviewFiles();};
+        clock.Tick+=(_,_)=>{if(!scrubber.IsMouseCaptureWithin&&Environment.TickCount64>=scrubHoldUntil){syncingScrubber=true;scrubber.Value=Math.Clamp(player.Position.TotalSeconds,0,duration);syncingScrubber=false;}if(playing){time.Text=$"{player.Position:mm\\:ss\\.fff} / {TimeSpan.FromSeconds(duration):mm\\:ss\\.fff}";if(playingRange&&player.Position.TotalSeconds>=rangePlaybackEnd){player.Pause();playing=false;playingRange=false;}}};
+        player.MediaEnded+=(_,_)=>{atEnd=true;playing=false;player.Pause();};clock.Start();
+        PreviewKeyDown+=OnKey;Closed+=(_,_)=>{clock.Stop();resumeAfterScrub=false;player.Close();previewLifetime.Cancel();DeletePreviewFiles();};
     }
     private static string Number(double n)=>n.ToString("0.###",CultureInfo.CurrentCulture);
     // Fields show milliseconds, so the default End can round up to half a millisecond
@@ -115,17 +125,45 @@ public sealed partial class ToolEditor:Window
     private void UsePlayerDuration()
     {
         if(media is not {Duration:<=0}||!player.NaturalDuration.HasTimeSpan)return;
-        duration=player.NaturalDuration.TimeSpan.TotalSeconds;scrubber.Maximum=duration;
-        if(fields.TryGetValue("End",out var end)&&end.Text==defaults["End"])end.Text=defaults["End"]=Number(duration);
+        duration=player.NaturalDuration.TimeSpan.TotalSeconds;syncingScrubber=true;scrubber.Maximum=duration;syncingScrubber=false;
+        if(fields.TryGetValue("End",out var end)&&end.Text==defaults["End"])end.Text=defaults["End"]=MediaTimecode.Format(duration);
         try{SyncTimeline();}catch(ArgumentException){}
     }
-    private void Field(string name,double value)=>TextField(name,Number(value));
-    private void TextField(string name,string value){options.Children.Add(L10n.Label(new TextBlock{Text=name,Margin=new(4,12,4,0)}));var box=new TextBox{Text=value};System.Windows.Automation.AutomationProperties.SetAutomationId(box,name);if(name is "Start" or "End")box.LostKeyboardFocus+=(_,_)=>{try{SyncTimeline();}catch(ArgumentException){}};fields.Add(name,box);defaults.Add(name,value);options.Children.Add(box);}
+    // MediaElement ignores the rotation phones store with portrait videos, while FFmpeg applies it to frames and exports.
+    // Turn the player only while it shows the unturned shape, so the FFmpeg-made proxy and processed previews stay upright.
+    private void OrientPlayer()
+    {
+        if(media?.Video is not {Rotation:90 or 270,Width:{} width,Height:{} height} video)return;
+        var turn=!processedPlayback&&width!=height&&player.NaturalVideoWidth!=player.NaturalVideoHeight&&(player.NaturalVideoWidth>player.NaturalVideoHeight)!=(width>height);
+        player.LayoutTransform=turn?new RotateTransform(video.Rotation):Transform.Identity;
+        // A layout transform swaps the axes, so the size the editor gives the player is swapped with it.
+        (double across,double down)=bitmap is null?(double.NaN,260d):(bitmap.PixelWidth,bitmap.PixelHeight);
+        (player.Width,player.Height)=turn?(down,across):(across,down);
+    }
+    private void Field(string name,double value)=>TextField(name,name is "Start" or "End"?MediaTimecode.Format(value):Number(value));
+    private void TextField(string name,string value)
+    {
+        options.Children.Add(L10n.Label(new TextBlock{Text=name,Margin=new(4,12,4,0)}));
+        var box=new TextBox{Text=value};System.Windows.Automation.AutomationProperties.SetAutomationId(box,name);
+        if(name is "Start" or "End")
+        {
+            // Like the Mac editor, only an edited endpoint moves the preview; tabbing through keeps range playback going.
+            var committed=value;box.GotKeyboardFocus+=(_,_)=>committed=box.Text;
+            box.LostKeyboardFocus+=(_,e)=>{try{SyncTimeline();if((tool is "trimAudio" or "trimVideo")&&box.Text!=committed&&e.NewFocus is not Button{Tag:true})ShowRangeEdge(Value(name,name=="Start"?0:duration));}catch(ArgumentException){}};
+        }
+        fields.Add(name,box);defaults.Add(name,value);
+        if((name is "Start" or "End")&&(tool is "trimAudio" or "trimVideo"))
+        {
+            var setHere=MainWindow.Button(name=="Start"?"Set Start Here":"Set End Here",()=>SetRangeEndpoint(name=="Start"));setHere.Tag=true;setHere.Margin=new(8,0,0,0);
+            var row=new DockPanel();DockPanel.SetDock(setHere,Dock.Right);row.Children.Add(setHere);row.Children.Add(box);options.Children.Add(row);
+        }
+        else options.Children.Add(box);
+    }
     private Action? resetCompression,resetPhotoView,resetPreviewZoom,applyExportProfile;
     private void Reset()
     {
         if(processingPreview){time.Text=L10n.Text("Wait for the processed preview to finish before resetting.");return;}
-        if(media is not null){if(processedPlayback)PlayOriginalPreview();player.Pause();playing=false;Seek(0);}
+        if(media is not null){if(processedPlayback)PlayOriginalPreview();player.Pause();playing=resumeAfterScrub=scrubMoved=false;Seek(0);}
         resetCompression?.Invoke();resetPhotoView?.Invoke();resetPreviewZoom?.Invoke();
         foreach(var pair in defaults)fields[pair.Key].Text=pair.Value;
         foreach(var choice in new[]{drawingTool,backdrop,collageLayout,redactionStyle,visualization,redactMode,bleepMode,sampleDepth,documentLayout,epubLayout,aspectRatio})choice.SelectedIndex=0;
@@ -137,9 +175,23 @@ public sealed partial class ToolEditor:Window
         drawing.ReleaseMouseCapture();dragging=false;cropGesture=null;selection=activeRectangle=null;activeStroke=null;annotationShape=selectedAnnotation=null;
         photoRegions.Clear();videoRegions.Clear();bleepRanges.Clear();ReloadRanges();markNumber=1;applyExportProfile?.Invoke();timeline.Set(duration,0,duration);QueuePhotoPreview();
     }
+    private void SetRangeEndpoint(bool start)
+    {
+        if(media is null||processingPreview||processedPlayback)return;
+        try
+        {
+            var current=player.Position.TotalSeconds;var other=Value(start?"End":"Start",start?duration:0);
+            var minimum=start?0:other+MinRange;var maximum=start?other-MinRange:duration;
+            if(maximum<minimum)throw new ArgumentException("Choose a valid range first.");
+            var selected=Math.Clamp(current,minimum,maximum);
+            fields[start?"Start":"End"].Text=MediaTimecode.Format(selected);SyncTimeline();Seek(selected);
+        }
+        catch(ArgumentException error){time.Text=L10n.Text(error.Message);}
+    }
     private double Value(string key,double fallback=0)
     {
         if(!fields.TryGetValue(key,out var box))return fallback;
+        if(key is "Start" or "End")return MediaTimecode.Parse(box.Text);
         if(!double.TryParse(box.Text,NumberStyles.Float,CultureInfo.CurrentCulture,out var value)&&!double.TryParse(box.Text,NumberStyles.Float,CultureInfo.InvariantCulture,out value)||!double.IsFinite(value))throw new ArgumentException("Enter a valid number for "+key+".");return value;
     }
     private void BeginDraw(object sender,MouseButtonEventArgs e)
@@ -152,7 +204,7 @@ public sealed partial class ToolEditor:Window
         else
         {
             if(tool is not ("annotate" or "redactImage" or "redactVideo")&&selection is not null)drawing.Children.Remove(selection);
-            activeRectangle=new Rectangle{Stroke=tool=="annotate"?Brushes.OrangeRed:Brushes.Gold,StrokeThickness=Math.Max(2,drawing.Width/350),Fill=tool is "redactVideo" or "redactImage"?Brushes.Black:new SolidColorBrush(Color.FromArgb(35,224,189,82)),IsHitTestVisible=false};drawing.Children.Add(activeRectangle);Canvas.SetLeft(activeRectangle,origin.X);Canvas.SetTop(activeRectangle,origin.Y);if(tool!="annotate")selection=activeRectangle;
+            activeRectangle=new Rectangle{Stroke=tool=="annotate"?Brushes.OrangeRed:Brushes.Gold,StrokeThickness=Math.Max(2,drawing.Width/350),Fill=tool=="redactVideo"?Brushes.Black:tool=="redactImage"?RedactFill():new SolidColorBrush(Color.FromArgb(35,224,189,82)),IsHitTestVisible=false};drawing.Children.Add(activeRectangle);Canvas.SetLeft(activeRectangle,origin.X);Canvas.SetTop(activeRectangle,origin.Y);if(tool!="annotate")selection=activeRectangle;
         }
         e.Handled=true;
     }
@@ -176,7 +228,7 @@ public sealed partial class ToolEditor:Window
         var committed=false;
         try
         {
-            if(tool=="redactImage"&&activeRectangle is {Width:>=1,Height:>=1} r){photoRegions.Add(new Rect(Canvas.GetLeft(r),Canvas.GetTop(r),r.Width,r.Height));committed=true;}
+            if(tool=="redactImage"&&activeRectangle is {Width:>=1,Height:>=1} r){photoRegions.Add(new Rect(Canvas.GetLeft(r),Canvas.GetTop(r),r.Width,r.Height));committed=true;activeRectangle=null;ApplyRedactFill(r);}
             if(tool=="redactVideo"&&activeRectangle is {Width:>=2,Height:>=2} v){var (start,end)=ReadPlaybackRange();videoRegions.Add(new(Canvas.GetLeft(v),Canvas.GetTop(v),v.Width,v.Height,start,end));committed=true;ReloadRanges();}
         }
         catch(ArgumentException error){time.Text=error.Message;}
@@ -188,8 +240,22 @@ public sealed partial class ToolEditor:Window
             dragging=false;cropGesture=null;activeStroke=null;activeRectangle=null;annotationShape=null;drawing.ReleaseMouseCapture();e.Handled=true;
         }
     }
-    private void Seek(double seconds){playingRange=false;player.Position=TimeSpan.FromSeconds(Math.Clamp(seconds,0,duration));time.Text=$"{player.Position:mm\\:ss\\.fff} / {TimeSpan.FromSeconds(duration):mm\\:ss\\.fff}";}
-    private void TogglePlayback(){playingRange=false;if(playing){player.Pause();playing=false;}else{if(player.Position.TotalSeconds>=duration-.001)Seek(0);player.Play();playing=true;}}
+    // The player can end slightly before the duration FFprobe reports, so its position alone does not show that playback finished.
+    private void Seek(double seconds){scrubHoldUntil=0;playingRange=false;atEnd=seconds>=duration-.001;player.Position=TimeSpan.FromSeconds(Math.Clamp(seconds,0,duration));time.Text=$"{player.Position:mm\\:ss\\.fff} / {TimeSpan.FromSeconds(duration):mm\\:ss\\.fff}";}
+    // A click that never moves the thumb must not seek: Seek clears the range limit, and "Play selected range" would run past its end.
+    // Released at the very end there is nothing left to play, so stay paused and let the next Space start over.
+    private void EndScrub()
+    {
+        scrubbing=false;if(scrubMoved)Seek(scrubber.Value);player.IsMuted=false;
+        if(resumeAfterScrub&&(scrubMoved?scrubber.Value:player.Position.TotalSeconds)<duration-.001){player.Play();playing=true;}
+        resumeAfterScrub=false;
+    }
+    // A processed preview can finish while the thumb is held. Show its first frame and start playing on release.
+    private void StartPreview(){player.Play();if(scrubbing){player.Pause();resumeAfterScrub=true;}else playing=true;}
+    // Seek clears the range limit, so pause first instead of playing past the selected end.
+    private void ShowRangeEdge(double seconds){if(playing){player.Pause();playing=false;}Seek(seconds);}
+    // A press while the thumb is held decides the state itself, so release must not resume afterwards.
+    private void TogglePlayback(){playingRange=false;resumeAfterScrub=false;if(playing){player.Pause();playing=false;}else{if(atEnd||player.Position.TotalSeconds>=duration-.001)Seek(0);player.Play();playing=true;}}
     private void OnKey(object sender,KeyEventArgs e)
     {
         var modifiers=Keyboard.Modifiers;
@@ -197,12 +263,14 @@ public sealed partial class ToolEditor:Window
         if(Keyboard.FocusedElement is Button&&modifiers==ModifierKeys.None&&e.Key is Key.Space or Key.Enter)return;
         if(e.Key==Key.Enter&&modifiers==ModifierKeys.None){Save();e.Handled=true;return;}
         if(ClipboardImport.IsEditing(Keyboard.FocusedElement as DependencyObject))return;if(tool=="annotate"&&e.Key==Key.Z&&modifiers==ModifierKeys.Control){UndoAnnotation();e.Handled=true;return;}if(tool=="annotate"&&e.Key==Key.Delete&&selectedAnnotation is not null){drawing.Children.Remove(selectedAnnotation);selectedAnnotation=null;e.Handled=true;return;}if(e.Key==Key.Enter){Save();e.Handled=true;return;}
+        // Add Frame / Add Split keep focus after a click, so M is handled before the button guard below.
+        if(media is not null&&e.Key==Key.M&&modifiers==ModifierKeys.None&&MarkField is not null){AddMarkAtPlayhead();e.Handled=true;return;}
         if(media is null||modifiers is not (ModifierKeys.None or ModifierKeys.Shift)||Keyboard.FocusedElement is System.Windows.Controls.Primitives.ButtonBase or System.Windows.Controls.Primitives.RangeBase)return;
         try
         {
-            switch(e.Key){case Key.Space:if(modifiers.HasFlag(ModifierKeys.Shift)){PlayRange();break;}TogglePlayback();break;case Key.Left:Seek(player.Position.TotalSeconds-(modifiers.HasFlag(ModifierKeys.Shift)?FineSeekStep:1));break;case Key.Right:Seek(player.Position.TotalSeconds+(modifiers.HasFlag(ModifierKeys.Shift)?FineSeekStep:1));break;case Key.I:if(fields.TryGetValue("Start",out var start)&&player.Position.TotalSeconds<Value("End",duration))start.Text=Number(player.Position.TotalSeconds);SyncTimeline();break;case Key.O:if(fields.TryGetValue("End",out var end)&&player.Position.TotalSeconds>Value("Start"))end.Text=Number(player.Position.TotalSeconds);SyncTimeline();break;default:return;}
+            switch(e.Key){case Key.Space:if(scrubber.IsMouseCaptureWithin||timeline.IsMouseCaptured)break;if(modifiers.HasFlag(ModifierKeys.Shift)){PlayRange();break;}TogglePlayback();break;case Key.Left:Seek(player.Position.TotalSeconds-(modifiers.HasFlag(ModifierKeys.Shift)?FineSeekStep:1));break;case Key.Right:Seek(player.Position.TotalSeconds+(modifiers.HasFlag(ModifierKeys.Shift)?FineSeekStep:1));break;case Key.I:if(fields.TryGetValue("Start",out var start)&&player.Position.TotalSeconds<Value("End",duration))start.Text=MediaTimecode.Format(player.Position.TotalSeconds);SyncTimeline();break;case Key.O:if(fields.TryGetValue("End",out var end)&&player.Position.TotalSeconds>Value("Start"))end.Text=MediaTimecode.Format(player.Position.TotalSeconds);SyncTimeline();break;default:return;}
         }
-        catch(ArgumentException error){time.Text=error.Message;}
+        catch(ArgumentException error){time.Text=L10n.Text(error.Message);}
         e.Handled=true;
     }
     private void SyncTimeline(){if(fields.ContainsKey("Start")&&fields.ContainsKey("End"))timeline.Set(duration,Value("Start"),Value("End",duration));}
@@ -214,6 +282,7 @@ public sealed partial class ToolEditor:Window
         {
             if(tool=="compress"&&(Value("Target size (KB; 0 = auto)")<0||Value("Reduction (%; 0 = auto)")<0||Value("Reduction (%; 0 = auto)")>=100))throw new ArgumentException("Choose a positive size or a reduction below 100%. Zero uses automatic compression.");
             if(tool is "trimVideo" or "trimAudio"||tool=="redactAudio"&&bleepRanges.Count==0)ReadPlaybackRange();
+            if(tool=="videoSnapshots"&&string.IsNullOrWhiteSpace(fields["Times (seconds)"].Text.Replace(";","",StringComparison.Ordinal)))throw new ArgumentException("Choose at least one frame.");
             var x=Value("X");var y=Value("Y");var w=Value("Width");var h=Value("Height");
             if(tool is "crop" or "cropVideo" or "redactVideo"&& (w<1||h<1)||tool=="redactVideo"&&bitmap is not null&&videoRegions.Count==0)throw new ArgumentException("Drag an area first.");
             MediaOptions=new(){Start=Value("Start"),End=fields.ContainsKey("End")?RangeEnd():null,Quality=Value("Quality (%)",80)/100,Speed=Value("Speed",1),Width=fields.ContainsKey("Width")?(int)w:null,Height=fields.ContainsKey("Height")?(int)h:null,Channels=(int)Value("Channels",2),LeftVolume=Value("Left volume",1),RightVolume=Value("Right volume",1),EqualClips=(int)Value("Number of clips",2),TargetLoudness=Value("Target LUFS",-16),TruePeak=Value("True peak dB",-1.5),Regions=tool is "cropVideo" or "redactVideo"?[new(x,y,w,h,Value("Start"),fields.ContainsKey("End")?RangeEnd():null)]:[],AudioRedactions=tool=="redactAudio"?[new(Value("Start"),RangeEnd())]:[],SnapshotTimes=tool=="videoSnapshots"?fields["Times (seconds)"].Text.Split(';',StringSplitOptions.RemoveEmptyEntries).Select(s=>NumericInput.ParseFinite(s)).ToArray():[0]};
