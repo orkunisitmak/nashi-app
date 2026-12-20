@@ -417,6 +417,7 @@
 "CANVAS" = "CANVAS";
 "CANVAS HEIGHT" = "CANVAS HEIGHT";
 "CANVAS WIDTH" = "CANVAS WIDTH";
+"CENTER" = "CENTER";
 "CHANGE SPEED" = "CHANGE SPEED";
 "CHANGE SPEED · NASHI" = "CHANGE SPEED · NASHI";
 "CHANGE VIDEO SPEED" = "CHANGE VIDEO SPEED";
@@ -623,6 +624,7 @@
 "Canvas" = "Canvas";
 "Canvas height" = "Canvas height";
 "Canvas width" = "Canvas width";
+"Center" = "Center";
 "Change Speed" = "Change Speed";
 "Change Speed · Nashi" = "Change Speed · Nashi";
 "Change Video Speed" = "Change Video Speed";
@@ -1187,6 +1189,7 @@
 "FORMAT PREFERENCES" = "FORMAT PREFERENCES";
 "FORMATS" = "FORMATS";
 "FRAME IMAGE" = "FRAME IMAGE";
+"FRAME POSITION" = "FRAME POSITION";
 "FRAME RATE" = "FRAME RATE";
 "FRAME TIMING AND REPEAT COUNT ARE PRESERVED." = "FRAME TIMING AND REPEAT COUNT ARE PRESERVED.";
 "FREE" = "FREE";
@@ -1273,6 +1276,7 @@
 "Frame Image" = "Frame Image";
 "Frame at %@ seconds" = "Frame at %@ seconds";
 "Frame at %lld seconds" = "Frame at %lld seconds";
+"Frame position" = "Frame position";
 "Frame rate" = "Frame rate";
 "Frame timing and repeat count are preserved." = "Frame timing and repeat count are preserved.";
 "Free" = "Free";
@@ -1318,6 +1322,7 @@
 "Gradient end" = "Gradient end";
 "Grain" = "Grain";
 "Grid" = "Grid";
+"HEAD" = "HEAD";
 "HEIGHT" = "HEIGHT";
 "HELLO" = "HELLO";
 "HIDDEN" = "HIDDEN";
@@ -1328,6 +1333,7 @@
 "HOLD A KEY WHILE DRAGGING IN FINDER" = "HOLD A KEY WHILE DRAGGING IN FINDER";
 "HOME" = "HOME";
 "HUE" = "HUE";
+"Head" = "Head";
 "Height" = "Height";
 "Hello" = "Hello";
 "Hidden" = "Hidden";
@@ -1551,6 +1557,7 @@
 "MIDDLE THIRD" = "MIDDLE THIRD";
 "MONO" = "MONO";
 "MONOSPACED" = "MONOSPACED";
+"MOTION BLUR" = "MOTION BLUR";
 "MOVE" = "MOVE";
 "MOVE & SHARE" = "MOVE & SHARE";
 "MOVE DOWN" = "MOVE DOWN";
@@ -1602,6 +1609,7 @@
 "Middle third" = "Middle third";
 "Mono" = "Mono";
 "Monospaced" = "Monospaced";
+"Motion blur" = "Motion blur";
 "Move" = "Move";
 "Move & share" = "Move & share";
 "Move Here" = "Move Here";
@@ -1736,6 +1744,7 @@
 "Nothing here yet. Paste something or make your first fresh copy." = "Nothing here yet. Paste something or make your first fresh copy.";
 "Number" = "Number";
 "Number of clips" = "Number of clips";
+"OFF (STATIC)" = "OFF (STATIC)";
 "OFFICE CABINET IS MISSING A FILE." = "OFFICE CABINET IS MISSING A FILE.";
 "OFFICE CHECKSUM MISMATCH. NOTHING WAS INSTALLED." = "OFFICE CHECKSUM MISMATCH. NOTHING WAS INSTALLED.";
 "OFFICE DID NOT FINISH CONVERTING THIS DOCUMENT WITHIN 5 MINUTES. TRY AGAIN, OR CANCEL AND CHOOSE ANOTHER FORMAT." = "OFFICE DID NOT FINISH CONVERTING THIS DOCUMENT WITHIN 5 MINUTES. TRY AGAIN, OR CANCEL AND CHOOSE ANOTHER FORMAT.";
@@ -1774,6 +1783,7 @@
 "OUTPUT FORMAT" = "OUTPUT FORMAT";
 "OUTPUT-ONLY FORMAT." = "OUTPUT-ONLY FORMAT.";
 "OWNER/REPOSITORY OR GITHUB URL" = "OWNER/REPOSITORY OR GITHUB URL";
+"Off (Static)" = "Off (Static)";
 "Office cabinet is missing a file." = "Office cabinet is missing a file.";
 "Office checksum mismatch. Nothing was installed." = "Office checksum mismatch. Nothing was installed.";
 "Office could not convert this document to %@. %@" = "Office could not convert this document to %@. %@";
@@ -1864,6 +1874,7 @@
 "PDF preview bitmap could not be allocated." = "PDF preview bitmap could not be allocated.";
 "PDF → OFFICE LAYOUT" = "PDF → OFFICE LAYOUT";
 "PDF → Office layout" = "PDF → Office layout";
+"PERSON (BODY)" = "PERSON (BODY)";
 "PHOTOS" = "PHOTOS";
 "PICK A FOLDER YOU WORK IN. FRESH COPIES ARE SAVED BESIDE THE ORIGINALS BY DEFAULT." = "PICK A FOLDER YOU WORK IN. FRESH COPIES ARE SAVED BESIDE THE ORIGINALS BY DEFAULT.";
 "PIN" = "PIN";
@@ -1945,6 +1956,7 @@
 "Pasted text" = "Pasted text";
 "Pause" = "Pause";
 "Pause Nashi shortcuts in these applications" = "Pause Nashi shortcuts in these applications";
+"Person (Body)" = "Person (Body)";
 "Photo %@" = "Photo %@";
 "Photo %@ of %@…" = "Photo %@ of %@…";
 "Photo %@ of %lld…" = "Photo %@ of %lld…";
@@ -2303,6 +2315,7 @@
 "SMALLER FILES WITH LESS QUALITY LOSS." = "SMALLER FILES WITH LESS QUALITY LOSS.";
 "SMALLER FILES WITH STRONGER COMPRESSION." = "SMALLER FILES WITH STRONGER COMPRESSION.";
 "SMALLEST" = "SMALLEST";
+"SMOOTH MOTION" = "SMOOTH MOTION";
 "SOLID" = "SOLID";
 "SOME TOOLS COULD NOT BE DOWNLOADED. TRY AGAIN IN A FEW MINUTES." = "SOME TOOLS COULD NOT BE DOWNLOADED. TRY AGAIN IN A FEW MINUTES.";
 "SOUND AND HAPTIC FEEDBACK" = "SOUND AND HAPTIC FEEDBACK";
@@ -2340,6 +2353,7 @@
 "STROKE WIDTH" = "STROKE WIDTH";
 "STRONG" = "STRONG";
 "STYLE" = "STYLE";
+"SUBJECT TRACKING" = "SUBJECT TRACKING";
 "SUBTITLES" = "SUBTITLES";
 "SUBTLE ANIMATIONS" = "SUBTLE ANIMATIONS";
 "SVG EXTERNAL RESOURCES ARE NOT LOADED. EMBED THE RASTER IMAGE FIRST." = "SVG EXTERNAL RESOURCES ARE NOT LOADED. EMBED THE RASTER IMAGE FIRST.";
@@ -2488,6 +2502,7 @@
 "Smaller files with less quality loss." = "Smaller files with less quality loss.";
 "Smaller files with stronger compression." = "Smaller files with stronger compression.";
 "Smallest" = "Smallest";
+"Smooth motion" = "Smooth motion";
 "Solid" = "Solid";
 "Some tools could not be downloaded. Try again in a few minutes." = "Some tools could not be downloaded. Try again in a few minutes.";
 "Sound and haptic feedback" = "Sound and haptic feedback";
@@ -2530,6 +2545,7 @@
 "Stroke width" = "Stroke width";
 "Strong" = "Strong";
 "Style" = "Style";
+"Subject tracking" = "Subject tracking";
 "Subtitles" = "Subtitles";
 "Subtle animations" = "Subtle animations";
 "System" = "System";
@@ -2560,6 +2576,7 @@
 "THE CLIPPING EXCEEDS 200 MB." = "THE CLIPPING EXCEEDS 200 MB.";
 "THE CLIPPING HAS NO READABLE TEXT. INCLUDE ITS ORIGINAL RESOURCE FORK/APPLEDOUBLE SIDECAR, OR PASTE ITS TEXT INTO NASHI." = "THE CLIPPING HAS NO READABLE TEXT. INCLUDE ITS ORIGINAL RESOURCE FORK/APPLEDOUBLE SIDECAR, OR PASTE ITS TEXT INTO NASHI.";
 "THE COMPRESSED STREAM IS DAMAGED AND FAILS ITS INTEGRITY CHECK." = "THE COMPRESSED STREAM IS DAMAGED AND FAILS ITS INTEGRITY CHECK.";
+"THE CROP WINDOW AUTOMATICALLY FOLLOWS THE SELECTED SUBJECT WHILE KEEPING ITS SIZE AND ASPECT RATIO." = "THE CROP WINDOW AUTOMATICALLY FOLLOWS THE SELECTED SUBJECT WHILE KEEPING ITS SIZE AND ASPECT RATIO.";
 "THE DOCUMENT HAS NO EDITABLE BODY." = "THE DOCUMENT HAS NO EDITABLE BODY.";
 "THE DOCUMENT PACKAGE IS TOO LARGE OR CONTAINS DUPLICATE ENTRIES." = "THE DOCUMENT PACKAGE IS TOO LARGE OR CONTAINS DUPLICATE ENTRIES.";
 "THE DOCUMENT XML IS NOT SUPPORTED." = "THE DOCUMENT XML IS NOT SUPPORTED.";
@@ -2682,6 +2699,8 @@
 "TOOLS · WHILE DRAGGING" = "TOOLS · WHILE DRAGGING";
 "TOP" = "TOP";
 "TRACK NAME" = "TRACK NAME";
+"TRACKING HEAD…" = "TRACKING HEAD…";
+"TRACKING PERSON…" = "TRACKING PERSON…";
 "TRANSPARENT" = "TRANSPARENT";
 "TRANSPARENT BACKGROUNDS SAVE AS PNG TO KEEP THEIR TRANSPARENCY." = "TRANSPARENT BACKGROUNDS SAVE AS PNG TO KEEP THEIR TRANSPARENCY.";
 "TRIM" = "TRIM";
@@ -2742,6 +2761,7 @@
 "The crop rectangle must fit completely inside the %@ × %lld pixel image." = "The crop rectangle must fit completely inside the %@ × %lld pixel image.";
 "The crop rectangle must fit completely inside the %lld × %@ pixel image." = "The crop rectangle must fit completely inside the %lld × %@ pixel image.";
 "The crop rectangle must fit completely inside the %lld × %lld pixel image." = "The crop rectangle must fit completely inside the %lld × %lld pixel image.";
+"The crop window automatically follows the selected subject while keeping its size and aspect ratio." = "The crop window automatically follows the selected subject while keeping its size and aspect ratio.";
 "The document XML is not supported." = "The document XML is not supported.";
 "The document has no editable body." = "The document has no editable body.";
 "The document is missing %@" = "The document is missing %@";
@@ -2882,6 +2902,8 @@
 "Tools · while dragging" = "Tools · while dragging";
 "Top" = "Top";
 "Track name" = "Track name";
+"Tracking head…" = "Tracking head…";
+"Tracking person…" = "Tracking person…";
 "Transparent" = "Transparent";
 "Transparent backgrounds save as PNG to keep their transparency." = "Transparent backgrounds save as PNG to keep their transparency.";
 "Trim" = "Trim";
@@ -2920,6 +2942,7 @@
 "UPDATES ARE VERIFIED BEFORE INSTALLATION. YOUR SETTINGS AND RECENT HISTORY STAY WITH YOU." = "UPDATES ARE VERIFIED BEFORE INSTALLATION. YOUR SETTINGS AND RECENT HISTORY STAY WITH YOU.";
 "UPDATE…" = "UPDATE…";
 "UPDATING THE WEB DOWNLOADER…" = "UPDATING THE WEB DOWNLOADER…";
+"UPPER THIRD" = "UPPER THIRD";
 "UPSTREAM DOWNLOAD CHECKSUM MISMATCH. NOTHING WAS INSTALLED." = "UPSTREAM DOWNLOAD CHECKSUM MISMATCH. NOTHING WAS INSTALLED.";
 "UPSTREAM VERSIONS, LICENSES AND SOURCE LINKS" = "UPSTREAM VERSIONS, LICENSES AND SOURCE LINKS";
 "USE A REGULAR WRITABLE FOLDER FOR PORTABLE UPDATES." = "USE A REGULAR WRITABLE FOLDER FOR PORTABLE UPDATES.";
@@ -2961,6 +2984,7 @@
 "Updating the web downloader…" = "Updating the web downloader…";
 "Upgraded from Tangerine? macOS may still show the previous name. Choose this Nashi app when adding it to %@." = "Upgraded from Tangerine? macOS may still show the previous name. Choose this Nashi app when adding it to %@.";
 "Upgraded from Tangerine? macOS may still show the previous name. Choose this Nashi app when adding it to %lld." = "Upgraded from Tangerine? macOS may still show the previous name. Choose this Nashi app when adding it to %lld.";
+"Upper third" = "Upper third";
 "Upstream download checksum mismatch. Nothing was installed." = "Upstream download checksum mismatch. Nothing was installed.";
 "Upstream package has no regular %@ executable." = "Upstream package has no regular %@ executable.";
 "Upstream package has no regular %lld executable." = "Upstream package has no regular %lld executable.";

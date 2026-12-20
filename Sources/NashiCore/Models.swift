@@ -95,6 +95,17 @@ public struct VideoRedaction: Codable, Sendable {
     public init(rect: EditRect, start: Double = 0, end: Double? = nil) { self.rect=rect;self.start=start;self.end=end }
 }
 
+public enum VideoCropTrackingMode: String, Codable, Sendable, CaseIterable {
+    case off
+    case head
+    case person
+}
+
+public enum VideoCropFocusAnchor: String, Codable, Sendable, CaseIterable {
+    case center
+    case upperThird
+}
+
 public struct OperationOptions: Codable, Sendable {
     /// Optional source encoding for subtitle and TXT imports; nil preserves automatic detection.
     public var textEncoding: String? = nil
@@ -118,6 +129,10 @@ public struct OperationOptions: Codable, Sendable {
     public var width: Int? = nil
     public var height: Int? = nil
     public var crop: EditRect? = nil
+    public var cropTrackingMode: VideoCropTrackingMode = .off
+    public var cropFocusAnchor: VideoCropFocusAnchor = .upperThird
+    public var cropTrackingSmooth: Bool = true
+    public var cropMotionBlur: Bool = false
     public var rotation: Int = 0
     public var brightness: Double = 0
     public var contrast: Double = 1

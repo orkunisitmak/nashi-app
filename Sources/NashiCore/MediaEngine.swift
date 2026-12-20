@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 public struct MediaStream: Sendable, Equatable {
@@ -330,8 +331,60 @@ public enum MediaEngine {
         let requested = options.crop ?? EditRect(x: 0, y: 0, width: Double(options.width ?? width), height: Double(options.height ?? height))
         let rect = try pixelRect(requested, width: width, height: height)
         let out = try outputURL(input, ext: videoExtension(input), suffix: " Cropped", options: options)
-        let filter = "crop=\(rect.w):\(rect.h):\(rect.x):\(rect.y):exact=1,pad=ceil(iw/2)*2:ceil(ih/2)*2"
-        try render(keepingQuickTimeKeys(["-i", input.path, "-map", "0:v:0", "-map", "0:a:0?", "-vf", filter] + videoEncoding(out.pathExtension, quality: options.quality, copyAudio: true), info: info, ext: out.pathExtension, options: options), to: out, token: token, duration: info.duration, progress: progress)
+
+        var filter = "crop=\(rect.w):\(rect.h):\(rect.x):\(rect.y):exact=1,pad=ceil(iw/2)*2:ceil(ih/2)*2"
+        var sendcmdTempDir: URL?
+        defer {
+            if let sendcmdTempDir { try? FileManager.default.removeItem(at: sendcmdTempDir) }
+        }
+        var encodeProgress: ProgressHandler = progress
+
+        if options.cropTrackingMode != .off {
+            let trackSamples = try VideoCropTracker.analyze(
+                input: input,
+                duration: info.duration,
+                videoWidth: width,
+                videoHeight: height,
+                cropWidth: rect.w,
+                cropHeight: rect.h,
+                initialOrigin: CGPoint(x: rect.x, y: rect.y),
+                mode: options.cropTrackingMode,
+                anchor: options.cropFocusAnchor,
+                smooth: options.cropTrackingSmooth,
+                token: token,
+                progress: { value, label in
+                    progress(OperationProgress.map(value, from: 0, to: 0.35), label)
+                }
+            )
+            if !trackSamples.isEmpty {
+                let nativeStep = 1.0 / min(60.0, max(24.0, video.frameRate ?? 30.0))
+                let finalSamples = options.cropTrackingSmooth
+                    ? VideoCropTracker.interpolateSamples(
+                        trackSamples,
+                        maxX: Double(max(0, width - rect.w)),
+                        maxY: Double(max(0, height - rect.h)),
+                        stepSeconds: nativeStep
+                    )
+                    : trackSamples
+                let script = VideoCropTracker.sendcmdContents(for: finalSamples)
+                if !script.isEmpty {
+                    let tempDir = try OutputFiles.temporaryDirectory()
+                    sendcmdTempDir = tempDir
+                    let cmdURL = tempDir.appendingPathComponent("crop-track.cmd")
+                    try script.write(to: cmdURL, atomically: true, encoding: .utf8)
+                    let escaped = VideoCropTracker.escapeFFmpegFilterPath(cmdURL.path)
+                    let startX = Int((finalSamples.first?.x ?? Double(rect.x)).rounded())
+                    let startY = Int((finalSamples.first?.y ?? Double(rect.y)).rounded())
+                    let blurSuffix = options.cropMotionBlur ? ",tmix=frames=3:weights='1 6 1'" : ""
+                    filter = "sendcmd=f=\(escaped),crop@nashi_crop=\(rect.w):\(rect.h):\(startX):\(startY):exact=1,pad=ceil(iw/2)*2:ceil(ih/2)*2\(blurSuffix)"
+                }
+            }
+            encodeProgress = { value, label in
+                progress(OperationProgress.map(value, from: 0.35, to: 1), label)
+            }
+        }
+
+        try render(keepingQuickTimeKeys(["-i", input.path, "-map", "0:v:0", "-map", "0:a:0?", "-vf", filter] + videoEncoding(out.pathExtension, quality: options.quality, copyAudio: true), info: info, ext: out.pathExtension, options: options), to: out, token: token, duration: info.duration, progress: encodeProgress)
         return [out]
     }
 

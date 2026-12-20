@@ -417,6 +417,7 @@
 "CANVAS" = "CANEVAS";
 "CANVAS HEIGHT" = "HAUTEUR DU CANEVAS";
 "CANVAS WIDTH" = "LARGEUR DU CANEVAS";
+"CENTER" = "CENTRE";
 "CHANGE SPEED" = "CHANGER LA VITESSE";
 "CHANGE SPEED · NASHI" = "CHANGER LA VITESSE · NASHI";
 "CHANGE VIDEO SPEED" = "CHANGER LA VITESSE DE LA VIDÉO";
@@ -623,6 +624,7 @@
 "Canvas" = "Canevas";
 "Canvas height" = "Hauteur du canevas";
 "Canvas width" = "Largeur du canevas";
+"Center" = "Centre";
 "Change Speed" = "Changer la vitesse";
 "Change Speed · Nashi" = "Changer la vitesse · Nashi";
 "Change Video Speed" = "Changer la vitesse de la vidéo";
@@ -1187,6 +1189,7 @@
 "FORMAT PREFERENCES" = "PRÉFÉRENCES DE FORMAT";
 "FORMATS" = "FORMATS";
 "FRAME IMAGE" = "ENCADRER L’IMAGE";
+"FRAME POSITION" = "POSITION DANS LE CADRE";
 "FRAME RATE" = "FRÉQUENCE D’IMAGES";
 "FRAME TIMING AND REPEAT COUNT ARE PRESERVED." = "LE MINUTAGE DES IMAGES ET LE NOMBRE DE RÉPÉTITIONS SONT CONSERVÉS.";
 "FREE" = "LIBRE";
@@ -1273,6 +1276,7 @@
 "Frame Image" = "Encadrer l’image";
 "Frame at %@ seconds" = "Image à la seconde %@";
 "Frame at %lld seconds" = "Image à la seconde %lld";
+"Frame position" = "Position dans le cadre";
 "Frame rate" = "Fréquence d’images";
 "Frame timing and repeat count are preserved." = "Le minutage des images et le nombre de répétitions sont conservés.";
 "Free" = "Libre";
@@ -1318,6 +1322,7 @@
 "Gradient end" = "Fin du dégradé";
 "Grain" = "Grain";
 "Grid" = "Grille";
+"HEAD" = "TÊTE";
 "HEIGHT" = "HAUTEUR";
 "HELLO" = "BONJOUR";
 "HIDDEN" = "MASQUÉ";
@@ -1328,6 +1333,7 @@
 "HOLD A KEY WHILE DRAGGING IN FINDER" = "MAINTENEZ UNE TOUCHE EN FAISANT GLISSER DANS LE FINDER";
 "HOME" = "ACCUEIL";
 "HUE" = "TEINTE";
+"Head" = "Tête";
 "Height" = "Hauteur";
 "Hello" = "Bonjour";
 "Hidden" = "Masqué";
@@ -1551,6 +1557,7 @@
 "MIDDLE THIRD" = "TIERS CENTRAL";
 "MONO" = "MONO";
 "MONOSPACED" = "MONOCHASSE";
+"MOTION BLUR" = "FLOU DE MOUVEMENT";
 "MOVE" = "DÉPLACER";
 "MOVE & SHARE" = "DÉPLACER ET PARTAGER";
 "MOVE DOWN" = "DÉPLACER VERS LE BAS";
@@ -1602,6 +1609,7 @@
 "Middle third" = "Tiers central";
 "Mono" = "Mono";
 "Monospaced" = "Monochasse";
+"Motion blur" = "Flou de mouvement";
 "Move" = "Déplacer";
 "Move & share" = "Déplacer et partager";
 "Move Here" = "Déplacer ici";
@@ -1736,6 +1744,7 @@
 "Nothing here yet. Paste something or make your first fresh copy." = "Rien ici pour l’instant. Collez quelque chose ou créez votre première copie.";
 "Number" = "Numéro";
 "Number of clips" = "Nombre de clips";
+"OFF (STATIC)" = "DÉSACTIVÉ (FIXE)";
 "OFFICE CABINET IS MISSING A FILE." = "IL MANQUE UN FICHIER DANS LE CABINET OFFICE.";
 "OFFICE CHECKSUM MISMATCH. NOTHING WAS INSTALLED." = "SOMME DE CONTRÔLE OFFICE INCORRECTE. RIEN N’A ÉTÉ INSTALLÉ.";
 "OFFICE DID NOT FINISH CONVERTING THIS DOCUMENT WITHIN 5 MINUTES. TRY AGAIN, OR CANCEL AND CHOOSE ANOTHER FORMAT." = "OFFICE N’A PAS TERMINÉ LA CONVERSION DE CE DOCUMENT EN 5 MINUTES. RÉESSAYEZ, OU ANNULEZ ET CHOISISSEZ UN AUTRE FORMAT.";
@@ -1774,6 +1783,7 @@
 "OUTPUT FORMAT" = "FORMAT DE SORTIE";
 "OUTPUT-ONLY FORMAT." = "FORMAT DE SORTIE UNIQUEMENT.";
 "OWNER/REPOSITORY OR GITHUB URL" = "PROPRIÉTAIRE/DÉPÔT OU URL GITHUB";
+"Off (Static)" = "Désactivé (Fixe)";
 "Office cabinet is missing a file." = "Il manque un fichier dans le cabinet Office.";
 "Office checksum mismatch. Nothing was installed." = "Somme de contrôle Office incorrecte. Rien n’a été installé.";
 "Office could not convert this document to %@. %@" = "Office n’a pas pu convertir ce document en %@. %@";
@@ -1864,6 +1874,7 @@
 "PDF preview bitmap could not be allocated." = "Impossible d’allouer le bitmap de l’aperçu PDF.";
 "PDF → OFFICE LAYOUT" = "MISE EN PAGE PDF → OFFICE";
 "PDF → Office layout" = "Mise en page PDF → Office";
+"PERSON (BODY)" = "PERSONNE (CORPS)";
 "PHOTOS" = "PHOTOS";
 "PICK A FOLDER YOU WORK IN. FRESH COPIES ARE SAVED BESIDE THE ORIGINALS BY DEFAULT." = "CHOISISSEZ UN DOSSIER DANS LEQUEL VOUS TRAVAILLEZ. PAR DÉFAUT, LES NOUVELLES COPIES SONT ENREGISTRÉES À CÔTÉ DES ORIGINAUX.";
 "PIN" = "ÉPINGLER";
@@ -1945,6 +1956,7 @@
 "Pasted text" = "Texte collé";
 "Pause" = "Pause";
 "Pause Nashi shortcuts in these applications" = "Pause Nashi shortcuts in these applications";
+"Person (Body)" = "Personne (Corps)";
 "Photo %@" = "Photo %@";
 "Photo %@ of %@…" = "Photo %@ sur %@…";
 "Photo %@ of %lld…" = "Photo %@ sur %lld…";
@@ -2303,6 +2315,7 @@
 "SMALLER FILES WITH LESS QUALITY LOSS." = "DES FICHIERS PLUS LÉGERS AVEC MOINS DE PERTE DE QUALITÉ.";
 "SMALLER FILES WITH STRONGER COMPRESSION." = "DES FICHIERS PLUS LÉGERS AVEC UNE COMPRESSION PLUS FORTE.";
 "SMALLEST" = "LE PLUS PETIT";
+"SMOOTH MOTION" = "MOUVEMENT FLUIDE";
 "SOLID" = "PLEIN";
 "SOME TOOLS COULD NOT BE DOWNLOADED. TRY AGAIN IN A FEW MINUTES." = "CERTAINS OUTILS N’ONT PAS PU ÊTRE TÉLÉCHARGÉS. RÉESSAYEZ DANS QUELQUES MINUTES.";
 "SOUND AND HAPTIC FEEDBACK" = "RETOUR SONORE ET HAPTIQUE";
@@ -2340,6 +2353,7 @@
 "STROKE WIDTH" = "ÉPAISSEUR DU TRAIT";
 "STRONG" = "FORTE";
 "STYLE" = "STYLE";
+"SUBJECT TRACKING" = "SUIVI DU SUJET";
 "SUBTITLES" = "SOUS-TITRES";
 "SUBTLE ANIMATIONS" = "ANIMATIONS DISCRÈTES";
 "SVG EXTERNAL RESOURCES ARE NOT LOADED. EMBED THE RASTER IMAGE FIRST." = "LES RESSOURCES EXTERNES DU SVG NE SONT PAS CHARGÉES. INTÉGREZ D’ABORD L’IMAGE MATRICIELLE.";
@@ -2488,6 +2502,7 @@
 "Smaller files with less quality loss." = "Des fichiers plus légers avec moins de perte de qualité.";
 "Smaller files with stronger compression." = "Des fichiers plus légers avec une compression plus forte.";
 "Smallest" = "Le plus petit";
+"Smooth motion" = "Mouvement fluide";
 "Solid" = "Plein";
 "Some tools could not be downloaded. Try again in a few minutes." = "Certains outils n’ont pas pu être téléchargés. Réessayez dans quelques minutes.";
 "Sound and haptic feedback" = "Retour sonore et haptique";
@@ -2530,6 +2545,7 @@
 "Stroke width" = "Épaisseur du trait";
 "Strong" = "Forte";
 "Style" = "Style";
+"Subject tracking" = "Suivi du sujet";
 "Subtitles" = "Sous-titres";
 "Subtle animations" = "Animations discrètes";
 "System" = "Système";
@@ -2560,6 +2576,7 @@
 "THE CLIPPING EXCEEDS 200 MB." = "LE FRAGMENT DÉPASSE 200 MO.";
 "THE CLIPPING HAS NO READABLE TEXT. INCLUDE ITS ORIGINAL RESOURCE FORK/APPLEDOUBLE SIDECAR, OR PASTE ITS TEXT INTO NASHI." = "LE FRAGMENT NE CONTIENT AUCUN TEXTE LISIBLE. INCLUEZ SON FICHIER ANNEXE D’ORIGINE (RESOURCE FORK/APPLEDOUBLE) OU COLLEZ SON TEXTE DANS NASHI.";
 "THE COMPRESSED STREAM IS DAMAGED AND FAILS ITS INTEGRITY CHECK." = "LE FLUX COMPRESSÉ EST ENDOMMAGÉ ET ÉCHOUE AU CONTRÔLE D’INTÉGRITÉ.";
+"THE CROP WINDOW AUTOMATICALLY FOLLOWS THE SELECTED SUBJECT WHILE KEEPING ITS SIZE AND ASPECT RATIO." = "LA ZONE DE RECADRAGE SUIT AUTOMATIQUEMENT LE SUJET SÉLECTIONNÉ TOUT EN CONSERVANT SA TAILLE ET SES PROPORTIONS.";
 "THE DOCUMENT HAS NO EDITABLE BODY." = "LE DOCUMENT N’A PAS DE CORPS MODIFIABLE.";
 "THE DOCUMENT PACKAGE IS TOO LARGE OR CONTAINS DUPLICATE ENTRIES." = "LE PAQUET DU DOCUMENT EST TROP VOLUMINEUX OU CONTIENT DES ENTRÉES EN DOUBLE.";
 "THE DOCUMENT XML IS NOT SUPPORTED." = "LE XML DU DOCUMENT N’EST PAS PRIS EN CHARGE.";
@@ -2682,6 +2699,8 @@
 "TOOLS · WHILE DRAGGING" = "OUTILS · PENDANT LE GLISSEMENT";
 "TOP" = "HAUT";
 "TRACK NAME" = "NOM DE LA PISTE";
+"TRACKING HEAD…" = "SUIVI DE LA TÊTE…";
+"TRACKING PERSON…" = "SUIVI DE LA PERSONNE…";
 "TRANSPARENT" = "TRANSPARENT";
 "TRANSPARENT BACKGROUNDS SAVE AS PNG TO KEEP THEIR TRANSPARENCY." = "LES ARRIÈRE-PLANS TRANSPARENTS SONT ENREGISTRÉS EN PNG POUR CONSERVER LEUR TRANSPARENCE.";
 "TRIM" = "ÉLAGUER";
@@ -2742,6 +2761,7 @@
 "The crop rectangle must fit completely inside the %@ × %lld pixel image." = "Le rectangle de recadrage doit tenir entièrement dans l’image de %@ × %lld pixels.";
 "The crop rectangle must fit completely inside the %lld × %@ pixel image." = "Le rectangle de recadrage doit tenir entièrement dans l’image de %lld × %@ pixels.";
 "The crop rectangle must fit completely inside the %lld × %lld pixel image." = "Le rectangle de recadrage doit tenir entièrement dans l’image de %lld × %lld pixels.";
+"The crop window automatically follows the selected subject while keeping its size and aspect ratio." = "La zone de recadrage suit automatiquement le sujet sélectionné tout en conservant sa taille et ses proportions.";
 "The document XML is not supported." = "Le XML du document n’est pas pris en charge.";
 "The document has no editable body." = "Le document n’a pas de corps modifiable.";
 "The document is missing %@" = "Il manque %@ au document";
@@ -2882,6 +2902,8 @@
 "Tools · while dragging" = "Outils · pendant le glissement";
 "Top" = "Haut";
 "Track name" = "Nom de la piste";
+"Tracking head…" = "Suivi de la tête…";
+"Tracking person…" = "Suivi de la personne…";
 "Transparent" = "Transparent";
 "Transparent backgrounds save as PNG to keep their transparency." = "Les arrière-plans transparents sont enregistrés en PNG pour conserver leur transparence.";
 "Trim" = "Élaguer";
@@ -2920,6 +2942,7 @@
 "UPDATES ARE VERIFIED BEFORE INSTALLATION. YOUR SETTINGS AND RECENT HISTORY STAY WITH YOU." = "LES MISES À JOUR SONT VÉRIFIÉES AVANT L’INSTALLATION. VOS RÉGLAGES ET VOTRE HISTORIQUE RÉCENT SONT CONSERVÉS.";
 "UPDATE…" = "METTRE À JOUR…";
 "UPDATING THE WEB DOWNLOADER…" = "MISE À JOUR DU TÉLÉCHARGEUR WEB…";
+"UPPER THIRD" = "TIERS SUPÉRIEUR";
 "UPSTREAM DOWNLOAD CHECKSUM MISMATCH. NOTHING WAS INSTALLED." = "SOMME DE CONTRÔLE DU TÉLÉCHARGEMENT AMONT INCORRECTE. RIEN N’A ÉTÉ INSTALLÉ.";
 "UPSTREAM VERSIONS, LICENSES AND SOURCE LINKS" = "VERSIONS AMONT, LICENCES ET LIENS VERS LES SOURCES";
 "USE A REGULAR WRITABLE FOLDER FOR PORTABLE UPDATES." = "UTILISEZ UN DOSSIER ORDINAIRE ACCESSIBLE EN ÉCRITURE POUR LES MISES À JOUR PORTABLES.";
@@ -2961,6 +2984,7 @@
 "Updating the web downloader…" = "Mise à jour du téléchargeur web…";
 "Upgraded from Tangerine? macOS may still show the previous name. Choose this Nashi app when adding it to %@." = "Vous venez de Tangerine ? macOS peut encore afficher l’ancien nom. Choisissez cette app Nashi en l’ajoutant à %@.";
 "Upgraded from Tangerine? macOS may still show the previous name. Choose this Nashi app when adding it to %lld." = "Vous venez de Tangerine ? macOS peut encore afficher l’ancien nom. Choisissez cette app Nashi en l’ajoutant à %lld.";
+"Upper third" = "Tiers supérieur";
 "Upstream download checksum mismatch. Nothing was installed." = "Somme de contrôle du téléchargement amont incorrecte. Rien n’a été installé.";
 "Upstream package has no regular %@ executable." = "Le paquet amont ne contient pas d’exécutable %@ ordinaire.";
 "Upstream package has no regular %lld executable." = "Le paquet amont ne contient pas d’exécutable %lld ordinaire.";

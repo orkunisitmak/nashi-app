@@ -1540,5 +1540,17 @@
   "Size": "Boyut",
   "Size may lower the resolution.": "Boyut önceliği çözünürlüğü düşürebilir.",
   "Quality keeps the resolution.": "Kalite önceliği çözünürlüğü korur.",
-  "This size can't be reached without lowering the resolution. Choose a larger target or Size priority.": "Bu boyuta çözünürlüğü düşürmeden inilemiyor. Daha büyük bir hedef ya da Boyut önceliği seç."
+  "This size can't be reached without lowering the resolution. Choose a larger target or Size priority.": "Bu boyuta çözünürlüğü düşürmeden inilemiyor. Daha büyük bir hedef ya da Boyut önceliği seç.",
+  "Subject tracking": "Takip modu",
+  "Off (Static)": "Kapalı (Sabit)",
+  "Head": "Kafa",
+  "Person (Body)": "Kişi (Gövde)",
+  "Frame position": "Kadraj konumu",
+  "Upper third": "Üst üçte bir",
+  "Smooth motion": "Yumuşak hareket",
+  "Motion blur": "Hareket bulanıklığı",
+  "Center": "Orta",
+  "Tracking head…": "Kafa takip ediliyor…",
+  "Tracking person…": "Kişi takip ediliyor…",
+  "The crop window automatically follows the selected subject while keeping its size and aspect ratio.": "Kırpma alanı, boyutunu ve en boy oranını koruyarak seçilen kişiyi veya kafayı otomatik takip eder."
 }

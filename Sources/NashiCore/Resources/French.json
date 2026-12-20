@@ -1535,5 +1535,17 @@
   "Size": "Taille",
   "Size may lower the resolution.": "La priorité Taille peut réduire la résolution.",
   "Quality keeps the resolution.": "La priorité Qualité conserve la résolution.",
-  "This size can't be reached without lowering the resolution. Choose a larger target or Size priority.": "Impossible d’atteindre cette taille sans réduire la résolution. Choisissez une cible plus grande ou la priorité Taille."
+  "This size can't be reached without lowering the resolution. Choose a larger target or Size priority.": "Impossible d’atteindre cette taille sans réduire la résolution. Choisissez une cible plus grande ou la priorité Taille.",
+  "Subject tracking": "Suivi du sujet",
+  "Off (Static)": "Désactivé (Fixe)",
+  "Head": "Tête",
+  "Person (Body)": "Personne (Corps)",
+  "Frame position": "Position dans le cadre",
+  "Upper third": "Tiers supérieur",
+  "Smooth motion": "Mouvement fluide",
+  "Motion blur": "Flou de mouvement",
+  "Center": "Centre",
+  "Tracking head…": "Suivi de la tête…",
+  "Tracking person…": "Suivi de la personne…",
+  "The crop window automatically follows the selected subject while keeping its size and aspect ratio.": "La zone de recadrage suit automatiquement le sujet sélectionné tout en conservant sa taille et ses proportions."
 }

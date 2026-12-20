@@ -417,6 +417,7 @@
 "CANVAS" = "TUVAL";
 "CANVAS HEIGHT" = "TUVAL YÜKSEKLİĞİ";
 "CANVAS WIDTH" = "TUVAL GENİŞLİĞİ";
+"CENTER" = "ORTA";
 "CHANGE SPEED" = "HIZI DEĞİŞTİR";
 "CHANGE SPEED · NASHI" = "HIZI DEĞİŞTİR · NASHI";
 "CHANGE VIDEO SPEED" = "VİDEO HIZINI DEĞİŞTİR";
@@ -623,6 +624,7 @@
 "Canvas" = "Tuval";
 "Canvas height" = "Tuval yüksekliği";
 "Canvas width" = "Tuval genişliği";
+"Center" = "Orta";
 "Change Speed" = "Hızı Değiştir";
 "Change Speed · Nashi" = "Hızı Değiştir · Nashi";
 "Change Video Speed" = "Video Hızını Değiştir";
@@ -1187,6 +1189,7 @@
 "FORMAT PREFERENCES" = "BİÇİM TERCİHLERİ";
 "FORMATS" = "BİÇİMLER";
 "FRAME IMAGE" = "ÇERÇEVE EKLE";
+"FRAME POSITION" = "KADRAJ KONUMU";
 "FRAME RATE" = "KARE HIZI";
 "FRAME TIMING AND REPEAT COUNT ARE PRESERVED." = "KARE SÜRELERİ VE TEKRAR SAYISI KORUNUR.";
 "FREE" = "SERBEST";
@@ -1273,6 +1276,7 @@
 "Frame Image" = "Çerçeve Ekle";
 "Frame at %@ seconds" = "%@ saniyedeki kare";
 "Frame at %lld seconds" = "%lld saniyedeki kare";
+"Frame position" = "Kadraj konumu";
 "Frame rate" = "Kare hızı";
 "Frame timing and repeat count are preserved." = "Kare süreleri ve tekrar sayısı korunur.";
 "Free" = "Serbest";
@@ -1318,6 +1322,7 @@
 "Gradient end" = "Geçişin bitiş rengi";
 "Grain" = "Gren";
 "Grid" = "Izgara";
+"HEAD" = "KAFA";
 "HEIGHT" = "YÜKSEKLİK";
 "HELLO" = "MERHABA";
 "HIDDEN" = "GİZLİ";
@@ -1328,6 +1333,7 @@
 "HOLD A KEY WHILE DRAGGING IN FINDER" = "FINDER'DA SÜRÜKLERKEN BİR KISAYOL TUŞUNA BAS";
 "HOME" = "ANA SAYFA";
 "HUE" = "RENK TONU";
+"Head" = "Kafa";
 "Height" = "Yükseklik";
 "Hello" = "Merhaba";
 "Hidden" = "Gizli";
@@ -1551,6 +1557,7 @@
 "MIDDLE THIRD" = "ORTA ÜÇTE BİR";
 "MONO" = "MONO";
 "MONOSPACED" = "EŞ ARALIKLI";
+"MOTION BLUR" = "HAREKET BULANIKLIĞI";
 "MOVE" = "TAŞI";
 "MOVE & SHARE" = "TAŞI VE PAYLAŞ";
 "MOVE DOWN" = "AŞAĞI TAŞI";
@@ -1602,6 +1609,7 @@
 "Middle third" = "Orta üçte bir";
 "Mono" = "Mono";
 "Monospaced" = "Eş aralıklı";
+"Motion blur" = "Hareket bulanıklığı";
 "Move" = "Taşı";
 "Move & share" = "Taşı ve paylaş";
 "Move Here" = "Buraya Taşı";
@@ -1736,6 +1744,7 @@
 "Nothing here yet. Paste something or make your first fresh copy." = "Burada henüz bir şey yok. Bir dosya yapıştır veya ilk kopyanı oluştur.";
 "Number" = "Numara";
 "Number of clips" = "Klip sayısı";
+"OFF (STATIC)" = "KAPALI (SABİT)";
 "OFFICE CABINET IS MISSING A FILE." = "OFFICE PAKETİNDE BİR DOSYA EKSİK.";
 "OFFICE CHECKSUM MISMATCH. NOTHING WAS INSTALLED." = "OFFICE SAĞLAMA TOPLAMI EŞLEŞMİYOR. HİÇBİR ŞEY KURULMADI.";
 "OFFICE DID NOT FINISH CONVERTING THIS DOCUMENT WITHIN 5 MINUTES. TRY AGAIN, OR CANCEL AND CHOOSE ANOTHER FORMAT." = "OFFICE BU BELGEYİ 5 DAKİKA İÇİNDE DÖNÜŞTÜREMEDİ. YENİDEN DENE YA DA İPTAL EDİP BAŞKA BİR BİÇİM SEÇ.";
@@ -1774,6 +1783,7 @@
 "OUTPUT FORMAT" = "ÇIKTI BİÇİMİ";
 "OUTPUT-ONLY FORMAT." = "YALNIZCA ÇIKTI BİÇİMİ.";
 "OWNER/REPOSITORY OR GITHUB URL" = "KULLANICI/DEPO VEYA GITHUB ADRESİ";
+"Off (Static)" = "Kapalı (Sabit)";
 "Office cabinet is missing a file." = "Office paketinde bir dosya eksik.";
 "Office checksum mismatch. Nothing was installed." = "Office sağlama toplamı eşleşmiyor. Hiçbir şey kurulmadı.";
 "Office could not convert this document to %@. %@" = "Office bu belgeyi %@ biçimine dönüştüremedi. %@";
@@ -1864,6 +1874,7 @@
 "PDF preview bitmap could not be allocated." = "PDF önizlemesi için bellek ayrılamadı.";
 "PDF → OFFICE LAYOUT" = "PDF → OFFICE DÜZENİ";
 "PDF → Office layout" = "PDF → Office düzeni";
+"PERSON (BODY)" = "KİŞİ (GÖVDE)";
 "PHOTOS" = "FOTOĞRAFLAR";
 "PICK A FOLDER YOU WORK IN. FRESH COPIES ARE SAVED BESIDE THE ORIGINALS BY DEFAULT." = "ÇALIŞTIĞIN BİR KLASÖRÜ SEÇ. YENİ KOPYALAR VARSAYILAN OLARAK ORİJİNALLERİN YANINA KAYDEDİLİR.";
 "PIN" = "SABİTLE";
@@ -1945,6 +1956,7 @@
 "Pasted text" = "Yapıştırılan metin";
 "Pause" = "Duraklat";
 "Pause Nashi shortcuts in these applications" = "Bu uygulamalarda Nashi kısayollarını duraklat";
+"Person (Body)" = "Kişi (Gövde)";
 "Photo %@" = "Fotoğraf %@";
 "Photo %@ of %@…" = "Fotoğraf %@/%@…";
 "Photo %@ of %lld…" = "Fotoğraf %@/%lld…";
@@ -2303,6 +2315,7 @@
 "SMALLER FILES WITH LESS QUALITY LOSS." = "DAHA AZ KALİTE KAYBIYLA DAHA KÜÇÜK DOSYALAR.";
 "SMALLER FILES WITH STRONGER COMPRESSION." = "DAHA GÜÇLÜ SIKIŞTIRMAYLA DAHA KÜÇÜK DOSYALAR.";
 "SMALLEST" = "EN KÜÇÜK";
+"SMOOTH MOTION" = "YUMUŞAK HAREKET";
 "SOLID" = "DÜZ";
 "SOME TOOLS COULD NOT BE DOWNLOADED. TRY AGAIN IN A FEW MINUTES." = "BAZI ARAÇLAR İNDİRİLEMEDİ. BİRKAÇ DAKİKA SONRA TEKRAR DENE.";
 "SOUND AND HAPTIC FEEDBACK" = "SES VE DOKUNSAL GERİ BİLDİRİM";
@@ -2340,6 +2353,7 @@
 "STROKE WIDTH" = "ÇİZGİ KALINLIĞI";
 "STRONG" = "GÜÇLÜ";
 "STYLE" = "STİL";
+"SUBJECT TRACKING" = "TAKİP MODU";
 "SUBTITLES" = "ALTYAZILAR";
 "SUBTLE ANIMATIONS" = "HAFİF ANİMASYONLAR";
 "SVG EXTERNAL RESOURCES ARE NOT LOADED. EMBED THE RASTER IMAGE FIRST." = "SVG DIŞ KAYNAKLARI YÜKLENMEZ. ÖNCE GÖRSELİ SVG DOSYASINA GÖM.";
@@ -2488,6 +2502,7 @@
 "Smaller files with less quality loss." = "Daha az kalite kaybıyla daha küçük dosyalar.";
 "Smaller files with stronger compression." = "Daha güçlü sıkıştırmayla daha küçük dosyalar.";
 "Smallest" = "En küçük";
+"Smooth motion" = "Yumuşak hareket";
 "Solid" = "Düz";
 "Some tools could not be downloaded. Try again in a few minutes." = "Bazı araçlar indirilemedi. Birkaç dakika sonra tekrar dene.";
 "Sound and haptic feedback" = "Ses ve dokunsal geri bildirim";
@@ -2530,6 +2545,7 @@
 "Stroke width" = "Çizgi kalınlığı";
 "Strong" = "Güçlü";
 "Style" = "Stil";
+"Subject tracking" = "Takip modu";
 "Subtitles" = "Altyazılar";
 "Subtle animations" = "Hafif animasyonlar";
 "System" = "Sistem";
@@ -2560,6 +2576,7 @@
 "THE CLIPPING EXCEEDS 200 MB." = "METİN KIRPINTISI 200 MB'I AŞIYOR.";
 "THE CLIPPING HAS NO READABLE TEXT. INCLUDE ITS ORIGINAL RESOURCE FORK/APPLEDOUBLE SIDECAR, OR PASTE ITS TEXT INTO NASHI." = "METİN KIRPINTISINDA OKUNABİLİR METİN YOK. ORİJİNAL RESOURCE FORK/APPLEDOUBLE DOSYASINI DA EKLE VEYA METNİNİ NASHI'YE YAPIŞTIR.";
 "THE COMPRESSED STREAM IS DAMAGED AND FAILS ITS INTEGRITY CHECK." = "SIKIŞTIRILMIŞ VERİ BOZUK VE BÜTÜNLÜK DENETİMİNDEN GEÇMİYOR.";
+"THE CROP WINDOW AUTOMATICALLY FOLLOWS THE SELECTED SUBJECT WHILE KEEPING ITS SIZE AND ASPECT RATIO." = "KIRPMA ALANI, BOYUTUNU VE EN BOY ORANINI KORUYARAK SEÇİLEN KİŞİYİ VEYA KAFAYI OTOMATİK TAKİP EDER.";
 "THE DOCUMENT HAS NO EDITABLE BODY." = "BELGEDE DÜZENLENEBİLİR BİR İÇERİK YOK.";
 "THE DOCUMENT PACKAGE IS TOO LARGE OR CONTAINS DUPLICATE ENTRIES." = "BELGE PAKETİ ÇOK BÜYÜK VEYA YİNELENEN ÖĞELER İÇERİYOR.";
 "THE DOCUMENT XML IS NOT SUPPORTED." = "BELGENİN XML İÇERİĞİ DESTEKLENMİYOR.";
@@ -2682,6 +2699,8 @@
 "TOOLS · WHILE DRAGGING" = "ARAÇLAR · SÜRÜKLERKEN";
 "TOP" = "ÜST";
 "TRACK NAME" = "İZ ADI";
+"TRACKING HEAD…" = "KAFA TAKİP EDİLİYOR…";
+"TRACKING PERSON…" = "KİŞİ TAKİP EDİLİYOR…";
 "TRANSPARENT" = "ŞEFFAF";
 "TRANSPARENT BACKGROUNDS SAVE AS PNG TO KEEP THEIR TRANSPARENCY." = "ŞEFFAF ARKA PLANLAR, ŞEFFAFLIĞI KORUMAK İÇİN PNG OLARAK KAYDEDİLİR.";
 "TRIM" = "KIRP";
@@ -2742,6 +2761,7 @@
 "The crop rectangle must fit completely inside the %@ × %lld pixel image." = "Kırpma alanı %@ × %lld piksellik görselin tamamen içinde kalmalı.";
 "The crop rectangle must fit completely inside the %lld × %@ pixel image." = "Kırpma alanı %lld × %@ piksellik görselin tamamen içinde kalmalı.";
 "The crop rectangle must fit completely inside the %lld × %lld pixel image." = "Kırpma alanı %lld × %lld piksellik görselin tamamen içinde kalmalı.";
+"The crop window automatically follows the selected subject while keeping its size and aspect ratio." = "Kırpma alanı, boyutunu ve en boy oranını koruyarak seçilen kişiyi veya kafayı otomatik takip eder.";
 "The document XML is not supported." = "Belgenin XML içeriği desteklenmiyor.";
 "The document has no editable body." = "Belgede düzenlenebilir bir içerik yok.";
 "The document is missing %@" = "Belgede şu öğe eksik: %@";
@@ -2882,6 +2902,8 @@
 "Tools · while dragging" = "Araçlar · sürüklerken";
 "Top" = "Üst";
 "Track name" = "İz adı";
+"Tracking head…" = "Kafa takip ediliyor…";
+"Tracking person…" = "Kişi takip ediliyor…";
 "Transparent" = "Şeffaf";
 "Transparent backgrounds save as PNG to keep their transparency." = "Şeffaf arka planlar, şeffaflığı korumak için PNG olarak kaydedilir.";
 "Trim" = "Kırp";
@@ -2920,6 +2942,7 @@
 "UPDATES ARE VERIFIED BEFORE INSTALLATION. YOUR SETTINGS AND RECENT HISTORY STAY WITH YOU." = "GÜNCELLEMELER KURULMADAN ÖNCE DOĞRULANIR. AYARLARIN VE SON İŞLEM GEÇMİŞİN KORUNUR.";
 "UPDATE…" = "GÜNCELLE…";
 "UPDATING THE WEB DOWNLOADER…" = "WEB İNDİRİCİ GÜNCELLENİYOR…";
+"UPPER THIRD" = "ÜST ÜÇTE BİR";
 "UPSTREAM DOWNLOAD CHECKSUM MISMATCH. NOTHING WAS INSTALLED." = "İNDİRİLEN ARACIN SAĞLAMA TOPLAMI EŞLEŞMİYOR. HİÇBİR ŞEY KURULMADI.";
 "UPSTREAM VERSIONS, LICENSES AND SOURCE LINKS" = "ARAÇ SÜRÜMLERİ, LİSANSLAR VE KAYNAK BAĞLANTILARI";
 "USE A REGULAR WRITABLE FOLDER FOR PORTABLE UPDATES." = "TAŞINABİLİR GÜNCELLEMELER İÇİN YAZILABİLİR, NORMAL BİR KLASÖR KULLAN.";
@@ -2961,6 +2984,7 @@
 "Updating the web downloader…" = "Web indirici güncelleniyor…";
 "Upgraded from Tangerine? macOS may still show the previous name. Choose this Nashi app when adding it to %@." = "Tangerine'den mi geçtin? macOS eski adı gösterebilir. %@ iznine eklerken bu Nashi uygulamasını seç.";
 "Upgraded from Tangerine? macOS may still show the previous name. Choose this Nashi app when adding it to %lld." = "Tangerine'den mi geçtin? macOS eski adı gösterebilir. %lld iznine eklerken bu Nashi uygulamasını seç.";
+"Upper third" = "Üst üçte bir";
 "Upstream download checksum mismatch. Nothing was installed." = "İndirilen aracın sağlama toplamı eşleşmiyor. Hiçbir şey kurulmadı.";
 "Upstream package has no regular %@ executable." = "İndirilen pakette normal bir %@ çalıştırılabilir dosyası yok.";
 "Upstream package has no regular %lld executable." = "İndirilen pakette normal bir %lld çalıştırılabilir dosyası yok.";

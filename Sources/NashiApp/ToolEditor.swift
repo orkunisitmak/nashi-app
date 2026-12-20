@@ -309,6 +309,26 @@ struct ToolEditor:View {
                 Button("Select All") { setCrop(EditRect(x:0,y:0,width:imageSize.width,height:imageSize.height));aspect="Free" }
                 Button("Clear Selection") { options.crop=nil;width=Int(imageSize.width);height=Int(imageSize.height) }.disabled(options.crop==nil)
             }
+            if tool == .cropVideo {
+                Divider().padding(.vertical,2)
+                Picker("Subject tracking",selection:$options.cropTrackingMode) {
+                    LText("Off (Static)").tag(VideoCropTrackingMode.off)
+                    LText("Head").tag(VideoCropTrackingMode.head)
+                    LText("Person (Body)").tag(VideoCropTrackingMode.person)
+                }.pickerStyle(.menu)
+                if options.cropTrackingMode != .off {
+                    Picker("Frame position",selection:$options.cropFocusAnchor) {
+                        LText("Upper third").tag(VideoCropFocusAnchor.upperThird)
+                        LText("Center").tag(VideoCropFocusAnchor.center)
+                    }.pickerStyle(.menu)
+                    Toggle("Smooth motion",isOn:$options.cropTrackingSmooth)
+                    Toggle("Motion blur",isOn:$options.cropMotionBlur)
+                    Text("The crop window automatically follows the selected subject while keeping its size and aspect ratio.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal:false,vertical:true)
+                }
+            }
         }
     }
     var isCropTool:Bool { tool == .cropImage || tool == .cropVideo }
