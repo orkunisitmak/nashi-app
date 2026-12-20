@@ -250,7 +250,7 @@ public enum MediaEngine {
                     try render(keepingQuickTimeKeys(["-i", input.path, "-map", "0:v:0", "-c:v", "copy", "-an"], info: info, ext: out.pathExtension, options: options), to: out, token: token, duration: info.duration, progress: itemProgress)
                     results.append(out)
                 case .trimVideo, .trimAudio: results += try trim(input, info: info, audio: kind == .trimAudio, options: options, token: token, progress: itemProgress)
-                case .cropVideo: results += try crop(input, info: info, options: options, token: token, progress: itemProgress)
+                case .cropVideo: results += try crop(input, info: info, options: options, batchMode: inputs.count > 1, token: token, progress: itemProgress)
                 case .changeVideoSpeed: results += try changeSpeed(input, info: info, options: options, token: token, progress: itemProgress)
                 case .videoSnapshots: results += try snapshots(input, info: info, options: options, token: token, progress: itemProgress)
                 case .splitVideo: results += try split(input, info: info, options: options, token: token, progress: itemProgress)
@@ -325,10 +325,47 @@ public enum MediaEngine {
         return [out]
     }
 
-    private static func crop(_ input: URL, info: MediaInfo, options: OperationOptions, token: CancellationToken, progress: @escaping ProgressHandler = {_,_ in}) throws -> [URL] {
+    private static func crop(_ input: URL, info: MediaInfo, options: OperationOptions, batchMode: Bool = false, token: CancellationToken, progress: @escaping ProgressHandler = {_,_ in}) throws -> [URL] {
         try requireVideo(info)
         guard let video = info.video, let width = video.width, let height = video.height else { throw NashiError.invalidInput("The video has no readable dimensions.") }
-        let requested = options.crop ?? EditRect(x: 0, y: 0, width: Double(options.width ?? width), height: Double(options.height ?? height))
+        let specificCrop = options.cropTrackingMode == .off ? options.perFileCrops[input.path] : nil
+        var requested = specificCrop ?? options.crop ?? EditRect(x: 0, y: 0, width: Double(options.width ?? width), height: Double(options.height ?? height))
+        if options.cropTrackingMode != .off {
+            // Tracking computes x/y automatically from Vision detections, so only the crop size / aspect ratio matters.
+            let ratio: Double
+            if requested.width > 0, requested.height > 0 {
+                ratio = requested.width / requested.height
+            } else {
+                ratio = Double(width) / Double(height)
+            }
+            var targetW = requested.width >= minimumVideoCropSide && requested.width <= Double(width) ? requested.width : min(Double(width), Double(height) * ratio)
+            var targetH = targetW / ratio
+            if targetH > Double(height) {
+                targetH = Double(height)
+                targetW = targetH * ratio
+            }
+            let w = min(Double(width), max(minimumVideoCropSide, floor(targetW)))
+            let h = min(Double(height), max(minimumVideoCropSide, floor(targetH)))
+            requested = EditRect(
+                x: max(0, floor((Double(width) - w) / 2.0)),
+                y: max(0, floor((Double(height) - h) / 2.0)),
+                width: w,
+                height: h
+            )
+        } else if batchMode, specificCrop == nil, requested.width > 0, requested.height > 0,
+                  (requested.x < 0 || requested.y < 0 || requested.x + requested.width > Double(width) + 0.01 || requested.y + requested.height > Double(height) + 0.01) {
+            let ratio = requested.width / requested.height
+            let fitWidth = min(Double(width), Double(height) * ratio)
+            let fitHeight = fitWidth / ratio
+            let w = min(Double(width), max(minimumVideoCropSide, floor(fitWidth)))
+            let h = min(Double(height), max(minimumVideoCropSide, floor(fitHeight)))
+            requested = EditRect(
+                x: max(0, floor((Double(width) - w) / 2.0)),
+                y: max(0, floor((Double(height) - h) / 2.0)),
+                width: w,
+                height: h
+            )
+        }
         let rect = try pixelRect(requested, width: width, height: height)
         let out = try outputURL(input, ext: videoExtension(input), suffix: " Cropped", options: options)
 

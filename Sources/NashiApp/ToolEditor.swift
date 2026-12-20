@@ -55,6 +55,9 @@ struct ToolEditor:View {
     @State private var player:AVPlayer?
     @State private var aspect="Free"
     @State private var cropInteracting=false
+    @State private var previewIndex=0
+    @State private var perVideoCropPosition=false
+    @State private var perVideoCrops:[String:EditRect]=[:]
     @State private var width=0
     @State private var height=0
     @State private var targetEnabled=false
@@ -87,7 +90,10 @@ struct ToolEditor:View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
 
-    var input:URL? { inputs.first }
+    var input:URL? {
+        guard !inputs.isEmpty else { return nil }
+        return inputs[min(max(0,previewIndex),inputs.count-1)]
+    }
     var previewBusy:Bool { processedPreviewBusy || visualizationBusy }
     var category:FileCategory { input.map(FileCategory.detect) ?? .other }
     var isGIFMetadata:Bool { input?.pathExtension.lowercased()=="gif" }
@@ -115,10 +121,42 @@ struct ToolEditor:View {
                 if sideBySide {
                     ScrollView {
                         VStack(alignment:.leading,spacing:18) {
-                            HStack { Label("PREVIEW",systemImage:"viewfinder").font(.system(size:10,weight:.bold,design:.rounded)).tracking(1).foregroundStyle(.secondary);Spacer();if visual { Text("\(Int(imageSize.width)) × \(Int(imageSize.height))").font(.system(size:10,design:.monospaced)).foregroundStyle(.secondary) } }
+                            HStack {
+                                Label("PREVIEW",systemImage:"viewfinder").font(.system(size:10,weight:.bold,design:.rounded)).tracking(1).foregroundStyle(.secondary)
+                                Spacer()
+                                if tool == .cropVideo,inputs.count>1 {
+                                    HStack(spacing:8) {
+                                        Button { switchPreview(to:previewIndex-1) } label: { Image(systemName:"chevron.left") }
+                                            .buttonStyle(.bordered)
+                                            .controlSize(.small)
+                                            .disabled(previewIndex<=0 || isLoading)
+                                            .accessibilityLabel("Previous video")
+                                        Text("\(previewIndex+1) / \(inputs.count)")
+                                            .font(.system(size:11,weight:.semibold,design:.monospaced))
+                                            .frame(minWidth:44)
+                                        Button { switchPreview(to:previewIndex+1) } label: { Image(systemName:"chevron.right") }
+                                            .buttonStyle(.bordered)
+                                            .controlSize(.small)
+                                            .disabled(previewIndex>=inputs.count-1 || isLoading)
+                                            .accessibilityLabel("Next video")
+                                    }
+                                }
+                                if visual { Text("\(Int(imageSize.width)) × \(Int(imageSize.height))").font(.system(size:10,design:.monospaced)).foregroundStyle(.secondary) }
+                            }
                             if visual { imagePreview.disabled(isLoading || !readyToApply) }
                             if video || audio { mediaPreview.disabled(isLoading || !readyToApply) }
-                            HStack(spacing:6) { Image(systemName:"doc");Text(input?.lastPathComponent ?? "").lineLimit(1) }.font(.system(size:11)).foregroundStyle(.secondary)
+                            HStack(spacing:6) {
+                                Image(systemName:"doc")
+                                Text(input?.lastPathComponent ?? "").lineLimit(1)
+                                if tool == .cropVideo,inputs.count>1,perVideoCropPosition,options.cropTrackingMode == .off,let input,perVideoCrops[input.path] != nil {
+                                    Text("Custom")
+                                        .font(.caption2.weight(.semibold))
+                                        .foregroundStyle(Color.nashi)
+                                        .padding(.horizontal,6)
+                                        .padding(.vertical,2)
+                                        .background(NashiPalette.sand,in:Capsule())
+                                }
+                            }.font(.system(size:11)).foregroundStyle(.secondary)
                         }.padding(24)
                     }.frame(minWidth:450,maxWidth:.infinity,maxHeight:.infinity).background(NashiPalette.inset.opacity(0.55)).uiAuditProbe("editor.preview")
                     Divider()
@@ -300,11 +338,38 @@ struct ToolEditor:View {
             if tool == .cropImage,inputs.count>1 {
                 Text("This crop applies to every selected image and must fit inside each one.").font(.caption).foregroundStyle(.secondary)
             }
+            if tool == .cropVideo,inputs.count>1 {
+                Text("Applies sequentially to every selected video. Different resolutions are fitted automatically to the same aspect ratio.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                Picker("Crop position",selection:$perVideoCropPosition) {
+                    LText("All videos").tag(false)
+                    LText("Per video").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .disabled(options.cropTrackingMode != .off)
+                if options.cropTrackingMode != .off {
+                    Text("Disabled while automatic tracking is active.").font(.caption2).foregroundStyle(.secondary)
+                }
+            }
             Picker("Aspect ratio",selection:$aspect) { ForEach(["Free","1:1","16:9","9:16","4:3","3:4"],id:\.self) { LText($0) } }.pickerStyle(.segmented).onChange(of:aspect) { value in
                 guard value != "Free" else { return };let a=value.split(separator:":").compactMap{Double($0)};if a.count==2 { let ratio=a[0]/a[1];let w=min(imageSize.width,imageSize.height*ratio),h=w/ratio;setCrop(EditRect(x:(imageSize.width-w)/2,y:(imageSize.height-h)/2,width:w,height:h)) }
             }
             HStack { number("W",value:cropDimension(width:true));number("H",value:cropDimension(width:false));Text("px").foregroundStyle(.secondary) }
-            if let crop=options.crop { HStack { number("X",value:Binding(get:{Int(crop.x)},set:{options.crop?.x=Double($0)}));number("Y",value:Binding(get:{Int(crop.y)},set:{options.crop?.y=Double($0)})) } }
+            if let crop=options.crop {
+                HStack {
+                    number("X",value:Binding(get:{Int(crop.x)},set:{ value in
+                        let maxX=max(0,imageSize.width-crop.width)
+                        options.crop?.x=min(max(0,Double(value)),maxX)
+                        syncCurrentVideoCrop()
+                    }))
+                    number("Y",value:Binding(get:{Int(crop.y)},set:{ value in
+                        let maxY=max(0,imageSize.height-crop.height)
+                        options.crop?.y=min(max(0,Double(value)),maxY)
+                        syncCurrentVideoCrop()
+                    }))
+                }
+                .disabled(tool == .cropVideo && options.cropTrackingMode != .off)
+                .opacity(tool == .cropVideo && options.cropTrackingMode != .off ? 0.45 : 1)
+            }
             HStack {
                 Button("Select All") { setCrop(EditRect(x:0,y:0,width:imageSize.width,height:imageSize.height));aspect="Free" }
                 Button("Clear Selection") { options.crop=nil;width=Int(imageSize.width);height=Int(imageSize.height) }.disabled(options.crop==nil)
@@ -551,7 +616,12 @@ struct ToolEditor:View {
                 ZStack {
                     PlayerView(player:player,onTime:updatePlayhead,onPlayback:{isPlaying=$0},hiddenControls:true)
                         .id(ObjectIdentifier(player)).frame(height:audio && tool != .audioToVideo ? 0:330)
-                    if (tool == .cropVideo || tool == .redactVideo) && !processedPlayback { ImageEditPreview(image:nil,imageSize:CGSize(width:imageSize.width*pixelAspect,height:imageSize.height),crop:tool == .cropVideo ? options.crop.map(shown):nil,redactions:options.redactions.map(shown),annotations:[],redactionColor:Color(cgColor:ImageEngine.color(options.backgroundColor).copy(alpha:1)!),activeRedactions:tool == .redactVideo ? activeVideoRegions:nil,onMoveRedaction:{i,r in let r=stored(r);options.redactions[i]=r;if options.videoRedactions.indices.contains(i) { options.videoRedactions[i].rect=r }},onMoveCrop:{ setCrop(stored($0)) },cropEnabled:tool == .cropVideo,cropAspectRatio:cropAspectRatio,onCropInteraction:cropInteraction) { rect in let rect=stored(rect);if tool == .cropVideo { setCrop(rect) } else { options.redactions.append(rect);options.videoRedactions.append(VideoRedaction(rect:rect,start:options.start,end:options.end)) } }.frame(height:330) }
+                    if (tool == .cropVideo || tool == .redactVideo) && !processedPlayback {
+                        let interactiveCrop = tool == .cropVideo && options.cropTrackingMode == .off
+                        ImageEditPreview(image:nil,imageSize:CGSize(width:imageSize.width*pixelAspect,height:imageSize.height),crop:tool == .cropVideo ? options.crop.map(shown):nil,redactions:options.redactions.map(shown),annotations:[],redactionColor:Color(cgColor:ImageEngine.color(options.backgroundColor).copy(alpha:1)!),activeRedactions:tool == .redactVideo ? activeVideoRegions:nil,onMoveRedaction:{i,r in let r=stored(r);options.redactions[i]=r;if options.videoRedactions.indices.contains(i) { options.videoRedactions[i].rect=r }},onMoveCrop:{ setCrop(stored($0)) },cropEnabled:interactiveCrop,cropAspectRatio:cropAspectRatio,onCropInteraction:cropInteraction) { rect in let rect=stored(rect);if tool == .cropVideo { setCrop(rect) } else { options.redactions.append(rect);options.videoRedactions.append(VideoRedaction(rect:rect,start:options.start,end:options.end)) } }
+                            .frame(height:330)
+                            .allowsHitTesting(tool != .cropVideo || options.cropTrackingMode == .off)
+                    }
                 }.cornerRadius(10)
             }
             if tool == .audioToVideo {
@@ -622,7 +692,18 @@ struct ToolEditor:View {
                 let info=try await Task.detached { try MediaEngine.inspect(input,token:token) }.value
                 try checkGeneration(generation,token:token)
                 duration=info.duration;options.end=duration
-                if let v=info.video { imageSize=CGSize(width:v.width ?? 100,height:v.height ?? 100);pixelAspect=v.sampleAspectRatio;width=v.width ?? 100;height=v.height ?? 100;frameRate=max(1,v.frameRate ?? 30) }
+                if let v=info.video {
+                    imageSize=CGSize(width:v.width ?? 100,height:v.height ?? 100);pixelAspect=v.sampleAspectRatio;width=v.width ?? 100;height=v.height ?? 100;frameRate=max(1,v.frameRate ?? 30)
+                    if tool == .cropVideo,inputs.count>1 {
+                        if perVideoCropPosition,let saved=perVideoCrops[input.path] {
+                            options.crop=saved;width=Int(saved.width);height=Int(saved.height)
+                        } else if let ratio=cropAspectRatio {
+                            let w=min(imageSize.width,imageSize.height*ratio),h=w/ratio
+                            let fitted=EditRect(x:(imageSize.width-w)/2,y:(imageSize.height-h)/2,width:w,height:h)
+                            options.crop=fitted;width=Int(fitted.width);height=Int(fitted.height)
+                        }
+                    }
+                }
                 if category == .video { let generator=AVAssetImageGenerator(asset:AVURLAsset(url:input));generator.appliesPreferredTrackTransform=true;if let cg=try? generator.copyCGImage(at:.zero,actualTime:nil) { image=NSImage(cgImage:cg,size:.zero) } }
                 if audio || video {
                     let prepared=try await withTaskCancellationHandler(operation:{try await MediaPreviewEngine.prepare(input,token:token)},onCancel:{token.cancel()})
@@ -660,7 +741,7 @@ struct ToolEditor:View {
     func reset() {
         disposeMedia();previewToken=CancellationToken();visualizationToken=CancellationToken()
         isLoading=true;readyToApply=false;inputs=originalInputs;options=OperationOptions()
-        pdfEditor.reset();pdfUnlock.reset();selectedSplitClip=nil;aspect="Free";cropInteracting=false;equalClips=2
+        pdfEditor.reset();pdfUnlock.reset();selectedSplitClip=nil;aspect="Free";cropInteracting=false;equalClips=2;previewIndex=0;perVideoCropPosition=false;perVideoCrops=[:]
         width=0;height=0;image=nil;baseImage=nil;imageSize=CGSize(width:100,height:100);pixelAspect=1;previewSize=nil;previewZoom=1;showOriginal=false
         duration=0;frameRate=30;playhead=0;playerReachedEnd=false;playingRange=false;processedPlayback=false;processedDuration=nil
         waveform=[];leftWaveform=[];rightWaveform=[];processedWaveform=nil;playbackURL=nil;visualizationReady=false;processedPreviewBusy=false;visualizationBusy=false;previewError=nil
@@ -685,6 +766,10 @@ struct ToolEditor:View {
         if tool == .splitVideo { applied.joinSplitClips=joinedSplit }
         if width>0 { applied.width=width };if height>0 { applied.height=height }
         if [.cropImage,.cropVideo].contains(tool),var crop=applied.crop { crop.width=Double(width);crop.height=Double(height);applied.crop=crop }
+        if tool == .cropVideo,inputs.count>1,options.cropTrackingMode == .off,perVideoCropPosition {
+            syncCurrentVideoCrop()
+            applied.perFileCrops=perVideoCrops
+        }
         if tool == .cropImage { applied.width=nil;applied.height=nil }
         // The size fields hold the first file's dimensions; only Custom sends them. Presets scale each file from its own size.
         if tool == .compress,category != .image || compressionSize != "custom" { applied.width=nil;applied.height=nil }
@@ -755,9 +840,32 @@ struct ToolEditor:View {
         // Whole pixels, rounded down, except that floating-point noise just under an
         // integer (a locked ratio's 0.9999999999999999) keeps that integer.
         func pixels(_ v:Double)->Double { let n=v.rounded();return abs(v-n)<1e-6 ? n:v.rounded(.down) }
-        r.x=pixels(r.x);r.y=pixels(r.y)
-        r.width=max(1,pixels(r.width));r.height=max(1,pixels(r.height))
+        let minSide=tool == .cropVideo ? MediaEngine.minimumVideoCropSide:1
+        r.width=min(max(minSide,pixels(r.width)),max(minSide,imageSize.width))
+        r.height=min(max(minSide,pixels(r.height)),max(minSide,imageSize.height))
+        r.x=min(max(0,pixels(r.x)),max(0,imageSize.width-r.width))
+        r.y=min(max(0,pixels(r.y)),max(0,imageSize.height-r.height))
         options.crop=r;width=Int(r.width);height=Int(r.height)
+        syncCurrentVideoCrop()
+    }
+    func syncCurrentVideoCrop() {
+        guard tool == .cropVideo,inputs.count>1,perVideoCropPosition,let input,let crop=options.crop else { return }
+        perVideoCrops[input.path]=crop
+    }
+    func switchPreview(to newIndex:Int) {
+        let clamped=min(max(0,newIndex),max(0,inputs.count-1))
+        guard clamped != previewIndex else { return }
+        syncCurrentVideoCrop()
+        disposeMedia()
+        previewToken.cancel()
+        previewToken=CancellationToken()
+        previewIndex=clamped
+        processedPlayback=false
+        playerReachedEnd=false
+        playingRange=false
+        playhead=0
+        previewError=nil
+        loadRevision=UUID()
     }
     func previewChannel(_ channel:Int) {
         guard let input,readyToApply,!isLoading else { return };let settings=options,token=previewToken,generation=editorGeneration,key=previewKey

@@ -209,6 +209,7 @@
 "ALL" = "TÜMÜ";
 "ALL METADATA" = "TÜM META VERİLER";
 "ALL SET. YOU’RE READY TO GO." = "HER ŞEY HAZIR.";
+"ALL VIDEOS" = "TÜM VİDEOLAR";
 "ALLOW ACCESS" = "ERİŞİM İZNİ VER";
 "ALLOW FOLDER ACCESS" = "KLASÖRE ERİŞİM İZNİ VER";
 "ALLOW FOLDER…" = "KLASÖRE İZİN VER…";
@@ -237,6 +238,7 @@
 "ANOTHER TASK IS RUNNING. YOUR LINK IS READY WHEN IT FINISHES." = "BAŞKA BİR İŞLEM SÜRÜYOR. İŞLEM BİTTİĞİNDE BAĞLANTIN HAZIR OLACAK.";
 "APPEARANCE" = "GÖRÜNÜM";
 "APPEARANCE COULD NOT BE SAVED" = "GÖRÜNÜM KAYDEDİLEMEDİ";
+"APPLIES SEQUENTIALLY TO EVERY SELECTED VIDEO. DIFFERENT RESOLUTIONS ARE FITTED AUTOMATICALLY TO THE SAME ASPECT RATIO." = "SEÇİLEN HER VİDEOYA SIRAYLA UYGULANIR. FARKLI ÇÖZÜNÜRLÜKLER AYNI EN BOY ORANINA OTOMATİK UYARLANIR.";
 "ARCHIVE CONTAINS A LINK." = "ARŞİVDE BİR BAĞLANTI VAR.";
 "ARCHIVE CONTAINS DUPLICATE NAMES." = "ARŞİVDE AYNI ADA SAHİP ÖĞELER VAR.";
 "ARCHIVE CONTAINS DUPLICATE PATHS OR LINKS." = "ARŞİVDE YİNELENEN YOLLAR VEYA BAĞLANTILAR VAR.";
@@ -298,6 +300,7 @@
 "All" = "Tümü";
 "All metadata" = "Tüm meta veriler";
 "All set. You’re ready to go." = "Her şey hazır.";
+"All videos" = "Tüm videolar";
 "Allow %@ once to move and resize other apps’ windows." = "Diğer uygulamaların pencerelerini taşımak ve boyutlandırmak için bir kez %@ izni ver.";
 "Allow %lld once to move and resize other apps’ windows." = "Diğer uygulamaların pencerelerini taşımak ve boyutlandırmak için bir kez %lld izni ver.";
 "Allow Access" = "Erişim İzni Ver";
@@ -332,6 +335,7 @@
 "Another task is running. Your link is ready when it finishes." = "Başka bir işlem sürüyor. İşlem bittiğinde bağlantın hazır olacak.";
 "Appearance" = "Görünüm";
 "Appearance could not be saved" = "Görünüm kaydedilemedi";
+"Applies sequentially to every selected video. Different resolutions are fitted automatically to the same aspect ratio." = "Seçilen her videoya sırayla uygulanır. Farklı çözünürlükler aynı en boy oranına otomatik uyarlanır.";
 "Archive contains a link." = "Arşivde bir bağlantı var.";
 "Archive contains duplicate names." = "Arşivde aynı ada sahip öğeler var.";
 "Archive contains duplicate paths or links." = "Arşivde yinelenen yollar veya bağlantılar var.";
@@ -606,11 +610,13 @@
 "CROP IMAGE" = "GÖRSELİ KIRP";
 "CROP IMAGE · NASHI" = "GÖRSELİ KIRP · NASHI";
 "CROP ORIGINS MUST BE NONNEGATIVE AND DIMENSIONS AT LEAST 1 × 1 PIXEL." = "KIRPMA BAŞLANGICI NEGATİF OLAMAZ VE BOYUTLAR EN AZ 1 × 1 PİKSEL OLMALI.";
+"CROP POSITION" = "ÇERÇEVE KONUMU";
 "CROP SELECTION CANVAS" = "KIRPMA SEÇİMİ TUVALİ";
 "CROP VIDEO" = "VİDEOYU KIRP";
 "CTRL+O  CHOOSE FILES\nCTRL+V  PASTE FILES, TEXT, AN IMAGE OR LINK\nCTRL+SPACE / ENTER  OPEN TOOLS\nCTRL+1 / CTRL+2  HOME / LIBRARY\nCTRL+F  FIND IN LIBRARY\nCTRL+SHIFT+D  USE A COPIED DOWNLOAD LINK\nCTRL+U  CHECK FOR UPDATES\n\nWHEEL: ARROWS / TAB TO CHOOSE, ENTER TO OPEN, ESC TO CLOSE\nMEDIA: SPACE PLAY/PAUSE, ←/→ 1 SECOND, SHIFT+←/→ 1/30S, I/O SET RANGE\nCROP: DRAG, SHIFT LOCKS RATIO, ENTER SAVES\nEDITING TEXT: NORMAL PASTE AND ARROW KEYS ARE PRESERVED." = "CTRL+O  DOSYA SEÇ\nCTRL+V  DOSYA, METİN, GÖRSEL VEYA BAĞLANTI YAPIŞTIR\nCTRL+SPACE / ENTER  ARAÇLARI AÇ\nCTRL+1 / CTRL+2  ANA SAYFA / KİTAPLIK\nCTRL+F  KİTAPLIKTA ARA\nCTRL+SHIFT+D  KOPYALANAN İNDİRME BAĞLANTISINI KULLAN\nCTRL+U  GÜNCELLEMELERİ DENETLE\n\nÇARK: SEÇMEK İÇİN OKLAR / TAB, AÇMAK İÇİN ENTER, KAPATMAK İÇİN ESC\nMEDYA: SPACE OYNAT/DURAKLAT, ←/→ 1 SANİYE, SHIFT+←/→ 1/30 SN, I/O ARALIĞI AYARLA\nKIRPMA: SÜRÜKLE, SHIFT ORANI KİLİTLER, ENTER KAYDEDER\nMETİN DÜZENLERKEN: NORMAL YAPIŞTIRMA VE OK TUŞLARI OLDUĞU GİBİ ÇALIŞIR.";
 "CTRL+O  CHOOSE FILES\nCTRL+V  PASTE FILES, TEXT, AN IMAGE OR LINK\nCTRL+SPACE / ENTER  OPEN TOOLS AND CONVERSIONS\nDELETE  REMOVE SELECTED FILES FROM NASHI\nCTRL+1 / CTRL+2  HOME / LIBRARY\nCTRL+F  FIND IN LIBRARY\nCTRL+SHIFT+D  USE A COPIED DOWNLOAD LINK\nCTRL+U  CHECK FOR UPDATES\n\nWHEEL: ARROWS / TAB TO CHOOSE, ENTER TO OPEN, ESC TO CLOSE\nMEDIA: SPACE PLAY/PAUSE, ←/→ 1 SECOND, SHIFT+←/→ 1/30S, I/O SET RANGE\nCROP: DRAG, SHIFT LOCKS RATIO, ENTER SAVES\nEDITING TEXT: NORMAL PASTE AND ARROW KEYS ARE PRESERVED." = "CTRL+O  DOSYA SEÇ\nCTRL+V  DOSYA, METİN, GÖRSEL VEYA BAĞLANTI YAPIŞTIR\nCTRL+SPACE / ENTER  ARAÇLARI VE DÖNÜŞTÜRMELERİ AÇ\nDELETE  SEÇİLİ DOSYALARI NASHI LİSTESİNDEN KALDIR\nCTRL+1 / CTRL+2  ANA SAYFA / KİTAPLIK\nCTRL+F  KİTAPLIKTA ARA\nCTRL+SHIFT+D  KOPYALANAN İNDİRME BAĞLANTISINI KULLAN\nCTRL+U  GÜNCELLEMELERİ DENETLE\n\nÇARK: SEÇMEK İÇİN OKLAR / TAB, AÇMAK İÇİN ENTER, KAPATMAK İÇİN ESC\nMEDYA: SPACE OYNAT/DURAKLAT, ←/→ 1 SANİYE, SHIFT+←/→ 1/30 SN, I/O ARALIĞI AYARLA\nKIRPMA: SÜRÜKLE, SHIFT ORANI KİLİTLER, ENTER KAYDEDER\nMETİN DÜZENLERKEN: NORMAL YAPIŞTIRMA VE OK TUŞLARI OLDUĞU GİBİ ÇALIŞIR.";
 "CTRL+SHIFT+D  USE A COPIED LINK  ·  PUBLIC, DOWNLOADABLE MEDIA" = "CTRL+SHIFT+D  KOPYALANAN BAĞLANTIYI KULLAN  ·  HERKESE AÇIK, İNDİRİLEBİLİR MEDYA";
+"CUSTOM" = "ÖZEL";
 "CUSTOM DIMENSIONS" = "ÖZEL BOYUTLAR";
 "CUT" = "KES";
 "Callout" = "Açıklama";
@@ -859,10 +865,12 @@
 "Crop area" = "Kırpma alanı";
 "Crop coordinates must be finite." = "Kırpma koordinatları sonlu sayılar olmalı.";
 "Crop origins must be nonnegative and dimensions at least 1 × 1 pixel." = "Kırpma başlangıcı negatif olamaz ve boyutlar en az 1 × 1 piksel olmalı.";
+"Crop position" = "Çerçeve konumu";
 "Crop selection canvas" = "Kırpma seçimi tuvali";
 "Ctrl+O  Choose files\nCtrl+V  Paste files, text, an image or link\nCtrl+Space / Enter  Open tools\nCtrl+1 / Ctrl+2  Home / Library\nCtrl+F  Find in Library\nCtrl+Shift+D  Use a copied download link\nCtrl+U  Check for updates\n\nWheel: arrows / Tab to choose, Enter to open, Esc to close\nMedia: Space play/pause, ←/→ 1 second, Shift+←/→ 1/30s, I/O set range\nCrop: drag, Shift locks ratio, Enter saves\nEditing text: normal paste and arrow keys are preserved." = "Ctrl+O  Dosya seç\nCtrl+V  Dosya, metin, görsel veya bağlantı yapıştır\nCtrl+Space / Enter  Araçları aç\nCtrl+1 / Ctrl+2  Ana Sayfa / Kitaplık\nCtrl+F  Kitaplıkta ara\nCtrl+Shift+D  Kopyalanan indirme bağlantısını kullan\nCtrl+U  Güncellemeleri denetle\n\nÇark: seçmek için oklar / Tab, açmak için Enter, kapatmak için Esc\nMedya: Space oynat/duraklat, ←/→ 1 saniye, Shift+←/→ 1/30 sn, I/O aralığı ayarla\nKırpma: sürükle, Shift oranı kilitler, Enter kaydeder\nMetin düzenlerken: normal yapıştırma ve ok tuşları olduğu gibi çalışır.";
 "Ctrl+O  Choose files\nCtrl+V  Paste files, text, an image or link\nCtrl+Space / Enter  Open tools and conversions\nDelete  Remove selected files from Nashi\nCtrl+1 / Ctrl+2  Home / Library\nCtrl+F  Find in Library\nCtrl+Shift+D  Use a copied download link\nCtrl+U  Check for updates\n\nWheel: arrows / Tab to choose, Enter to open, Esc to close\nMedia: Space play/pause, ←/→ 1 second, Shift+←/→ 1/30s, I/O set range\nCrop: drag, Shift locks ratio, Enter saves\nEditing text: normal paste and arrow keys are preserved." = "Ctrl+O  Dosya seç\nCtrl+V  Dosya, metin, görsel veya bağlantı yapıştır\nCtrl+Space / Enter  Araçları ve dönüştürmeleri aç\nDelete  Seçili dosyaları Nashi listesinden kaldır\nCtrl+1 / Ctrl+2  Ana Sayfa / Kitaplık\nCtrl+F  Kitaplıkta ara\nCtrl+Shift+D  Kopyalanan indirme bağlantısını kullan\nCtrl+U  Güncellemeleri denetle\n\nÇark: seçmek için oklar / Tab, açmak için Enter, kapatmak için Esc\nMedya: Space oynat/duraklat, ←/→ 1 saniye, Shift+←/→ 1/30 sn, I/O aralığı ayarla\nKırpma: sürükle, Shift oranı kilitler, Enter kaydeder\nMetin düzenlerken: normal yapıştırma ve ok tuşları olduğu gibi çalışır.";
 "Ctrl+Shift+D  Use a copied link  ·  Public, downloadable media" = "Ctrl+Shift+D  Kopyalanan bağlantıyı kullan  ·  Herkese açık, indirilebilir medya";
+"Custom" = "Özel";
 "Custom dimensions" = "Özel boyutlar";
 "Cut" = "Kes";
 "DARK" = "KOYU";
@@ -880,6 +888,7 @@
 "DETECTION UNAVAILABLE" = "ALGILAMA KULLANILAMIYOR";
 "DEVICE CONTROL AND DATA ACCESS" = "AYGIT DENETİMİ VE VERİ ERİŞİMİ";
 "DEVICES" = "AYGITLAR";
+"DISABLED WHILE AUTOMATIC TRACKING IS ACTIVE." = "OTOMATİK TAKİP AÇIKKEN BU SEÇENEK DEVRE DIŞIDIR.";
 "DISCONNECT & FORGET TOKEN" = "BAĞLANTIYI KES VE TOKENI SİL";
 "DISMISS" = "KAPAT";
 "DISMISS ERROR" = "HATAYI KAPAT";
@@ -965,6 +974,7 @@
 "Detection unavailable" = "Algılama kullanılamıyor";
 "Device Control and Data Access" = "Aygıt Denetimi ve Veri Erişimi";
 "Devices" = "Aygıtlar";
+"Disabled while automatic tracking is active." = "Otomatik takip açıkken bu seçenek devre dışıdır.";
 "Disconnect & Forget Token" = "Bağlantıyı Kes ve Tokenı Sil";
 "Dismiss" = "Kapat";
 "Dismiss error" = "Hatayı kapat";
@@ -1642,6 +1652,7 @@
 "NEXT FRAME" = "SONRAKİ KARE";
 "NEXT IMAGE" = "SONRAKİ GÖRSEL";
 "NEXT PAGE" = "SONRAKİ SAYFA";
+"NEXT VIDEO" = "SONRAKİ VİDEO";
 "NEXT, DOWNLOAD THE MISSING TOOLS FOR MEDIA AND OFFICE FILES. TOOLS ALREADY ON YOUR COMPUTER DO NOT NEED ANOTHER DOWNLOAD." = "ŞİMDİ MEDYA VE OFFICE DOSYALARI İÇİN EKSİK ARAÇLARI İNDİR. BİLGİSAYARINDA BULUNAN ARAÇLARI YENİDEN İNDİRMEN GEREKMEZ.";
 "NICE FILES.\nNO FUSS." = "DOSYALAR HAZIR.\nZAHMET YOK.";
 "NICELY DONE." = "HAZIR, ELİNE SAĞLIK!";
@@ -1700,6 +1711,7 @@
 "Next frame" = "Sonraki kare";
 "Next image" = "Sonraki görsel";
 "Next page" = "Sonraki sayfa";
+"Next video" = "Sonraki video";
 "Next, download the missing tools for media and Office files. Tools already on your computer do not need another download." = "Şimdi medya ve Office dosyaları için eksik araçları indir. Bilgisayarında bulunan araçları yeniden indirmen gerekmez.";
 "Nice files.\nNo fuss." = "Dosyalar hazır.\nZahmet yok.";
 "Nicely done." = "Hazır, eline sağlık!";
@@ -1874,6 +1886,7 @@
 "PDF preview bitmap could not be allocated." = "PDF önizlemesi için bellek ayrılamadı.";
 "PDF → OFFICE LAYOUT" = "PDF → OFFICE DÜZENİ";
 "PDF → Office layout" = "PDF → Office düzeni";
+"PER VIDEO" = "VİDEOYA ÖZEL";
 "PERSON (BODY)" = "KİŞİ (GÖVDE)";
 "PHOTOS" = "FOTOĞRAFLAR";
 "PICK A FOLDER YOU WORK IN. FRESH COPIES ARE SAVED BESIDE THE ORIGINALS BY DEFAULT." = "ÇALIŞTIĞIN BİR KLASÖRÜ SEÇ. YENİ KOPYALAR VARSAYILAN OLARAK ORİJİNALLERİN YANINA KAYDEDİLİR.";
@@ -1917,6 +1930,7 @@
 "PREVIOUS FRAME" = "ÖNCEKİ KARE";
 "PREVIOUS IMAGE" = "ÖNCEKİ GÖRSEL";
 "PREVIOUS PAGE" = "ÖNCEKİ SAYFA";
+"PREVIOUS VIDEO" = "ÖNCEKİ VİDEO";
 "PRIORITY" = "ÖNCELİK";
 "PRIVATE REPOSITORY · TOKEN SAVED IN KEYCHAIN" = "GİZLİ DEPO · TOKEN ANAHTAR ZİNCİRİ'NDE KAYITLI";
 "PROCESSED PREVIEW UNAVAILABLE FOR THIS WINDOWS CODEC." = "BU WINDOWS CODEC'İ İÇİN İŞLENMİŞ ÖNİZLEME KULLANILAMIYOR.";
@@ -1956,6 +1970,7 @@
 "Pasted text" = "Yapıştırılan metin";
 "Pause" = "Duraklat";
 "Pause Nashi shortcuts in these applications" = "Bu uygulamalarda Nashi kısayollarını duraklat";
+"Per video" = "Videoya özel";
 "Person (Body)" = "Kişi (Gövde)";
 "Photo %@" = "Fotoğraf %@";
 "Photo %@ of %@…" = "Fotoğraf %@/%@…";
@@ -2016,6 +2031,7 @@
 "Previous frame" = "Önceki kare";
 "Previous image" = "Önceki görsel";
 "Previous page" = "Önceki sayfa";
+"Previous video" = "Önceki video";
 "Printing %@…" = "%@ yazdırılıyor…";
 "Printing %lld…" = "%lld yazdırılıyor…";
 "Priority" = "Öncelik";

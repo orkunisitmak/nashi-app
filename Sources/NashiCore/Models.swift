@@ -133,6 +133,8 @@ public struct OperationOptions: Codable, Sendable {
     public var cropFocusAnchor: VideoCropFocusAnchor = .upperThird
     public var cropTrackingSmooth: Bool = true
     public var cropMotionBlur: Bool = false
+    /// Optional per-file crop rectangles keyed by input file path (used by batch cropVideo when tracking is off).
+    public var perFileCrops: [String: EditRect] = [:]
     public var rotation: Int = 0
     public var brightness: Double = 0
     public var contrast: Double = 1

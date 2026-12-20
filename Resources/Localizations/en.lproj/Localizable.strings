@@ -209,6 +209,7 @@
 "ALL" = "ALL";
 "ALL METADATA" = "ALL METADATA";
 "ALL SET. YOU’RE READY TO GO." = "ALL SET. YOU’RE READY TO GO.";
+"ALL VIDEOS" = "ALL VIDEOS";
 "ALLOW ACCESS" = "ALLOW ACCESS";
 "ALLOW FOLDER ACCESS" = "ALLOW FOLDER ACCESS";
 "ALLOW FOLDER…" = "ALLOW FOLDER…";
@@ -237,6 +238,7 @@
 "ANOTHER TASK IS RUNNING. YOUR LINK IS READY WHEN IT FINISHES." = "ANOTHER TASK IS RUNNING. YOUR LINK IS READY WHEN IT FINISHES.";
 "APPEARANCE" = "APPEARANCE";
 "APPEARANCE COULD NOT BE SAVED" = "APPEARANCE COULD NOT BE SAVED";
+"APPLIES SEQUENTIALLY TO EVERY SELECTED VIDEO. DIFFERENT RESOLUTIONS ARE FITTED AUTOMATICALLY TO THE SAME ASPECT RATIO." = "APPLIES SEQUENTIALLY TO EVERY SELECTED VIDEO. DIFFERENT RESOLUTIONS ARE FITTED AUTOMATICALLY TO THE SAME ASPECT RATIO.";
 "ARCHIVE CONTAINS A LINK." = "ARCHIVE CONTAINS A LINK.";
 "ARCHIVE CONTAINS DUPLICATE NAMES." = "ARCHIVE CONTAINS DUPLICATE NAMES.";
 "ARCHIVE CONTAINS DUPLICATE PATHS OR LINKS." = "ARCHIVE CONTAINS DUPLICATE PATHS OR LINKS.";
@@ -298,6 +300,7 @@
 "All" = "All";
 "All metadata" = "All metadata";
 "All set. You’re ready to go." = "All set. You’re ready to go.";
+"All videos" = "All videos";
 "Allow %@ once to move and resize other apps’ windows." = "Allow %@ once to move and resize other apps’ windows.";
 "Allow %lld once to move and resize other apps’ windows." = "Allow %lld once to move and resize other apps’ windows.";
 "Allow Access" = "Allow Access";
@@ -332,6 +335,7 @@
 "Another task is running. Your link is ready when it finishes." = "Another task is running. Your link is ready when it finishes.";
 "Appearance" = "Appearance";
 "Appearance could not be saved" = "Appearance could not be saved";
+"Applies sequentially to every selected video. Different resolutions are fitted automatically to the same aspect ratio." = "Applies sequentially to every selected video. Different resolutions are fitted automatically to the same aspect ratio.";
 "Archive contains a link." = "Archive contains a link.";
 "Archive contains duplicate names." = "Archive contains duplicate names.";
 "Archive contains duplicate paths or links." = "Archive contains duplicate paths or links.";
@@ -606,11 +610,13 @@
 "CROP IMAGE" = "CROP IMAGE";
 "CROP IMAGE · NASHI" = "CROP IMAGE · NASHI";
 "CROP ORIGINS MUST BE NONNEGATIVE AND DIMENSIONS AT LEAST 1 × 1 PIXEL." = "CROP ORIGINS MUST BE NONNEGATIVE AND DIMENSIONS AT LEAST 1 × 1 PIXEL.";
+"CROP POSITION" = "CROP POSITION";
 "CROP SELECTION CANVAS" = "CROP SELECTION CANVAS";
 "CROP VIDEO" = "CROP VIDEO";
 "CTRL+O  CHOOSE FILES\nCTRL+V  PASTE FILES, TEXT, AN IMAGE OR LINK\nCTRL+SPACE / ENTER  OPEN TOOLS\nCTRL+1 / CTRL+2  HOME / LIBRARY\nCTRL+F  FIND IN LIBRARY\nCTRL+SHIFT+D  USE A COPIED DOWNLOAD LINK\nCTRL+U  CHECK FOR UPDATES\n\nWHEEL: ARROWS / TAB TO CHOOSE, ENTER TO OPEN, ESC TO CLOSE\nMEDIA: SPACE PLAY/PAUSE, ←/→ 1 SECOND, SHIFT+←/→ 1/30S, I/O SET RANGE\nCROP: DRAG, SHIFT LOCKS RATIO, ENTER SAVES\nEDITING TEXT: NORMAL PASTE AND ARROW KEYS ARE PRESERVED." = "CTRL+O  CHOOSE FILES\nCTRL+V  PASTE FILES, TEXT, AN IMAGE OR LINK\nCTRL+SPACE / ENTER  OPEN TOOLS\nCTRL+1 / CTRL+2  HOME / LIBRARY\nCTRL+F  FIND IN LIBRARY\nCTRL+SHIFT+D  USE A COPIED DOWNLOAD LINK\nCTRL+U  CHECK FOR UPDATES\n\nWHEEL: ARROWS / TAB TO CHOOSE, ENTER TO OPEN, ESC TO CLOSE\nMEDIA: SPACE PLAY/PAUSE, ←/→ 1 SECOND, SHIFT+←/→ 1/30S, I/O SET RANGE\nCROP: DRAG, SHIFT LOCKS RATIO, ENTER SAVES\nEDITING TEXT: NORMAL PASTE AND ARROW KEYS ARE PRESERVED.";
 "CTRL+O  CHOOSE FILES\nCTRL+V  PASTE FILES, TEXT, AN IMAGE OR LINK\nCTRL+SPACE / ENTER  OPEN TOOLS AND CONVERSIONS\nDELETE  REMOVE SELECTED FILES FROM NASHI\nCTRL+1 / CTRL+2  HOME / LIBRARY\nCTRL+F  FIND IN LIBRARY\nCTRL+SHIFT+D  USE A COPIED DOWNLOAD LINK\nCTRL+U  CHECK FOR UPDATES\n\nWHEEL: ARROWS / TAB TO CHOOSE, ENTER TO OPEN, ESC TO CLOSE\nMEDIA: SPACE PLAY/PAUSE, ←/→ 1 SECOND, SHIFT+←/→ 1/30S, I/O SET RANGE\nCROP: DRAG, SHIFT LOCKS RATIO, ENTER SAVES\nEDITING TEXT: NORMAL PASTE AND ARROW KEYS ARE PRESERVED." = "CTRL+O  CHOOSE FILES\nCTRL+V  PASTE FILES, TEXT, AN IMAGE OR LINK\nCTRL+SPACE / ENTER  OPEN TOOLS AND CONVERSIONS\nDELETE  REMOVE SELECTED FILES FROM NASHI\nCTRL+1 / CTRL+2  HOME / LIBRARY\nCTRL+F  FIND IN LIBRARY\nCTRL+SHIFT+D  USE A COPIED DOWNLOAD LINK\nCTRL+U  CHECK FOR UPDATES\n\nWHEEL: ARROWS / TAB TO CHOOSE, ENTER TO OPEN, ESC TO CLOSE\nMEDIA: SPACE PLAY/PAUSE, ←/→ 1 SECOND, SHIFT+←/→ 1/30S, I/O SET RANGE\nCROP: DRAG, SHIFT LOCKS RATIO, ENTER SAVES\nEDITING TEXT: NORMAL PASTE AND ARROW KEYS ARE PRESERVED.";
 "CTRL+SHIFT+D  USE A COPIED LINK  ·  PUBLIC, DOWNLOADABLE MEDIA" = "CTRL+SHIFT+D  USE A COPIED LINK  ·  PUBLIC, DOWNLOADABLE MEDIA";
+"CUSTOM" = "CUSTOM";
 "CUSTOM DIMENSIONS" = "CUSTOM DIMENSIONS";
 "CUT" = "CUT";
 "Callout" = "Callout";
@@ -859,10 +865,12 @@
 "Crop area" = "Crop area";
 "Crop coordinates must be finite." = "Crop coordinates must be finite.";
 "Crop origins must be nonnegative and dimensions at least 1 × 1 pixel." = "Crop origins must be nonnegative and dimensions at least 1 × 1 pixel.";
+"Crop position" = "Crop position";
 "Crop selection canvas" = "Crop selection canvas";
 "Ctrl+O  Choose files\nCtrl+V  Paste files, text, an image or link\nCtrl+Space / Enter  Open tools\nCtrl+1 / Ctrl+2  Home / Library\nCtrl+F  Find in Library\nCtrl+Shift+D  Use a copied download link\nCtrl+U  Check for updates\n\nWheel: arrows / Tab to choose, Enter to open, Esc to close\nMedia: Space play/pause, ←/→ 1 second, Shift+←/→ 1/30s, I/O set range\nCrop: drag, Shift locks ratio, Enter saves\nEditing text: normal paste and arrow keys are preserved." = "Ctrl+O  Choose files\nCtrl+V  Paste files, text, an image or link\nCtrl+Space / Enter  Open tools\nCtrl+1 / Ctrl+2  Home / Library\nCtrl+F  Find in Library\nCtrl+Shift+D  Use a copied download link\nCtrl+U  Check for updates\n\nWheel: arrows / Tab to choose, Enter to open, Esc to close\nMedia: Space play/pause, ←/→ 1 second, Shift+←/→ 1/30s, I/O set range\nCrop: drag, Shift locks ratio, Enter saves\nEditing text: normal paste and arrow keys are preserved.";
 "Ctrl+O  Choose files\nCtrl+V  Paste files, text, an image or link\nCtrl+Space / Enter  Open tools and conversions\nDelete  Remove selected files from Nashi\nCtrl+1 / Ctrl+2  Home / Library\nCtrl+F  Find in Library\nCtrl+Shift+D  Use a copied download link\nCtrl+U  Check for updates\n\nWheel: arrows / Tab to choose, Enter to open, Esc to close\nMedia: Space play/pause, ←/→ 1 second, Shift+←/→ 1/30s, I/O set range\nCrop: drag, Shift locks ratio, Enter saves\nEditing text: normal paste and arrow keys are preserved." = "Ctrl+O  Choose files\nCtrl+V  Paste files, text, an image or link\nCtrl+Space / Enter  Open tools and conversions\nDelete  Remove selected files from Nashi\nCtrl+1 / Ctrl+2  Home / Library\nCtrl+F  Find in Library\nCtrl+Shift+D  Use a copied download link\nCtrl+U  Check for updates\n\nWheel: arrows / Tab to choose, Enter to open, Esc to close\nMedia: Space play/pause, ←/→ 1 second, Shift+←/→ 1/30s, I/O set range\nCrop: drag, Shift locks ratio, Enter saves\nEditing text: normal paste and arrow keys are preserved.";
 "Ctrl+Shift+D  Use a copied link  ·  Public, downloadable media" = "Ctrl+Shift+D  Use a copied link  ·  Public, downloadable media";
+"Custom" = "Custom";
 "Custom dimensions" = "Custom dimensions";
 "Cut" = "Cut";
 "DARK" = "DARK";
@@ -880,6 +888,7 @@
 "DETECTION UNAVAILABLE" = "DETECTION UNAVAILABLE";
 "DEVICE CONTROL AND DATA ACCESS" = "DEVICE CONTROL AND DATA ACCESS";
 "DEVICES" = "DEVICES";
+"DISABLED WHILE AUTOMATIC TRACKING IS ACTIVE." = "DISABLED WHILE AUTOMATIC TRACKING IS ACTIVE.";
 "DISCONNECT & FORGET TOKEN" = "DISCONNECT & FORGET TOKEN";
 "DISMISS" = "DISMISS";
 "DISMISS ERROR" = "DISMISS ERROR";
@@ -965,6 +974,7 @@
 "Detection unavailable" = "Detection unavailable";
 "Device Control and Data Access" = "Device Control and Data Access";
 "Devices" = "Devices";
+"Disabled while automatic tracking is active." = "Disabled while automatic tracking is active.";
 "Disconnect & Forget Token" = "Disconnect & Forget Token";
 "Dismiss" = "Dismiss";
 "Dismiss error" = "Dismiss error";
@@ -1642,6 +1652,7 @@
 "NEXT FRAME" = "NEXT FRAME";
 "NEXT IMAGE" = "NEXT IMAGE";
 "NEXT PAGE" = "NEXT PAGE";
+"NEXT VIDEO" = "NEXT VIDEO";
 "NEXT, DOWNLOAD THE MISSING TOOLS FOR MEDIA AND OFFICE FILES. TOOLS ALREADY ON YOUR COMPUTER DO NOT NEED ANOTHER DOWNLOAD." = "NEXT, DOWNLOAD THE MISSING TOOLS FOR MEDIA AND OFFICE FILES. TOOLS ALREADY ON YOUR COMPUTER DO NOT NEED ANOTHER DOWNLOAD.";
 "NICE FILES.\nNO FUSS." = "NICE FILES.\nNO FUSS.";
 "NICELY DONE." = "NICELY DONE.";
@@ -1700,6 +1711,7 @@
 "Next frame" = "Next frame";
 "Next image" = "Next image";
 "Next page" = "Next page";
+"Next video" = "Next video";
 "Next, download the missing tools for media and Office files. Tools already on your computer do not need another download." = "Next, download the missing tools for media and Office files. Tools already on your computer do not need another download.";
 "Nice files.\nNo fuss." = "Nice files.\nNo fuss.";
 "Nicely done." = "Nicely done.";
@@ -1874,6 +1886,7 @@
 "PDF preview bitmap could not be allocated." = "PDF preview bitmap could not be allocated.";
 "PDF → OFFICE LAYOUT" = "PDF → OFFICE LAYOUT";
 "PDF → Office layout" = "PDF → Office layout";
+"PER VIDEO" = "PER VIDEO";
 "PERSON (BODY)" = "PERSON (BODY)";
 "PHOTOS" = "PHOTOS";
 "PICK A FOLDER YOU WORK IN. FRESH COPIES ARE SAVED BESIDE THE ORIGINALS BY DEFAULT." = "PICK A FOLDER YOU WORK IN. FRESH COPIES ARE SAVED BESIDE THE ORIGINALS BY DEFAULT.";
@@ -1917,6 +1930,7 @@
 "PREVIOUS FRAME" = "PREVIOUS FRAME";
 "PREVIOUS IMAGE" = "PREVIOUS IMAGE";
 "PREVIOUS PAGE" = "PREVIOUS PAGE";
+"PREVIOUS VIDEO" = "PREVIOUS VIDEO";
 "PRIORITY" = "PRIORITY";
 "PRIVATE REPOSITORY · TOKEN SAVED IN KEYCHAIN" = "PRIVATE REPOSITORY · TOKEN SAVED IN KEYCHAIN";
 "PROCESSED PREVIEW UNAVAILABLE FOR THIS WINDOWS CODEC." = "PROCESSED PREVIEW UNAVAILABLE FOR THIS WINDOWS CODEC.";
@@ -1956,6 +1970,7 @@
 "Pasted text" = "Pasted text";
 "Pause" = "Pause";
 "Pause Nashi shortcuts in these applications" = "Pause Nashi shortcuts in these applications";
+"Per video" = "Per video";
 "Person (Body)" = "Person (Body)";
 "Photo %@" = "Photo %@";
 "Photo %@ of %@…" = "Photo %@ of %@…";
@@ -2016,6 +2031,7 @@
 "Previous frame" = "Previous frame";
 "Previous image" = "Previous image";
 "Previous page" = "Previous page";
+"Previous video" = "Previous video";
 "Printing %@…" = "Printing %@…";
 "Printing %lld…" = "Printing %lld…";
 "Priority" = "Priority";

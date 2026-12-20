@@ -209,6 +209,7 @@
 "ALL" = "TOUT";
 "ALL METADATA" = "TOUTES LES MÉTADONNÉES";
 "ALL SET. YOU’RE READY TO GO." = "TOUT EST EN PLACE. VOUS ÊTES PRÊT.";
+"ALL VIDEOS" = "TOUTES LES VIDÉOS";
 "ALLOW ACCESS" = "AUTORISER L’ACCÈS";
 "ALLOW FOLDER ACCESS" = "AUTORISER L’ACCÈS AU DOSSIER";
 "ALLOW FOLDER…" = "AUTORISER UN DOSSIER…";
@@ -237,6 +238,7 @@
 "ANOTHER TASK IS RUNNING. YOUR LINK IS READY WHEN IT FINISHES." = "UNE AUTRE TÂCHE EST EN COURS. VOTRE LIEN SERA PRÊT DÈS QU’ELLE SERA TERMINÉE.";
 "APPEARANCE" = "APPARENCE";
 "APPEARANCE COULD NOT BE SAVED" = "IMPOSSIBLE D’ENREGISTRER L’APPARENCE";
+"APPLIES SEQUENTIALLY TO EVERY SELECTED VIDEO. DIFFERENT RESOLUTIONS ARE FITTED AUTOMATICALLY TO THE SAME ASPECT RATIO." = "S’APPLIQUE SÉQUENTIELLEMENT À CHAQUE VIDÉO SÉLECTIONNÉE. LES RÉSOLUTIONS DIFFÉRENTES SONT AUTOMATIQUEMENT ADAPTÉES AU MÊME FORMAT.";
 "ARCHIVE CONTAINS A LINK." = "L’ARCHIVE CONTIENT UN LIEN.";
 "ARCHIVE CONTAINS DUPLICATE NAMES." = "L’ARCHIVE CONTIENT DES NOMS EN DOUBLE.";
 "ARCHIVE CONTAINS DUPLICATE PATHS OR LINKS." = "L’ARCHIVE CONTIENT DES CHEMINS OU DES LIENS EN DOUBLE.";
@@ -298,6 +300,7 @@
 "All" = "Tout";
 "All metadata" = "Toutes les métadonnées";
 "All set. You’re ready to go." = "Tout est en place. Vous êtes prêt.";
+"All videos" = "Toutes les vidéos";
 "Allow %@ once to move and resize other apps’ windows." = "Autorisez %@ une fois pour déplacer et redimensionner les fenêtres d’autres apps.";
 "Allow %lld once to move and resize other apps’ windows." = "Autorisez %lld une fois pour déplacer et redimensionner les fenêtres d’autres apps.";
 "Allow Access" = "Autoriser l’accès";
@@ -332,6 +335,7 @@
 "Another task is running. Your link is ready when it finishes." = "Une autre tâche est en cours. Votre lien sera prêt dès qu’elle sera terminée.";
 "Appearance" = "Apparence";
 "Appearance could not be saved" = "Impossible d’enregistrer l’apparence";
+"Applies sequentially to every selected video. Different resolutions are fitted automatically to the same aspect ratio." = "S’applique séquentiellement à chaque vidéo sélectionnée. Les résolutions différentes sont automatiquement adaptées au même format.";
 "Archive contains a link." = "L’archive contient un lien.";
 "Archive contains duplicate names." = "L’archive contient des noms en double.";
 "Archive contains duplicate paths or links." = "L’archive contient des chemins ou des liens en double.";
@@ -606,11 +610,13 @@
 "CROP IMAGE" = "RECADRER L’IMAGE";
 "CROP IMAGE · NASHI" = "RECADRER L’IMAGE · NASHI";
 "CROP ORIGINS MUST BE NONNEGATIVE AND DIMENSIONS AT LEAST 1 × 1 PIXEL." = "L’ORIGINE DU RECADRAGE NE PEUT PAS ÊTRE NÉGATIVE ET SES DIMENSIONS DOIVENT ÊTRE D’AU MOINS 1 × 1 PIXEL.";
+"CROP POSITION" = "POSITION DU CADRE";
 "CROP SELECTION CANVAS" = "CANEVAS DE SÉLECTION DU RECADRAGE";
 "CROP VIDEO" = "RECADRER LA VIDÉO";
 "CTRL+O  CHOOSE FILES\nCTRL+V  PASTE FILES, TEXT, AN IMAGE OR LINK\nCTRL+SPACE / ENTER  OPEN TOOLS\nCTRL+1 / CTRL+2  HOME / LIBRARY\nCTRL+F  FIND IN LIBRARY\nCTRL+SHIFT+D  USE A COPIED DOWNLOAD LINK\nCTRL+U  CHECK FOR UPDATES\n\nWHEEL: ARROWS / TAB TO CHOOSE, ENTER TO OPEN, ESC TO CLOSE\nMEDIA: SPACE PLAY/PAUSE, ←/→ 1 SECOND, SHIFT+←/→ 1/30S, I/O SET RANGE\nCROP: DRAG, SHIFT LOCKS RATIO, ENTER SAVES\nEDITING TEXT: NORMAL PASTE AND ARROW KEYS ARE PRESERVED." = "CTRL+O  CHOISIR DES FICHIERS\nCTRL+V  COLLER DES FICHIERS, DU TEXTE, UNE IMAGE OU UN LIEN\nCTRL+ESPACE / ENTRÉE  OUVRIR LES OUTILS\nCTRL+1 / CTRL+2  ACCUEIL / BIBLIOTHÈQUE\nCTRL+F  RECHERCHER DANS LA BIBLIOTHÈQUE\nCTRL+MAJ+D  UTILISER UN LIEN DE TÉLÉCHARGEMENT COPIÉ\nCTRL+U  RECHERCHER LES MISES À JOUR\n\nROUE : FLÈCHES / TAB POUR CHOISIR, ENTRÉE POUR OUVRIR, ÉCHAP POUR FERMER\nMÉDIAS : ESPACE LECTURE/PAUSE, ←/→ 1 SECONDE, MAJ+←/→ 1/30 S, I/O DÉFINIR LA PLAGE\nRECADRAGE : GLISSER, MAJ VERROUILLE LES PROPORTIONS, ENTRÉE ENREGISTRE\nMODIFICATION DE TEXTE : LE COLLAGE ET LES FLÈCHES FONCTIONNENT NORMALEMENT.";
 "CTRL+O  CHOOSE FILES\nCTRL+V  PASTE FILES, TEXT, AN IMAGE OR LINK\nCTRL+SPACE / ENTER  OPEN TOOLS AND CONVERSIONS\nDELETE  REMOVE SELECTED FILES FROM NASHI\nCTRL+1 / CTRL+2  HOME / LIBRARY\nCTRL+F  FIND IN LIBRARY\nCTRL+SHIFT+D  USE A COPIED DOWNLOAD LINK\nCTRL+U  CHECK FOR UPDATES\n\nWHEEL: ARROWS / TAB TO CHOOSE, ENTER TO OPEN, ESC TO CLOSE\nMEDIA: SPACE PLAY/PAUSE, ←/→ 1 SECOND, SHIFT+←/→ 1/30S, I/O SET RANGE\nCROP: DRAG, SHIFT LOCKS RATIO, ENTER SAVES\nEDITING TEXT: NORMAL PASTE AND ARROW KEYS ARE PRESERVED." = "CTRL+O  CHOISIR DES FICHIERS\nCTRL+V  COLLER DES FICHIERS, DU TEXTE, UNE IMAGE OU UN LIEN\nCTRL+ESPACE / ENTRÉE  OUVRIR LES OUTILS ET LES CONVERSIONS\nSUPPR  RETIRER LES FICHIERS SÉLECTIONNÉS DE NASHI\nCTRL+1 / CTRL+2  ACCUEIL / BIBLIOTHÈQUE\nCTRL+F  RECHERCHER DANS LA BIBLIOTHÈQUE\nCTRL+MAJ+D  UTILISER UN LIEN DE TÉLÉCHARGEMENT COPIÉ\nCTRL+U  RECHERCHER LES MISES À JOUR\n\nROUE : FLÈCHES / TAB POUR CHOISIR, ENTRÉE POUR OUVRIR, ÉCHAP POUR FERMER\nMÉDIAS : ESPACE LECTURE/PAUSE, ←/→ 1 SECONDE, MAJ+←/→ 1/30 S, I/O DÉFINIR LA PLAGE\nRECADRAGE : GLISSER, MAJ VERROUILLE LES PROPORTIONS, ENTRÉE ENREGISTRE\nMODIFICATION DE TEXTE : LE COLLAGE ET LES FLÈCHES FONCTIONNENT NORMALEMENT.";
 "CTRL+SHIFT+D  USE A COPIED LINK  ·  PUBLIC, DOWNLOADABLE MEDIA" = "CTRL+MAJ+D  UTILISER UN LIEN COPIÉ  ·  MÉDIAS PUBLICS TÉLÉCHARGEABLES";
+"CUSTOM" = "PERSONNALISÉ";
 "CUSTOM DIMENSIONS" = "DIMENSIONS PERSONNALISÉES";
 "CUT" = "COUPER";
 "Callout" = "Légende";
@@ -859,10 +865,12 @@
 "Crop area" = "Zone de recadrage";
 "Crop coordinates must be finite." = "Les coordonnées de recadrage doivent être des nombres finis.";
 "Crop origins must be nonnegative and dimensions at least 1 × 1 pixel." = "L’origine du recadrage ne peut pas être négative et ses dimensions doivent être d’au moins 1 × 1 pixel.";
+"Crop position" = "Position du cadre";
 "Crop selection canvas" = "Canevas de sélection du recadrage";
 "Ctrl+O  Choose files\nCtrl+V  Paste files, text, an image or link\nCtrl+Space / Enter  Open tools\nCtrl+1 / Ctrl+2  Home / Library\nCtrl+F  Find in Library\nCtrl+Shift+D  Use a copied download link\nCtrl+U  Check for updates\n\nWheel: arrows / Tab to choose, Enter to open, Esc to close\nMedia: Space play/pause, ←/→ 1 second, Shift+←/→ 1/30s, I/O set range\nCrop: drag, Shift locks ratio, Enter saves\nEditing text: normal paste and arrow keys are preserved." = "Ctrl+O  Choisir des fichiers\nCtrl+V  Coller des fichiers, du texte, une image ou un lien\nCtrl+Espace / Entrée  Ouvrir les outils\nCtrl+1 / Ctrl+2  Accueil / Bibliothèque\nCtrl+F  Rechercher dans la bibliothèque\nCtrl+Maj+D  Utiliser un lien de téléchargement copié\nCtrl+U  Rechercher les mises à jour\n\nRoue : flèches / Tab pour choisir, Entrée pour ouvrir, Échap pour fermer\nMédias : Espace lecture/pause, ←/→ 1 seconde, Maj+←/→ 1/30 s, I/O définir la plage\nRecadrage : glisser, Maj verrouille les proportions, Entrée enregistre\nModification de texte : le collage et les flèches fonctionnent normalement.";
 "Ctrl+O  Choose files\nCtrl+V  Paste files, text, an image or link\nCtrl+Space / Enter  Open tools and conversions\nDelete  Remove selected files from Nashi\nCtrl+1 / Ctrl+2  Home / Library\nCtrl+F  Find in Library\nCtrl+Shift+D  Use a copied download link\nCtrl+U  Check for updates\n\nWheel: arrows / Tab to choose, Enter to open, Esc to close\nMedia: Space play/pause, ←/→ 1 second, Shift+←/→ 1/30s, I/O set range\nCrop: drag, Shift locks ratio, Enter saves\nEditing text: normal paste and arrow keys are preserved." = "Ctrl+O  Choisir des fichiers\nCtrl+V  Coller des fichiers, du texte, une image ou un lien\nCtrl+Espace / Entrée  Ouvrir les outils et les conversions\nSuppr  Retirer les fichiers sélectionnés de Nashi\nCtrl+1 / Ctrl+2  Accueil / Bibliothèque\nCtrl+F  Rechercher dans la bibliothèque\nCtrl+Maj+D  Utiliser un lien de téléchargement copié\nCtrl+U  Rechercher les mises à jour\n\nRoue : flèches / Tab pour choisir, Entrée pour ouvrir, Échap pour fermer\nMédias : Espace lecture/pause, ←/→ 1 seconde, Maj+←/→ 1/30 s, I/O définir la plage\nRecadrage : glisser, Maj verrouille les proportions, Entrée enregistre\nModification de texte : le collage et les flèches fonctionnent normalement.";
 "Ctrl+Shift+D  Use a copied link  ·  Public, downloadable media" = "Ctrl+Maj+D  Utiliser un lien copié  ·  Médias publics téléchargeables";
+"Custom" = "Personnalisé";
 "Custom dimensions" = "Dimensions personnalisées";
 "Cut" = "Couper";
 "DARK" = "SOMBRE";
@@ -880,6 +888,7 @@
 "DETECTION UNAVAILABLE" = "DÉTECTION INDISPONIBLE";
 "DEVICE CONTROL AND DATA ACCESS" = "CONTRÔLE DES APPAREILS ET ACCÈS AUX DONNÉES";
 "DEVICES" = "APPAREILS";
+"DISABLED WHILE AUTOMATIC TRACKING IS ACTIVE." = "DÉSACTIVÉ LORSQUE LE SUIVI AUTOMATIQUE EST ACTIF.";
 "DISCONNECT & FORGET TOKEN" = "SE DÉCONNECTER ET OUBLIER LE JETON";
 "DISMISS" = "FERMER";
 "DISMISS ERROR" = "FERMER L’ERREUR";
@@ -965,6 +974,7 @@
 "Detection unavailable" = "Détection indisponible";
 "Device Control and Data Access" = "Contrôle des appareils et accès aux données";
 "Devices" = "Appareils";
+"Disabled while automatic tracking is active." = "Désactivé lorsque le suivi automatique est actif.";
 "Disconnect & Forget Token" = "Se déconnecter et oublier le jeton";
 "Dismiss" = "Fermer";
 "Dismiss error" = "Fermer l’erreur";
@@ -1642,6 +1652,7 @@
 "NEXT FRAME" = "IMAGE SUIVANTE";
 "NEXT IMAGE" = "IMAGE SUIVANTE";
 "NEXT PAGE" = "PAGE SUIVANTE";
+"NEXT VIDEO" = "VIDÉO SUIVANTE";
 "NEXT, DOWNLOAD THE MISSING TOOLS FOR MEDIA AND OFFICE FILES. TOOLS ALREADY ON YOUR COMPUTER DO NOT NEED ANOTHER DOWNLOAD." = "TÉLÉCHARGEZ MAINTENANT LES OUTILS MANQUANTS POUR LES FICHIERS MULTIMÉDIAS ET OFFICE. LES OUTILS DÉJÀ PRÉSENTS SUR VOTRE ORDINATEUR NE NÉCESSITENT PAS DE NOUVEAU TÉLÉCHARGEMENT.";
 "NICE FILES.\nNO FUSS." = "DE BEAUX FICHIERS.\nSANS PRISE DE TÊTE.";
 "NICELY DONE." = "BIEN JOUÉ.";
@@ -1700,6 +1711,7 @@
 "Next frame" = "Image suivante";
 "Next image" = "Image suivante";
 "Next page" = "Page suivante";
+"Next video" = "Vidéo suivante";
 "Next, download the missing tools for media and Office files. Tools already on your computer do not need another download." = "Téléchargez maintenant les outils manquants pour les fichiers multimédias et Office. Les outils déjà présents sur votre ordinateur ne nécessitent pas de nouveau téléchargement.";
 "Nice files.\nNo fuss." = "De beaux fichiers.\nSans prise de tête.";
 "Nicely done." = "Bien joué.";
@@ -1874,6 +1886,7 @@
 "PDF preview bitmap could not be allocated." = "Impossible d’allouer le bitmap de l’aperçu PDF.";
 "PDF → OFFICE LAYOUT" = "MISE EN PAGE PDF → OFFICE";
 "PDF → Office layout" = "Mise en page PDF → Office";
+"PER VIDEO" = "PAR VIDÉO";
 "PERSON (BODY)" = "PERSONNE (CORPS)";
 "PHOTOS" = "PHOTOS";
 "PICK A FOLDER YOU WORK IN. FRESH COPIES ARE SAVED BESIDE THE ORIGINALS BY DEFAULT." = "CHOISISSEZ UN DOSSIER DANS LEQUEL VOUS TRAVAILLEZ. PAR DÉFAUT, LES NOUVELLES COPIES SONT ENREGISTRÉES À CÔTÉ DES ORIGINAUX.";
@@ -1917,6 +1930,7 @@
 "PREVIOUS FRAME" = "IMAGE PRÉCÉDENTE";
 "PREVIOUS IMAGE" = "IMAGE PRÉCÉDENTE";
 "PREVIOUS PAGE" = "PAGE PRÉCÉDENTE";
+"PREVIOUS VIDEO" = "VIDÉO PRÉCÉDENTE";
 "PRIORITY" = "PRIORITÉ";
 "PRIVATE REPOSITORY · TOKEN SAVED IN KEYCHAIN" = "DÉPÔT PRIVÉ · JETON ENREGISTRÉ DANS LE TROUSSEAU";
 "PROCESSED PREVIEW UNAVAILABLE FOR THIS WINDOWS CODEC." = "APERÇU TRAITÉ INDISPONIBLE POUR CE CODEC WINDOWS.";
@@ -1956,6 +1970,7 @@
 "Pasted text" = "Texte collé";
 "Pause" = "Pause";
 "Pause Nashi shortcuts in these applications" = "Pause Nashi shortcuts in these applications";
+"Per video" = "Par vidéo";
 "Person (Body)" = "Personne (Corps)";
 "Photo %@" = "Photo %@";
 "Photo %@ of %@…" = "Photo %@ sur %@…";
@@ -2016,6 +2031,7 @@
 "Previous frame" = "Image précédente";
 "Previous image" = "Image précédente";
 "Previous page" = "Page précédente";
+"Previous video" = "Vidéo précédente";
 "Printing %@…" = "Impression de %@…";
 "Printing %lld…" = "Impression de %lld…";
 "Priority" = "Priorité";
