@@ -121,6 +121,7 @@
 "32-BIT INTEGER" = "ENTIER 32 BITS";
 "32-bit float" = "Virgule flottante 32 bits";
 "32-bit integer" = "Entier 32 bits";
+"A COLLAGE PREVIEW IMAGE COULD NOT BE LOADED." = "IMPOSSIBLE DE CHARGER UNE IMAGE POUR L’APERÇU DU COLLAGE.";
 "A DISCARDED CLIP IS OUTSIDE THE RANGE." = "UN CLIP SUPPRIMÉ EST EN DEHORS DE LA PLAGE.";
 "A FEW SMALL PREFERENCES. A SMOOTHER EVERYDAY." = "QUELQUES PETITES PRÉFÉRENCES. UN QUOTIDIEN PLUS FLUIDE.";
 "A FEW TOOLS. MORE POSSIBILITIES." = "QUELQUES OUTILS. PLUS DE POSSIBILITÉS.";
@@ -155,6 +156,7 @@
 "A SUBTITLE CUE ENDS BEFORE IT STARTS." = "UNE RÉPLIQUE DE SOUS-TITRE SE TERMINE AVANT DE COMMENCER.";
 "A TABLE CELL SPAN IS INVALID OR EXCEEDS 1,024 COLUMNS." = "LA FUSION D’UNE CELLULE DE TABLEAU EST INVALIDE OU DÉPASSE 1 024 COLONNES.";
 "A WAVEFORM REQUIRES A FINITE MEDIA DURATION." = "UNE FORME D’ONDE NÉCESSITE UNE DURÉE DE MÉDIA FINIE.";
+"A collage preview image could not be loaded." = "Impossible de charger une image pour l’aperçu du collage.";
 "A discarded clip is outside the range." = "Un clip supprimé est en dehors de la plage.";
 "A few small preferences. A smoother everyday." = "Quelques petites préférences. Un quotidien plus fluide.";
 "A few tools. More possibilities." = "Quelques outils. Plus de possibilités.";
@@ -1380,6 +1382,8 @@
 "Image scale" = "Échelle de l’image";
 "Image size" = "Taille de l’image";
 "Images" = "Images";
+"Images must be no larger than %@ megapixels or 32,000 pixels on either side." = "Les images ne doivent pas dépasser %@ mégapixels ni 32 000 pixels de chaque côté.";
+"Images must be no larger than %lld megapixels or 32,000 pixels on either side." = "Les images ne doivent pas dépasser %lld mégapixels ni 32 000 pixels de chaque côté.";
 "Images, videos, documents, and all the little things in between." = "Images, vidéos, documents et tous les petits formats entre les deux.";
 "In progress" = "En cours";
 "Ink color" = "Couleur de l’encre";
@@ -2575,6 +2579,7 @@
 "THE FILE HAS NO AUDIO TRACK." = "LE FICHIER NE CONTIENT AUCUNE PISTE AUDIO.";
 "THE FILE HAS NO PLAYABLE AUDIO OR VIDEO TRACK." = "LE FICHIER NE CONTIENT AUCUNE PISTE AUDIO OU VIDÉO LISIBLE.";
 "THE FILE HAS NO VIDEO TRACK." = "LE FICHIER NE CONTIENT AUCUNE PISTE VIDÉO.";
+"THE IMAGE DIMENSIONS COULD NOT BE READ." = "IMPOSSIBLE DE LIRE LES DIMENSIONS DE L’IMAGE.";
 "THE IMAGE DOWNLOAD ENDED EARLY." = "LE TÉLÉCHARGEMENT DE L’IMAGE S’EST TERMINÉ PRÉMATURÉMENT.";
 "THE IMAGE ORDER MUST INCLUDE EVERY IMAGE ONCE." = "L’ORDRE DES IMAGES DOIT INCLURE CHAQUE IMAGE UNE FOIS.";
 "THE LINK NO LONGER RETURNS A MEDIA FILE. COPY ITS CURRENT MEDIA OR SHARE LINK AND TRY AGAIN." = "LE LIEN NE RENVOIE PLUS DE FICHIER MÉDIA. COPIEZ SON LIEN DE MÉDIA OU DE PARTAGE ACTUEL, PUIS RÉESSAYEZ.";
@@ -2667,6 +2672,7 @@
 "THIS WORD DOCUMENT CONTAINS AN INVALID OR OVERSIZED TABLE CELL SPAN. IT COULD NOT BE CONVERTED TO PAGES." = "CE DOCUMENT WORD CONTIENT UNE FUSION DE CELLULES DE TABLEAU INVALIDE OU TROP LARGE. IL N’A PAS PU ÊTRE CONVERTI EN PAGES.";
 "THIS WORD DOCUMENT CONTAINS DUPLICATE RELATIONSHIP IDENTIFIERS. IT COULD NOT BE CONVERTED TO PAGES." = "CE DOCUMENT WORD CONTIENT DES IDENTIFIANTS DE RELATION EN DOUBLE. IL N’A PAS PU ÊTRE CONVERTI EN PAGES.";
 "THIS WORD DOCUMENT CONTAINS DUPLICATE STYLE IDENTIFIERS. IT COULD NOT BE CONVERTED TO PAGES." = "CE DOCUMENT WORD CONTIENT DES IDENTIFIANTS DE STYLE EN DOUBLE. IL N’A PAS PU ÊTRE CONVERTI EN PAGES.";
+"THIS WORD DOCUMENT CONTAINS TOO MUCH EMBEDDED IMAGE DATA TO CONVERT SAFELY." = "CE DOCUMENT WORD CONTIENT TROP DE DONNÉES D’IMAGES INTÉGRÉES POUR ÊTRE CONVERTI EN TOUTE SÉCURITÉ.";
 "THIS WORD DOCUMENT HAS NO EDITABLE BODY." = "CE DOCUMENT WORD N’A PAS DE CORPS MODIFIABLE.";
 "THOSE FILES ARE NO LONGER AVAILABLE." = "CES FICHIERS NE SONT PLUS DISPONIBLES.";
 "THUMBNAIL" = "MINIATURE";
@@ -2758,6 +2764,7 @@
 "The file has no audio track." = "Le fichier ne contient aucune piste audio.";
 "The file has no playable audio or video track." = "Le fichier ne contient aucune piste audio ou vidéo lisible.";
 "The file has no video track." = "Le fichier ne contient aucune piste vidéo.";
+"The image dimensions could not be read." = "Impossible de lire les dimensions de l’image.";
 "The image download ended early." = "Le téléchargement de l’image s’est terminé prématurément.";
 "The image order must include every image once." = "L’ordre des images doit inclure chaque image une fois.";
 "The link no longer returns a media file. Copy its current media or share link and try again." = "Le lien ne renvoie plus de fichier média. Copiez son lien de média ou de partage actuel, puis réessayez.";
@@ -2830,6 +2837,7 @@
 "This Word document contains an invalid or oversized table cell span. It could not be converted to Pages." = "Ce document Word contient une fusion de cellules de tableau invalide ou trop large. Il n’a pas pu être converti en Pages.";
 "This Word document contains duplicate relationship identifiers. It could not be converted to Pages." = "Ce document Word contient des identifiants de relation en double. Il n’a pas pu être converti en Pages.";
 "This Word document contains duplicate style identifiers. It could not be converted to Pages." = "Ce document Word contient des identifiants de style en double. Il n’a pas pu être converti en Pages.";
+"This Word document contains too much embedded image data to convert safely." = "Ce document Word contient trop de données d’images intégrées pour être converti en toute sécurité.";
 "This Word document has no editable body." = "Ce document Word n’a pas de corps modifiable.";
 "This archive is protected. Enter its password." = "Cette archive est protégée. Saisissez son mot de passe.";
 "This archive nests a GZIP stream inside another compression layer, which cannot be checked for damage." = "Cette archive contient un flux GZIP imbriqué dans une autre couche de compression, dont l’intégrité ne peut pas être vérifiée.";

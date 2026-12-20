@@ -745,7 +745,7 @@ struct ToolEditor:View {
                 }
                 return try ImageEngine.preview(baseImage,tool:kind,options:o)
             }.value
-            try checkGeneration(generation,token:token);image=NSImage(cgImage:cg,size:.zero);previewSize=CGSize(width:cg.width,height:cg.height)
+            try checkGeneration(generation,token:token);previewError=nil;image=NSImage(cgImage:cg,size:.zero);previewSize=CGSize(width:cg.width,height:cg.height)
         } catch {
             if generation==editorGeneration,!token.isCancelled,!Task.isCancelled { previewError=error.localizedDescription }
         }
