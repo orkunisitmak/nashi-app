@@ -5,7 +5,7 @@ import NashiCore
 import NashiUpdates
 
 struct UIAuditOptions {
-    static let scenes=["home.empty","home.selected","library","settings.general","settings.formats","settings.updates","wheel.pdf-multiple","editor.crop-image","editor.annotate-image","editor.frame-image"]
+    static let scenes=["home.empty","home.selected","library","settings.general","settings.wheels","settings.formats","settings.updates","wheel.pdf-multiple","editor.crop-image","editor.annotate-image","editor.frame-image"]
     var output:URL
     static let supportedScenes=scenes+["pdf.password"]
     var scenes=Self.scenes
@@ -42,6 +42,7 @@ struct UIAuditError:LocalizedError { let message:String;init(_ message:String){s
     private var suites:Set<String>=[]
     private var observedPreferences:[String:String]=[:]
     private var originalArguments:[String:Any]?
+    private var userHiddenWheels:[String]=[]
     private var outputPrepared=false
     private var finished=false
     private var successful=false
@@ -105,6 +106,7 @@ struct UIAuditError:LocalizedError { let message:String;init(_ message:String){s
         validatorChecks += try UIAuditChecks.redactionPreviews(at:options.output.appendingPathComponent("redaction-preview"))
         let originalArguments=UserDefaults.standard.volatileDomain(forName:UserDefaults.argumentDomain)
         self.originalArguments=originalArguments
+        userHiddenWheels=Self.hiddenWheels(UserDefaults.standard)
         try makeFixtures()
         for language in options.languages {for appearance in options.appearances {for scene in options.scenes {
             // Release the previous SwiftUI graph before changing the process-only
@@ -118,6 +120,8 @@ struct UIAuditError:LocalizedError { let message:String;init(_ message:String){s
             // Set both stores so NSArgumentDomain cannot mask this cell's suite.
             defaults.setVolatileDomain(arguments,forName:UserDefaults.argumentDomain)
             defaults.set(language,forKey:"appLanguage");defaults.set(appearance,forKey:"appAppearance");defaults.set(true,forKey:"reduceAnimations")
+            // Settings › Wheels reads this cell's suite: WEBP shows struck through whatever the user hid in their own Nashi.
+            if scene=="settings.wheels" {WheelVisibility.setHidden(["webp"],for:.convert,defaults:defaults)}
             NSApp.appearance=NSAppearance(named:appearance=="dark" ? .darkAqua:.aqua)
             observedPreferences=[:]
             do {try await capture(scene:scene,appearance:appearance,language:language,defaults:defaults)}
@@ -140,9 +144,9 @@ struct UIAuditError:LocalizedError { let message:String;init(_ message:String){s
             let model=PDFUnlockModel();_ = try? model.open(fixtures["protected"]!)
             view=AnyView(PDFUnlockView(model:model,busy:false,onUnlock:{}).padding(24).frame(maxWidth:.infinity,maxHeight:.infinity).background(NashiPalette.canvas).tint(.nashi).buttonStyle(NashiButtonStyle(.secondary,compact:true)));size=NSSize(width:480,height:220)
         case "home.empty","home.selected","library":view=AnyView(HomeView(state:state,updater:updater));size=NSSize(width:700,height:580)
-        case "settings.general","settings.formats","settings.updates":
-            let section:SettingsSection=scene=="settings.formats" ? .formats:scene=="settings.updates" ? .updates:.general
-            view=AnyView(SettingsView(updater:updater,initialSection:section));size=NSSize(width:790,height:590)
+        case "settings.general","settings.wheels","settings.formats","settings.updates":
+            let section:SettingsSection=scene=="settings.wheels" ? .wheels:scene=="settings.formats" ? .formats:scene=="settings.updates" ? .updates:.general
+            view=AnyView(SettingsView(updater:updater,initialSection:section,defaults:defaults));size=NSSize(width:790,height:590)
         case "editor.crop-image","editor.annotate-image","editor.frame-image":
             let tool:ToolKind=scene=="editor.crop-image" ? .cropImage:scene=="editor.annotate-image" ? .annotateImage:.frameImage
             view=AnyView(ToolEditor(state:state,tool:tool));size=NSSize(width:900,height:420)
@@ -231,6 +235,7 @@ struct UIAuditError:LocalizedError { let message:String;init(_ message:String){s
         }
         return values
     }
+    private static func hiddenWheels(_ defaults:UserDefaults)->[String] { WheelMode.allCases.map{defaults.stringArray(forKey:WheelVisibility.key($0))?.joined(separator:",") ?? "unset"} }
     private func verifyPreferences(scene:String,appearance:String,language:String,defaults:UserDefaults,view:NSView)async throws->[String:String] {
         let deadline=Date().addingTimeInterval(3)
         var values:[String:String]=[:],issues:[String]=[]
@@ -239,6 +244,11 @@ struct UIAuditError:LocalizedError { let message:String;init(_ message:String){s
             issues=[]
             for key in ["suiteAppearance","standardAppearance","effectiveAppearance"] where values[key] != appearance {issues.append(key+"="+(values[key] ?? "missing"))}
             for key in ["suiteLanguage","standardLanguage"] where values[key] != language {issues.append(key+"="+(values[key] ?? "missing"))}
+            if scene=="settings.wheels" {
+                values["suiteHiddenWheels"]=Self.hiddenWheels(defaults).joined(separator:"|")
+                if Self.hiddenWheels(defaults) != ["webp","unset","unset"] {issues.append("suite hidden wheel items="+(values["suiteHiddenWheels"] ?? ""))}
+                if Self.hiddenWheels(UserDefaults.standard) != userHiddenWheels {issues.append("the user's hidden wheel items changed")}
+            }
             if scene=="settings.general" {
                 values.merge(renderedSelections(view),uniquingKeysWith:{$1})
                 if values["appearancePicker"] != appearance {issues.append("rendered appearance picker="+(values["appearancePicker"] ?? "unavailable"))}

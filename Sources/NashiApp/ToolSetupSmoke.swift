@@ -49,7 +49,11 @@ import NashiCore
         defaults.set("en",forKey:"appLanguage")
         var status=ToolSetupStatus(mediaReady:false,officeReady:false),mediaCalls=0,officeCalls=0,finish=0,officeMode=0
         let model=ToolSetupModel(probe:{status},install:{group,token,report in
-            if group == .media {mediaCalls+=1;status.mediaReady=true;report(1,"Media tools are ready.")}
+            if group == .media {
+                mediaCalls+=1
+                if mediaCalls==1 {throw NSError(domain:"Publisher fixture",code:2,userInfo:[NSLocalizedDescriptionKey:"The upstream server www.osxexperts.net returned HTTP 404."])}
+                status.mediaReady=true;report(1,"Media tools are ready.")
+            }
             else {
                 officeCalls+=1
                 if officeMode==0 {throw NSError(domain:"Publisher fixture",code:1,userInfo:[NSLocalizedDescriptionKey:"Offline fixture: retry setup."])}
@@ -64,16 +68,19 @@ import NashiCore
         try check(!model.status.ready&&model.status.missing == [.media,.office],"Clean first-run profile requires both tool groups")
         try capture("mac-first-run-tools.png")
         try press("SetupContinue");await pause();try await settle(model)
-        try check(mediaCalls==1&&officeCalls==1&&model.status.missing == [.office]&&finish==0,"An Office download failure retains installed media and does not finish onboarding")
+        try check(mediaCalls==1&&officeCalls==1&&model.status.missing == [.media,.office]&&model.failures.map(\.group) == [.media,.office],"A media download failure still tries office tools and names each failed group")
+        try capture("mac-first-run-failures.png")
+        try press("SetupContinue");await pause();try await settle(model)
+        try check(mediaCalls==2&&officeCalls==2&&model.status.missing == [.office]&&model.failures.map(\.group) == [.office]&&finish==0,"An Office download failure retains installed media and does not finish onboarding")
         try capture("mac-first-run-retry.png")
         officeMode=1;try press("SetupContinue");await pause()
-        try check(model.working&&mediaCalls==1,"Retry skips the completed media group")
+        try check(model.working&&mediaCalls==2&&model.failures.isEmpty,"Retry skips the completed media group")
         try press("SetupCancel");try await settle(model)
         try check(!model.status.ready&&model.message=="Setup cancelled. Existing tools were kept.","Cancellation remains incomplete and keeps existing tools")
         officeMode=2;try press("SetupContinue");await pause();try await settle(model)
-        try check(model.status.ready&&mediaCalls==1&&officeCalls==3&&finish==0,"Only successfully verified groups enable Continue")
+        try check(model.status.ready&&mediaCalls==2&&officeCalls==4&&finish==0,"Only successfully verified groups enable Continue")
         defaults.set("tr",forKey:"appLanguage");await pause();try capture("mac-first-run-tools-turkish.png")
-        try press("SetupContinue");try check(finish==1&&mediaCalls==1,"Continue finishes setup without downloading existing tools")
+        try press("SetupContinue");try check(finish==1&&mediaCalls==2,"Continue finishes setup without downloading existing tools")
         status.officeReady=false;model.refresh()
         try check(!model.status.ready&&model.message != "Ready. You can go back to your files.","Removing an external tool clears stale readiness when setup is reopened")
     }

@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 
 /// Shared vector artwork: the app, menu bar, installer icon and brand exports
 /// all draw the same round Asian pear, stem and leaf.
@@ -49,6 +50,10 @@ enum NashiArtwork {
             if updateAvailable { NSColor.black.setFill();NSBezierPath(ovalIn:NSRect(x:15,y:15,width:4,height:4)).fill() }
             return true
         }
-        image.isTemplate=true;image.accessibilityDescription=updateAvailable ? "Nashi update available":"Nashi";return image
+        image.isTemplate=true;image.accessibilityDescription=updateAvailable ? L10n.text("Nashi update available"):"Nashi";return image
+    }
+    /// VoiceOver reads the description baked into the image, so redraw the icon in the new language.
+    static func keepMenuIconTranslated(_ button:NSButton?,updateAvailable:@escaping ()->Bool)->AnyCancellable {
+        NotificationCenter.default.publisher(for:.nashiLanguageChanged).sink { [weak button] _ in button?.image=menuIcon(updateAvailable:updateAvailable()) }
     }
 }

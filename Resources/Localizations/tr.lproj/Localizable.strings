@@ -4,8 +4,12 @@
 "%@  Convert" = "%@  Dönüştür";
 "%@  File actions" = "%@  Dosya işlemleri";
 "%@  Tools" = "%@  Araçlar";
+"%@ (Not installed)" = "%@ (Kurulu değil)";
 "%@ QR code found." = "%@ QR kodu bulundu.";
 "%@ QR codes found." = "%@ QR kodu bulundu.";
+"%@ QR codes on page %@ were found, but the content is not text." = "%@. sayfada %@ QR kodu bulundu ama içerikleri metin değil.";
+"%@ QR codes on page %lld were found, but the content is not text." = "%lld. sayfada %@ QR kodu bulundu ama içerikleri metin değil.";
+"%@ QR codes were found, but the content is not text." = "%@ QR kodu bulundu ama içerikleri metin değil.";
 "%@ annotations" = "%@ işaretleme";
 "%@ areas selected" = "%@ alan seçili";
 "%@ exports" = "%@ çıktıları";
@@ -17,6 +21,8 @@
 "%@ is not installed." = "%@ kurulu değil.";
 "%@ is structural or read-only metadata." = "%@ yapısal ya da salt okunur bir meta veri.";
 "%@ items" = "%@ öğe";
+"%@ of %@ visible" = "%@ öğeden %@ tanesi görünüyor";
+"%@ of %lld visible" = "%lld öğeden %@ tanesi görünüyor";
 "%@ percent" = "Yüzde %@";
 "%@ photos" = "%@ fotoğraf";
 "%@ ready to paste." = "%@ kod yapıştırmaya hazır.";
@@ -35,8 +41,12 @@
 "%lld  Convert" = "%lld  Dönüştür";
 "%lld  File actions" = "%lld  Dosya işlemleri";
 "%lld  Tools" = "%lld  Araçlar";
+"%lld (Not installed)" = "%lld (Kurulu değil)";
 "%lld QR code found." = "%lld QR kodu bulundu.";
 "%lld QR codes found." = "%lld QR kodu bulundu.";
+"%lld QR codes on page %@ were found, but the content is not text." = "%@. sayfada %lld QR kodu bulundu ama içerikleri metin değil.";
+"%lld QR codes on page %lld were found, but the content is not text." = "%lld. sayfada %lld QR kodu bulundu ama içerikleri metin değil.";
+"%lld QR codes were found, but the content is not text." = "%lld QR kodu bulundu ama içerikleri metin değil.";
 "%lld annotations" = "%lld işaretleme";
 "%lld areas selected" = "%lld alan seçili";
 "%lld exports" = "%lld çıktıları";
@@ -48,6 +58,8 @@
 "%lld is not installed." = "%lld kurulu değil.";
 "%lld is structural or read-only metadata." = "%lld yapısal ya da salt okunur bir meta veri.";
 "%lld items" = "%lld öğe";
+"%lld of %@ visible" = "%@ öğeden %lld tanesi görünüyor";
+"%lld of %lld visible" = "%lld öğeden %lld tanesi görünüyor";
 "%lld percent" = "Yüzde %lld";
 "%lld photos" = "%lld fotoğraf";
 "%lld ready to paste." = "%lld kod yapıştırmaya hazır.";
@@ -133,6 +145,10 @@
 "A PHOTO IN THIS POST IS UNAVAILABLE. TRY A FRESH PUBLIC POST LINK." = "BU GÖNDERİDEKİ BİR FOTOĞRAFA ULAŞILAMIYOR. GÖNDERİNİN GÜNCEL, HERKESE AÇIK BAĞLANTISINI DENE.";
 "A PHOTO IS UNAVAILABLE. TRY A FRESH PUBLIC POST LINK." = "BİR FOTOĞRAFA ULAŞILAMIYOR. GÖNDERİNİN GÜNCEL, HERKESE AÇIK BAĞLANTISINI DENE.";
 "A PLACE FOR FRESH FILES." = "YENİ DOSYALAR İÇİN BİR YER.";
+"A QR CODE WAS FOUND, BUT THE CONTENT IS NOT TEXT." = "BİR QR KODU BULUNDU AMA İÇERİĞİ METİN DEĞİL.";
+"A QR code on page %@ was found, but the content is not text." = "%@. sayfada bir QR kodu bulundu ama içeriği metin değil.";
+"A QR code on page %lld was found, but the content is not text." = "%lld. sayfada bir QR kodu bulundu ama içeriği metin değil.";
+"A QR code was found, but the content is not text." = "Bir QR kodu bulundu ama içeriği metin değil.";
 "A SELECTED ITEM IS MISSING." = "SEÇİLEN ÖĞELERDEN BİRİ BULUNAMIYOR.";
 "A SNAPSHOT TIME IS OUTSIDE THE VIDEO." = "SEÇİLEN BİR KARE ZAMANI VİDEONUN DIŞINDA.";
 "A SPLIT POINT LIES OUTSIDE THE VIDEO." = "BİR BÖLME NOKTASI VİDEONUN DIŞINDA KALIYOR.";
@@ -235,6 +251,7 @@
 "ARROW" = "OK";
 "ASK EACH TIME" = "HER SEFERİNDE SOR";
 "ASPECT RATIO" = "EN BOY ORANI";
+"AT LEAST ONE ACTION STAYS VISIBLE." = "EN AZ BİR EYLEM GÖRÜNÜR KALIR.";
 "ATTACH TO EDGE" = "KENARA SABİTLE";
 "AUDIO" = "SES";
 "AUDIO BITRATE" = "SES BİT HIZI";
@@ -331,6 +348,7 @@
 "Arrow" = "Ok";
 "Ask each time" = "Her seferinde sor";
 "Aspect ratio" = "En boy oranı";
+"At least one action stays visible." = "En az bir eylem görünür kalır.";
 "Attach to Edge" = "Kenara Sabitle";
 "Audio" = "Ses";
 "Audio Channels" = "Ses Kanalları";
@@ -500,7 +518,10 @@
 "CLARITY" = "NETLİK";
 "CLEAR" = "TEMİZLE";
 "CLEAR FLOAT" = "YÜZEN PENCEREYİ TEMİZLE";
+"CLEAR HISTORY" = "GEÇMİŞİ TEMİZLE";
+"CLEAR LIBRARY HISTORY?" = "KİTAPLIK GEÇMİŞİ TEMİZLENSİN Mİ?";
 "CLEAR SELECTION" = "SEÇİMİ TEMİZLE";
+"CLICK AN ITEM TO HIDE OR SHOW IT." = "GİZLEMEK VEYA GÖSTERMEK İÇİN BİR ÖĞEYE TIKLA.";
 "CLIPBOARD IS BUSY. TRY AGAIN." = "PANO MEŞGUL. TEKRAR DENE.";
 "CLIPBOARD IS BUSY. TRY PASTE AGAIN." = "PANO MEŞGUL. YENİDEN YAPIŞTIRMAYI DENE.";
 "CLOSE" = "KAPAT";
@@ -544,6 +565,7 @@
 "CONVERT · WHILE DRAGGING" = "DÖNÜŞTÜR · SÜRÜKLERKEN";
 "CONVERT, FINE-TUNE, AND SEND THEM ON THEIR WAY." = "DÖNÜŞTÜR, İNCE AYAR YAP VE PAYLAŞ.";
 "CONVERTING DOWNLOADED AUDIO…" = "İNDİRİLEN SES DÖNÜŞTÜRÜLÜYOR…";
+"CONVERTING VIDEO FOR QUICKTIME…" = "VİDEO QUİCKTİME İÇİN DÖNÜŞTÜRÜLÜYOR…";
 "COPIED ALL" = "TÜMÜ KOPYALANDI";
 "COPIED LINK" = "KOPYALANAN BAĞLANTI";
 "COPY" = "KOPYALA";
@@ -705,7 +727,10 @@
 "Clarity" = "Netlik";
 "Clear" = "Temizle";
 "Clear Float" = "Yüzen Pencereyi Temizle";
+"Clear Library history?" = "Kitaplık geçmişi temizlensin mi?";
 "Clear Selection" = "Seçimi Temizle";
+"Clear history" = "Geçmişi temizle";
+"Click an item to hide or show it." = "Gizlemek veya göstermek için bir öğeye tıkla.";
 "Clip %@" = "Klip %@";
 "Clip %lld" = "Klip %lld";
 "Clipboard is busy. Try Paste again." = "Pano meşgul. Yeniden yapıştırmayı dene.";
@@ -781,6 +806,7 @@
 "Convert · while dragging" = "Dönüştür · sürüklerken";
 "Convert, fine-tune, and send them on their way." = "Dönüştür, ince ayar yap ve paylaş.";
 "Converting downloaded audio…" = "İndirilen ses dönüştürülüyor…";
+"Converting video for QuickTime…" = "Video QuickTime için dönüştürülüyor…";
 "Copied all" = "Tümü kopyalandı";
 "Copied link" = "Kopyalanan bağlantı";
 "Copy" = "Kopyala";
@@ -796,6 +822,10 @@
 "Copy path" = "Yolu kopyala";
 "Corner radius" = "Köşe yuvarlaklığı";
 "Corners" = "Köşeler";
+"Could not add page %@ of %@." = "%@ dosyasının %@. sayfası eklenemedi.";
+"Could not add page %@ of %lld." = "%lld dosyasının %@. sayfası eklenemedi.";
+"Could not add page %lld of %@." = "%@ dosyasının %lld. sayfası eklenemedi.";
+"Could not add page %lld of %lld." = "%lld dosyasının %lld. sayfası eklenemedi.";
 "Could not copy the QR code." = "QR kodu kopyalanamadı.";
 "Could not copy the QR codes." = "QR kodları kopyalanamadı.";
 "Could not copy the selected file paths." = "Seçili dosya yolları kopyalanamadı.";
@@ -879,6 +909,7 @@
 "DOWNLOAD OFFICE TOOLS" = "OFFICE ARAÇLARINI İNDİR";
 "DOWNLOAD PHOTOS" = "FOTOĞRAFLARI İNDİR";
 "DOWNLOAD PHOTOS…" = "FOTOĞRAFLARI İNDİR…";
+"DOWNLOAD POST…" = "GÖNDERİYİ İNDİR…";
 "DOWNLOAD THE MISSING TOOLS TO ENABLE ALL CONVERSIONS, PREVIEWS AND WEB DOWNLOADS. TOOLS ALREADY FOUND ON YOUR COMPUTER ARE KEPT." = "TÜM DÖNÜŞTÜRMELERİ, ÖNİZLEMELERİ VE WEB İNDİRMELERİNİ AÇMAK İÇİN EKSİK ARAÇLARI İNDİR. BİLGİSAYARINDA BULUNAN ARAÇLAR KORUNUR.";
 "DOWNLOAD THUMBNAIL" = "KÜÇÜK RESMİ İNDİR";
 "DOWNLOAD THUMBNAIL…" = "KÜÇÜK RESMİ İNDİR…";
@@ -900,6 +931,7 @@
 "DRAG EITHER EDGE TO RESIZE THE RANGE, OR DRAG ITS MIDDLE TO MOVE IT." = "ARALIĞI BOYUTLANDIRMAK İÇİN KENARLARINDAN BİRİNİ, TAŞIMAK İÇİN ORTASINI SÜRÜKLE.";
 "DRAG INSIDE TO MOVE. DRAG NEAR A CORNER TO RESIZE. DRAG OUTSIDE TO START A NEW SELECTION." = "TAŞIMAK İÇİN ALANIN İÇİNİ, BOYUTLANDIRMAK İÇİN KÖŞEYİ SÜRÜKLE. YENİ SEÇİM İÇİN ALANIN DIŞINDA SÜRÜKLE.";
 "DRAG ON THE PREVIEW TO ADD AN AREA. EACH AREA IS SAVED INTO THE NEW COPY." = "ALAN EKLEMEK İÇİN ÖNİZLEMEDE SÜRÜKLE. HER ALAN YENİ KOPYAYA İŞLENİR.";
+"DRAG OVER EACH AREA TO COVER, THEN PICK HOW IT IS HIDDEN." = "GİZLENECEK HER ALANIN ÜZERİNDEN SÜRÜKLEYİN, SONRA NASIL GİZLENECEĞİNİ SEÇİN.";
 "DRAG SHORTCUTS" = "SÜRÜKLEME KISAYOLLARI";
 "DRAG THE STACK TO CARRY ALL FILES. DRAG THE PAPERCLIP TO MOVE FLOAT." = "TÜM DOSYALARI TAŞIMAK İÇİN YIĞINI, FLOAT’IN YERİNİ DEĞİŞTİRMEK İÇİN ATACI SÜRÜKLEYİN.";
 "DRAG TO DRAW WITH THE SELECTED TOOL. USE SELECT / MOVE TO EDIT AN EXISTING ANNOTATION." = "SEÇİLİ ARAÇLA ÇİZMEK İÇİN SÜRÜKLE. BİR İŞARETİ DÜZENLEMEK İÇİN SEÇ / TAŞI'YI KULLAN.";
@@ -968,6 +1000,7 @@
 "Download office tools" = "Office araçlarını indir";
 "Download photos" = "Fotoğrafları indir";
 "Download photos…" = "Fotoğrafları indir…";
+"Download post…" = "Gönderiyi indir…";
 "Download the missing tools to enable all conversions, previews and web downloads. Tools already found on your computer are kept." = "Tüm dönüştürmeleri, önizlemeleri ve web indirmelerini açmak için eksik araçları indir. Bilgisayarında bulunan araçlar korunur.";
 "Download thumbnail" = "Küçük resmi indir";
 "Download thumbnail…" = "Küçük resmi indir…";
@@ -997,6 +1030,7 @@
 "Drag either edge to resize the range, or drag its middle to move it." = "Aralığı boyutlandırmak için kenarlarından birini, taşımak için ortasını sürükle.";
 "Drag inside to move. Drag near a corner to resize. Drag outside to start a new selection." = "Taşımak için alanın içini, boyutlandırmak için köşeyi sürükle. Yeni seçim için alanın dışında sürükle.";
 "Drag on the preview to add an area. Each area is saved into the new copy." = "Alan eklemek için önizlemede sürükle. Her alan yeni kopyaya işlenir.";
+"Drag over each area to cover, then pick how it is hidden." = "Gizlenecek her alanın üzerinden sürükleyin, sonra nasıl gizleneceğini seçin.";
 "Drag shortcuts" = "Sürükleme kısayolları";
 "Drag the stack to carry all files. Drag the paperclip to move Float." = "Tüm dosyaları taşımak için yığını, Float’ın yerini değiştirmek için atacı sürükleyin.";
 "Drag to draw with the selected tool. Use Select / Move to edit an existing annotation." = "Seçili araçla çizmek için sürükle. Bir işareti düzenlemek için Seç / Taşı'yı kullan.";
@@ -1029,6 +1063,7 @@
 "ENTER A FINITE NUMBER." = "GEÇERLİ BİR SAYI GİR.";
 "ENTER A POSITIVE, FINITE TARGET SIZE." = "POZİTİF VE GEÇERLİ BİR HEDEF BOYUT GİR.";
 "ENTER A REDUCTION GREATER THAN 0% AND LESS THAN 100%." = "%0'DAN BÜYÜK VE %100'DEN KÜÇÜK BİR KÜÇÜLTME GİR.";
+"ENTER A VALID TIMECODE OR SECONDS." = "GEÇERLİ BİR ZAMAN KODU VEYA SANİYE GİR.";
 "ENTER PAGE NUMBERS WITHIN THIS PDF, IN THE DESIRED ORDER." = "BU PDF'DEKİ SAYFA NUMARALARINI İSTEDİĞİN SIRAYLA GİR.";
 "EPUB LAYOUT" = "EPUB DÜZENİ";
 "EPUB layout" = "EPUB düzeni";
@@ -1065,6 +1100,7 @@
 "Enter a target of at least one byte and less than %lld bytes." = "En az bir bayt ve %lld bayttan küçük bir hedef gir.";
 "Enter a valid number for %@." = "%@ için geçerli bir sayı gir.";
 "Enter a valid number for %lld." = "%lld için geçerli bir sayı gir.";
+"Enter a valid timecode or seconds." = "Geçerli bir zaman kodu veya saniye gir.";
 "Enter page numbers within this PDF, in the desired order." = "Bu PDF'deki sayfa numaralarını istediğin sırayla gir.";
 "Equal clips: %@" = "Eşit klip sayısı: %@";
 "Equal clips: %lld" = "Eşit klip sayısı: %lld";
@@ -1096,6 +1132,7 @@
 "FILE ACTIONS" = "DOSYA İŞLEMLERİ";
 "FILE ACTIONS WHEEL" = "DOSYA İŞLEMLERİ ÇARKI";
 "FILE ACTIONS · WHILE DRAGGING" = "DOSYA İŞLEMLERİ · SÜRÜKLERKEN";
+"FILE NAME" = "DOSYA ADI";
 "FILE ORDER" = "DOSYA SIRASI";
 "FILE PATHS COPIED." = "DOSYA YOLLARI KOPYALANDI.";
 "FILE SIZE" = "DOSYA BOYUTU";
@@ -1130,6 +1167,7 @@
 "FIT" = "SIĞDIR";
 "FIT WHOLE IMAGE" = "GÖRSELİN TAMAMINI SIĞDIR";
 "FITTING VIDEO TO THE SELECTED SIZE…" = "VİDEO SEÇİLEN BOYUTA SIĞDIRILIYOR…";
+"FIX THE TIMES FIRST: USE SECONDS SEPARATED BY SEMICOLONS." = "ÖNCE ZAMANLARI DÜZELT: SANİYELERİ NOKTALI VİRGÜLLE AYIR.";
 "FIXED PAGES" = "SABİT SAYFALAR";
 "FLEXIBLE, REFLOWABLE TEXT" = "ESNEK, YENİDEN AKABİLEN METİN";
 "FLIP" = "ÇEVİR";
@@ -1171,6 +1209,7 @@
 "File actions" = "Dosya işlemleri";
 "File actions wheel" = "Dosya işlemleri çarkı";
 "File actions · while dragging" = "Dosya işlemleri · sürüklerken";
+"File name" = "Dosya adı";
 "File order" = "Dosya sırası";
 "File paths copied." = "Dosya yolları kopyalandı.";
 "File size" = "Dosya boyutu";
@@ -1208,6 +1247,7 @@
 "Fitting image · attempt %@…" = "Görsel sığdırılıyor · deneme %@…";
 "Fitting image · attempt %lld…" = "Görsel sığdırılıyor · deneme %lld…";
 "Fitting video to the selected size…" = "Video seçilen boyuta sığdırılıyor…";
+"Fix the times first: use seconds separated by semicolons." = "Önce zamanları düzelt: saniyeleri noktalı virgülle ayır.";
 "Fixed pages" = "Sabit sayfalar";
 "Flexible, reflowable text" = "Esnek, yeniden akabilen metin";
 "Flip" = "Çevir";
@@ -1280,6 +1320,8 @@
 "Grid" = "Izgara";
 "HEIGHT" = "YÜKSEKLİK";
 "HELLO" = "MERHABA";
+"HIDDEN" = "GİZLİ";
+"HIDE WHAT YOU NEVER USE. THE WHEELS SHARE THE SPACE AMONG THE REST." = "HİÇ KULLANMADIKLARINI GİZLE. ÇARKLAR ALANI KALANLARA PAYLAŞTIRIR.";
 "HIGHER QUALITY" = "DAHA YÜKSEK KALİTE";
 "HIGHLIGHT" = "VURGU";
 "HIGHLIGHTS" = "PARLAK ALANLAR";
@@ -1288,6 +1330,8 @@
 "HUE" = "RENK TONU";
 "Height" = "Yükseklik";
 "Hello" = "Merhaba";
+"Hidden" = "Gizli";
+"Hide what you never use. The wheels share the space among the rest." = "Hiç kullanmadıklarını gizle. Çarklar alanı kalanlara paylaştırır.";
 "Higher Quality" = "Daha Yüksek Kalite";
 "Highlight" = "Vurgu";
 "Highlights" = "Parlak alanlar";
@@ -1310,8 +1354,8 @@
 "INPUT AND OUTPUT FORMAT." = "GİRDİ VE ÇIKTI BİÇİMİ.";
 "INPUT FORMAT" = "GİRDİ BİÇİMİ";
 "INPUT-ONLY FORMAT." = "YALNIZCA GİRDİ BİÇİMİ.";
-"INSTAGRAM PHOTO POSTS OPEN A PHOTO SELECTION. FOR VIDEOS, USE THE SHARE LINK; FOR OTHER PHOTOS, DRAG THE IMAGE OR USE COPY IMAGE ADDRESS. PUBLIC MEDIA ONLY; LOGIN-REQUIRED AND PROTECTED ITEMS MAY BE UNAVAILABLE." = "INSTAGRAM FOTOĞRAF GÖNDERİLERİNDE FOTOĞRAF SEÇİMİ AÇILIR. VİDEOLAR İÇİN PAYLAŞIM BAĞLANTISINI KULLAN; DİĞER FOTOĞRAFLARI SÜRÜKLE VEYA GÖRSEL ADRESİNİ KOPYALA. YALNIZCA HERKESE AÇIK MEDYA DESTEKLENİR; GİRİŞ GEREKTİREN VEYA KORUMALI İÇERİKLER KULLANILAMAYABİLİR.";
-"INSTAGRAM PHOTO POSTS OPEN A PHOTO SELECTION. REEL LINKS OFFER VIDEO AND AUDIO. PUBLIC DOWNLOADABLE MEDIA ONLY." = "INSTAGRAM FOTOĞRAF GÖNDERİLERİNDE FOTOĞRAF SEÇİMİ AÇILIR. REELS BAĞLANTILARINDA VİDEO VE SES SEÇENEKLERİ SUNULUR. YALNIZCA HERKESE AÇIK, İNDİRİLEBİLİR MEDYA DESTEKLENİR.";
+"INSTAGRAM POSTS OPEN A PHOTO SELECTION, OR VIDEO AND AUDIO WHEN THE POST IS A REEL. PUBLIC DOWNLOADABLE MEDIA ONLY." = "INSTAGRAM GÖNDERİLERİNDE FOTOĞRAF SEÇİMİ AÇILIR; GÖNDERİ BİR REELS VİDEOSUYSA VİDEO VE SES SEÇENEKLERİ SUNULUR. YALNIZCA HERKESE AÇIK, İNDİRİLEBİLİR MEDYA DESTEKLENİR.";
+"INSTAGRAM POSTS OPEN A PHOTO SELECTION, OR VIDEO WHEN THE POST IS A REEL. FOR OTHER PHOTOS, DRAG THE IMAGE OR USE COPY IMAGE ADDRESS. PUBLIC MEDIA ONLY; LOGIN-REQUIRED AND PROTECTED ITEMS MAY BE UNAVAILABLE." = "INSTAGRAM GÖNDERİLERİNDE FOTOĞRAF SEÇİMİ AÇILIR; GÖNDERİ BİR REELS VİDEOSUYSA VİDEO İNDİRİLİR. DİĞER FOTOĞRAFLAR İÇİN GÖRSELİ SÜRÜKLE YA DA GÖRSEL ADRESİNİ KOPYALA'YI KULLAN. YALNIZCA HERKESE AÇIK MEDYA; GİRİŞ GEREKTİREN VE KORUNAN ÖĞELER İNDİRİLEMEYEBİLİR.";
 "INSTALL AN OCR LANGUAGE IN WINDOWS LANGUAGE SETTINGS TO DETECT TEXT." = "METİN ALGILAMAK İÇİN WINDOWS DİL AYARLARINDAN BİR OCR DİLİ YÜKLE.";
 "INSTALL AN OCR LANGUAGE IN WINDOWS LANGUAGE SETTINGS TO RECOGNIZE SCANNED PDF TEXT." = "TARANMIŞ PDF METNİNİ TANIMAK İÇİN WINDOWS DİL AYARLARINDAN BİR OCR DİLİ YÜKLE.";
 "INVALID EPUB CHAPTER PATH." = "EPUB BÖLÜM YOLU GEÇERSİZ.";
@@ -1344,8 +1388,8 @@
 "Input-only format." = "Yalnızca girdi biçimi.";
 "Inspecting %@…" = "%@ inceleniyor…";
 "Inspecting %lld…" = "%lld inceleniyor…";
-"Instagram photo posts open a photo selection. For videos, use the share link; for other photos, drag the image or use Copy Image Address. Public media only; login-required and protected items may be unavailable." = "Instagram fotoğraf gönderilerinde fotoğraf seçimi açılır. Videolar için paylaşım bağlantısını kullan; diğer fotoğrafları sürükle veya görsel adresini kopyala. Yalnızca herkese açık medya desteklenir; giriş gerektiren veya korumalı içerikler kullanılamayabilir.";
-"Instagram photo posts open a photo selection. Reel links offer video and audio. Public downloadable media only." = "Instagram fotoğraf gönderilerinde fotoğraf seçimi açılır. Reels bağlantılarında video ve ses seçenekleri sunulur. Yalnızca herkese açık, indirilebilir medya desteklenir.";
+"Instagram posts open a photo selection, or video and audio when the post is a reel. Public downloadable media only." = "Instagram gönderilerinde fotoğraf seçimi açılır; gönderi bir Reels videosuysa video ve ses seçenekleri sunulur. Yalnızca herkese açık, indirilebilir medya desteklenir.";
+"Instagram posts open a photo selection, or video when the post is a reel. For other photos, drag the image or use Copy Image Address. Public media only; login-required and protected items may be unavailable." = "Instagram gönderilerinde fotoğraf seçimi açılır; gönderi bir Reels videosuysa video indirilir. Diğer fotoğraflar için görseli sürükle ya da Görsel Adresini Kopyala'yı kullan. Yalnızca herkese açık medya; giriş gerektiren ve korunan öğeler indirilemeyebilir.";
 "Install an OCR language in Windows Language settings to detect text." = "Metin algılamak için Windows dil ayarlarından bir OCR dili yükle.";
 "Install an OCR language in Windows Language settings to recognize scanned PDF text." = "Taranmış PDF metnini tanımak için Windows dil ayarlarından bir OCR dili yükle.";
 "Invalid EPUB chapter path." = "EPUB bölüm yolu geçersiz.";
@@ -1418,6 +1462,7 @@
 "LET’S MAKE SOMETHING OF IT." = "HADİ YENİ BİR ŞEY YAPALIM.";
 "LET’S TRY THAT AGAIN." = "BİR DAHA DENEYELİM.";
 "LIBRARY" = "KİTAPLIK";
+"LIBRARY HISTORY COULD NOT BE SAVED." = "KİTAPLIK GEÇMİŞİ KAYDEDİLEMEDİ.";
 "LIBRARY IS TOO LARGE." = "KİTAPLIK ÇOK BÜYÜK.";
 "LIBREOFFICE 26.8.1 ENABLES OFFICE DOCUMENT CONVERSIONS. A 285 MB DOWNLOAD; ABOUT 1 GB INSTALLED. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES." = "LIBREOFFICE 26.8.1, OFFICE BELGELERİNİ DÖNÜŞTÜRMEYİ SAĞLAR. İNDİRME 285 MB; KURULUM YAKLAŞIK 1 GB. MPL 2.0 VE İÇERDİĞİ ÜÇÜNCÜ TARAF LİSANSLARI GEÇERLİDİR.";
 "LIBREOFFICE 26.8.1 ENABLES OFFICE DOCUMENT CONVERSIONS. APPROXIMATELY 360 MB TO DOWNLOAD. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES." = "LIBREOFFICE 26.8.1, OFFICE BELGELERİNİ DÖNÜŞTÜRMEYİ SAĞLAR. İNDİRME YAKLAŞIK 360 MB. MPL 2.0 VE İÇERDİĞİ ÜÇÜNCÜ TARAF LİSANSLARI GEÇERLİDİR.";
@@ -1450,6 +1495,7 @@
 "Let’s make something of it." = "Hadi yeni bir şey yapalım.";
 "Let’s try that again." = "Bir daha deneyelim.";
 "Library" = "Kitaplık";
+"Library history could not be saved." = "Kitaplık geçmişi kaydedilemedi.";
 "Library is too large." = "Kitaplık çok büyük.";
 "LibreOffice 26.8.1 enables Office document conversions. A 285 MB download; about 1 GB installed. MPL 2.0 and its included third-party licenses." = "LibreOffice 26.8.1, Office belgelerini dönüştürmeyi sağlar. İndirme 285 MB; kurulum yaklaşık 1 GB. MPL 2.0 ve içerdiği üçüncü taraf lisansları geçerlidir.";
 "LibreOffice 26.8.1 enables Office document conversions. Approximately 360 MB to download. MPL 2.0 and its included third-party licenses." = "LibreOffice 26.8.1, Office belgelerini dönüştürmeyi sağlar. İndirme yaklaşık 360 MB. MPL 2.0 ve içerdiği üçüncü taraf lisansları geçerlidir.";
@@ -1579,12 +1625,14 @@
 "NASHI SETTINGS" = "NASHI AYARLARI";
 "NASHI TOOLS WHEEL" = "NASHI DOSYA ARAÇLARI ÇARKI";
 "NASHI UPDATE" = "NASHI GÜNCELLEMESİ";
+"NASHI UPDATE AVAILABLE" = "NASHI GÜNCELLEMESİ HAZIR";
 "NASHI UPDATE COULD NOT FINISH" = "NASHI GÜNCELLEMESİ TAMAMLANAMADI";
 "NASHI WEB MEDIA WHEEL" = "NASHI WEB MEDYASI ÇARKI";
 "NASHI · FEATURES & SHORTCUTS" = "NASHI · ÖZELLİKLER VE KISAYOLLAR";
 "NEW FEATURES AND SMALL IMPROVEMENTS, DELIVERED RIGHT HERE." = "YENİ ÖZELLİKLER VE KÜÇÜK İYİLEŞTİRMELER, DOĞRUDAN BURADA.";
 "NEXT" = "İLERİ";
 "NEXT FRAME" = "SONRAKİ KARE";
+"NEXT IMAGE" = "SONRAKİ GÖRSEL";
 "NEXT PAGE" = "SONRAKİ SAYFA";
 "NEXT, DOWNLOAD THE MISSING TOOLS FOR MEDIA AND OFFICE FILES. TOOLS ALREADY ON YOUR COMPUTER DO NOT NEED ANOTHER DOWNLOAD." = "ŞİMDİ MEDYA VE OFFICE DOSYALARI İÇİN EKSİK ARAÇLARI İNDİR. BİLGİSAYARINDA BULUNAN ARAÇLARI YENİDEN İNDİRMEN GEREKMEZ.";
 "NICE FILES.\nNO FUSS." = "DOSYALAR HAZIR.\nZAHMET YOK.";
@@ -1635,12 +1683,14 @@
 "Nashi saves results beside the originals. Allow a folder once to include every folder inside it." = "Nashi sonuçları orijinallerin yanına kaydeder. Bir klasöre verilen izin, içindeki klasörleri de kapsar.";
 "Nashi tools wheel" = "Nashi dosya araçları çarkı";
 "Nashi update" = "Nashi güncellemesi";
+"Nashi update available" = "Nashi güncellemesi hazır";
 "Nashi update could not finish" = "Nashi güncellemesi tamamlanamadı";
 "Nashi web media wheel" = "Nashi web medyası çarkı";
 "Nashi · Features & shortcuts" = "Nashi · Özellikler ve kısayollar";
 "New features and small improvements, delivered right here." = "Yeni özellikler ve küçük iyileştirmeler, doğrudan burada.";
 "Next" = "İleri";
 "Next frame" = "Sonraki kare";
+"Next image" = "Sonraki görsel";
 "Next page" = "Sonraki sayfa";
 "Next, download the missing tools for media and Office files. Tools already on your computer do not need another download." = "Şimdi medya ve Office dosyaları için eksik araçları indir. Bilgisayarında bulunan araçları yeniden indirmen gerekmez.";
 "Nice files.\nNo fuss." = "Dosyalar hazır.\nZahmet yok.";
@@ -1702,6 +1752,7 @@
 "ONE LAST STEP.\nSET UP YOUR TOOLS." = "SON BİR ADIM.\nARAÇLARINI KUR.";
 "ONE OR MORE MEDIA SETTINGS ARE OUTSIDE THEIR SUPPORTED RANGE." = "BİR VEYA DAHA FAZLA MEDYA AYARI DESTEKLENEN ARALIĞIN DIŞINDA.";
 "ONE TOOL GROUP IS READY. DOWNLOAD THE REMAINING TOOLS TO FINISH SETUP." = "BİR ARAÇ GRUBU HAZIR. KURULUMU TAMAMLAMAK İÇİN KALAN ARAÇLARI İNDİR.";
+"ONLY WHAT YOU NEED." = "SADECE İHTİYACIN OLANLAR.";
 "OPEN" = "AÇ";
 "OPEN IN TERMINAL" = "TERMINAL'DE AÇ";
 "OPEN LINK" = "BAĞLANTIYI AÇ";
@@ -1746,6 +1797,7 @@
 "One last step.\nSet up your tools." = "Son bir adım.\nAraçlarını kur.";
 "One or more media settings are outside their supported range." = "Bir veya daha fazla medya ayarı desteklenen aralığın dışında.";
 "One tool group is ready. Download the remaining tools to finish setup." = "Bir araç grubu hazır. Kurulumu tamamlamak için kalan araçları indir.";
+"Only what you need." = "Sadece ihtiyacın olanlar.";
 "Open" = "Aç";
 "Open Login Items" = "Giriş Öğelerini Aç";
 "Open Nashi" = "Nashi'yi Aç";
@@ -1755,6 +1807,8 @@
 "Open wheel" = "Çarkı aç";
 "Opened in %@." = "%@ ile açıldı.";
 "Opened in %lld." = "%lld ile açıldı.";
+"Opens with %@ while dragging files." = "Dosya sürüklerken %@ ile açılır.";
+"Opens with %lld while dragging files." = "Dosya sürüklerken %lld ile açılır.";
 "Optional. You can change this in Settings." = "İsteğe bağlı. Ayarlardan değiştirebilirsin.";
 "Organize PDF" = "PDF'yi Düzenle";
 "Original" = "Orijinal";
@@ -1834,6 +1888,7 @@
 "PREPARING PROCESSED PREVIEW…" = "İŞLENMİŞ ÖNİZLEME HAZIRLANIYOR…";
 "PREPARING VISUALIZATION…" = "GÖRSELLEŞTİRME HAZIRLANIYOR…";
 "PREPARING YOUR FILE…" = "DOSYAN HAZIRLANIYOR…";
+"PREPARING YT-DLP…" = "YT-DLP HAZIRLANIYOR…";
 "PREPARING…" = "HAZIRLANIYOR…";
 "PRESERVE METADATA" = "META VERİLERİ KORU";
 "PRESERVE ORIGINAL PAGES" = "ORİJİNAL SAYFALARI KORU";
@@ -1844,10 +1899,14 @@
 "PREVIEW PROCESSED" = "İŞLENMİŞİ ÖNİZLE";
 "PREVIEW READY · EXPORT USES YOUR ORIGINAL FILE." = "ÖNİZLEME HAZIR · DIŞA AKTARIRKEN ORİJİNAL DOSYAN KULLANILIR.";
 "PREVIEW RIGHT" = "SAĞI ÖNİZLE";
+"PREVIEW UNAVAILABLE" = "ÖNİZLEME YOK";
 "PREVIEW USES THE FIRST 12 SECONDS. EXPORT INCLUDES THE FULL RECORDING." = "ÖNİZLEME İLK 12 SANİYEYİ KULLANIR. DIŞA AKTARMA KAYDIN TAMAMINI İÇERİR.";
 "PREVIEW VISUALIZATION" = "GÖRSELLEŞTİRMEYİ ÖNİZLE";
+"PREVIEW WITH" = "ÖNİZLEME ÖRNEĞİ";
 "PREVIOUS FRAME" = "ÖNCEKİ KARE";
+"PREVIOUS IMAGE" = "ÖNCEKİ GÖRSEL";
 "PREVIOUS PAGE" = "ÖNCEKİ SAYFA";
+"PRIORITY" = "ÖNCELİK";
 "PRIVATE REPOSITORY · TOKEN SAVED IN KEYCHAIN" = "GİZLİ DEPO · TOKEN ANAHTAR ZİNCİRİ'NDE KAYITLI";
 "PROCESSED PREVIEW UNAVAILABLE FOR THIS WINDOWS CODEC." = "BU WINDOWS CODEC'İ İÇİN İŞLENMİŞ ÖNİZLEME KULLANILAMIYOR.";
 "PROCESSED PREVIEW · EXPORT USES THE ORIGINAL FILE." = "İŞLENMİŞ ÖNİZLEME · DIŞA AKTARMADA ORİJİNAL DOSYA KULLANILIR.";
@@ -1860,7 +1919,11 @@
 "PUBLIC UPDATES WORK WITHOUT A TOKEN." = "HERKESE AÇIK GÜNCELLEMELER İÇİN TOKEN GEREKMEZ.";
 "Padding" = "İç boşluk";
 "Page %@" = "Sayfa %@";
+"Page %@ of %@" = "Sayfa %@ / %@";
+"Page %@ of %lld" = "Sayfa %@ / %lld";
 "Page %lld" = "Sayfa %lld";
+"Page %lld of %@" = "Sayfa %lld / %@";
+"Page %lld of %lld" = "Sayfa %lld / %lld";
 "Page numbers" = "Sayfa numaraları";
 "Page ranges" = "Sayfa aralıkları";
 "Page ranges, for example 1-3, 5" = "Sayfa aralıkları, örneğin 1-3, 5";
@@ -1919,6 +1982,7 @@
 "Preparing processed preview…" = "İşlenmiş önizleme hazırlanıyor…";
 "Preparing visualization…" = "Görselleştirme hazırlanıyor…";
 "Preparing your file…" = "Dosyan hazırlanıyor…";
+"Preparing yt-dlp…" = "yt-dlp hazırlanıyor…";
 "Preparing…" = "Hazırlanıyor…";
 "Preserve metadata" = "Meta verileri koru";
 "Preserve original pages" = "Orijinal sayfaları koru";
@@ -1932,11 +1996,17 @@
 "Preview Visualization" = "Görselleştirmeyi Önizle";
 "Preview position" = "Önizleme konumu";
 "Preview ready · export uses your original file." = "Önizleme hazır · dışa aktarırken orijinal dosyan kullanılır.";
+"Preview unavailable" = "Önizleme yok";
 "Preview unavailable: %@" = "Önizleme kullanılamıyor: %@";
 "Preview unavailable: %lld" = "Önizleme kullanılamıyor: %lld";
 "Preview uses the first 12 seconds. Export includes the full recording." = "Önizleme ilk 12 saniyeyi kullanır. Dışa aktarma kaydın tamamını içerir.";
+"Preview with" = "Önizleme örneği";
 "Previous frame" = "Önceki kare";
+"Previous image" = "Önceki görsel";
 "Previous page" = "Önceki sayfa";
+"Printing %@…" = "%@ yazdırılıyor…";
+"Printing %lld…" = "%lld yazdırılıyor…";
+"Priority" = "Öncelik";
 "Private repository · Token saved in Keychain" = "Gizli depo · Token Anahtar Zinciri'nde kayıtlı";
 "Processed preview unavailable for this Windows codec." = "Bu Windows codec'i için işlenmiş önizleme kullanılamıyor.";
 "Processed preview · export uses the original file." = "İşlenmiş önizleme · dışa aktarmada orijinal dosya kullanılır.";
@@ -1955,12 +2025,14 @@
 "QR codes copied." = "QR kodları kopyalandı.";
 "QUALITY" = "KALİTE";
 "QUALITY (%)" = "KALİTE (%)";
+"QUALITY KEEPS THE RESOLUTION." = "KALİTE ÖNCELİĞİ ÇÖZÜNÜRLÜĞÜ KORUR.";
 "QUICK LOOK" = "HIZLI BAKIŞ";
 "QUICK PICKS" = "HIZLI SEÇİM";
 "QUICK PREVIEW" = "HIZLI ÖNİZLEME";
 "QUIT NASHI" = "NASHI'DEN ÇIK";
 "Quality" = "Kalite";
 "Quality (%)" = "Kalite (%)";
+"Quality keeps the resolution." = "Kalite önceliği çözünürlüğü korur.";
 "Quick Look" = "Hızlı Bakış";
 "Quick Preview" = "Hızlı Önizleme";
 "Quit Nashi" = "Nashi'den Çık";
@@ -2002,6 +2074,7 @@
 "REMOVE CLIPS (NUMBERS; SEPARATED BY SEMICOLONS)" = "ÇIKARILACAK KLİPLER (NUMARA; NOKTALI VİRGÜLLE AYIR)";
 "REMOVE FOLDER ACCESS" = "KLASÖR ERİŞİMİNİ KALDIR";
 "REMOVE FROM FLOAT" = "YÜZEN PENCEREDEN KALDIR";
+"REMOVE FROM HISTORY" = "GEÇMİŞTEN KALDIR";
 "REMOVE FROM SELECTION" = "SEÇİMDEN KALDIR";
 "REMOVE IMAGE" = "GÖRSELİ KALDIR";
 "REMOVE METADATA" = "META VERİLERİ KALDIR";
@@ -2079,6 +2152,7 @@
 "Remove clips (numbers; separated by semicolons)" = "Çıkarılacak klipler (numara; noktalı virgülle ayır)";
 "Remove folder access" = "Klasör erişimini kaldır";
 "Remove from Float" = "Yüzen Pencereden Kaldır";
+"Remove from history" = "Geçmişten kaldır";
 "Remove from selection" = "Seçimden kaldır";
 "Remove selected area" = "Seçili alanı kaldır";
 "Remove selected range" = "Seçili aralığı kaldır";
@@ -2194,6 +2268,7 @@
 "SET UP OFFICE TOOLS IN NASHI TO PREVIEW THIS DOCUMENT HERE, OR USE OPEN." = "BU BELGEYİ BURADA ÖNİZLEMEK İÇİN NASHI'DE OFİS ARAÇLARINI KUR YA DA AÇ'I KULLAN.";
 "SET UP TOOLS" = "ARAÇLARI KUR";
 "SETTINGS" = "AYARLAR";
+"SETTINGS ARE STILL IN USE BY ANOTHER PROGRAM. TRY AGAIN IN A MOMENT." = "AYARLAR HÂLÂ BAŞKA BİR PROGRAM TARAFINDAN KULLANILIYOR. BİRAZ SONRA YENİDEN DENEYİN.";
 "SETTINGS COULD NOT BE SAVED" = "AYARLAR KAYDEDİLEMEDİ";
 "SETTINGS…" = "AYARLAR…";
 "SETUP CANCELLED." = "KURULUM İPTAL EDİLDİ.";
@@ -2210,12 +2285,16 @@
 "SHARPNESS" = "KESKİNLİK";
 "SHIFT LOCKS THE RATIO · RETURN CROPS\nDRAG INSIDE TO MOVE; DRAG A HANDLE TO RESIZE." = "SHIFT ORANI KİLİTLER · ENTER KIRPAR\nTAŞIMAK İÇİN ALANIN İÇİNİ, BOYUTLANDIRMAK İÇİN TUTAMAĞI SÜRÜKLE.";
 "SHIFT TO CONVERT" = "DÖNÜŞTÜRMEK İÇİN SHIFT";
+"SHOW ALL" = "TÜMÜNÜ GÖSTER";
 "SHOW IN EXPLORER" = "DOSYA GEZGİNİ'NDE GÖSTER";
 "SHOW IN FINDER" = "FINDER'DA GÖSTER";
 "SHOW LESS" = "DAHA AZ GÖSTER";
 "SHOW NASHI IN FINDER" = "NASHI'Yİ FINDER'DA GÖSTER";
 "SHOW ORIGINAL" = "ORİJİNALİ GÖSTER";
+"SHOWN" = "GÖSTERİLİYOR";
 "SILENCE THRESHOLD" = "SESSİZLİK EŞİĞİ";
+"SIZE" = "BOYUT";
+"SIZE MAY LOWER THE RESOLUTION." = "BOYUT ÖNCELİĞİ ÇÖZÜNÜRLÜĞÜ DÜŞÜREBİLİR.";
 "SKIP TOUR" = "TURU GEÇ";
 "SLIDES" = "SUNUMLAR";
 "SMALL · 1280 PX" = "KÜÇÜK · 1280 PX";
@@ -2225,6 +2304,7 @@
 "SMALLER FILES WITH STRONGER COMPRESSION." = "DAHA GÜÇLÜ SIKIŞTIRMAYLA DAHA KÜÇÜK DOSYALAR.";
 "SMALLEST" = "EN KÜÇÜK";
 "SOLID" = "DÜZ";
+"SOME TOOLS COULD NOT BE DOWNLOADED. TRY AGAIN IN A FEW MINUTES." = "BAZI ARAÇLAR İNDİRİLEMEDİ. BİRKAÇ DAKİKA SONRA TEKRAR DENE.";
 "SOUND AND HAPTIC FEEDBACK" = "SES VE DOKUNSAL GERİ BİLDİRİM";
 "SOUND FEEDBACK" = "SESLİ GERİ BİLDİRİM";
 "SOUND FOLLOWS YOUR MAC’S VOLUME. HAPTICS NEED A COMPATIBLE FORCE TOUCH TRACKPAD." = "SES, MAC'İNİN SES DÜZEYİNİ KULLANIR. TİTREŞİM İÇİN UYUMLU BİR FORCE TOUCH TRACKPAD GEREKİR.";
@@ -2370,6 +2450,7 @@
 "Set up office tools in Nashi to preview this document here, or use Open." = "Bu belgeyi burada önizlemek için Nashi'de ofis araçlarını kur ya da Aç'ı kullan.";
 "Set up tools" = "Araçları kur";
 "Settings" = "Ayarlar";
+"Settings are still in use by another program. Try again in a moment." = "Ayarlar hâlâ başka bir program tarafından kullanılıyor. Biraz sonra yeniden deneyin.";
 "Settings could not be saved" = "Ayarlar kaydedilemedi";
 "Settings…" = "Ayarlar…";
 "Setup cancelled." = "Kurulum iptal edildi.";
@@ -2390,11 +2471,15 @@
 "Show %lld in Finder" = "%lld öğesini Finder'da göster";
 "Show Nashi in Finder" = "Nashi'yi Finder'da Göster";
 "Show Original" = "Orijinali Göster";
+"Show all" = "Tümünü göster";
 "Show in Explorer" = "Dosya Gezgini'nde Göster";
 "Show in Finder" = "Finder'da Göster";
 "Show less" = "Daha az göster";
 "Show original" = "Orijinali göster";
+"Shown" = "Gösteriliyor";
 "Silence threshold" = "Sessizlik eşiği";
+"Size" = "Boyut";
+"Size may lower the resolution." = "Boyut önceliği çözünürlüğü düşürebilir.";
 "Skip tour" = "Turu geç";
 "Slides" = "Sunumlar";
 "Small · 1280 px" = "Küçük · 1280 px";
@@ -2404,6 +2489,7 @@
 "Smaller files with stronger compression." = "Daha güçlü sıkıştırmayla daha küçük dosyalar.";
 "Smallest" = "En küçük";
 "Solid" = "Düz";
+"Some tools could not be downloaded. Try again in a few minutes." = "Bazı araçlar indirilemedi. Birkaç dakika sonra tekrar dene.";
 "Sound and haptic feedback" = "Ses ve dokunsal geri bildirim";
 "Sound feedback" = "Sesli geri bildirim";
 "Sound follows your Mac’s volume. Haptics need a compatible Force Touch trackpad." = "Ses, Mac'inin ses düzeyini kullanır. Titreşim için uyumlu bir Force Touch trackpad gerekir.";
@@ -2473,6 +2559,7 @@
 "THE ARCHIVE HAS TOO MANY ENTRIES (100,000 LIMIT)." = "ARŞİVDE ÇOK FAZLA ÖĞE VAR (SINIR 100.000).";
 "THE CLIPPING EXCEEDS 200 MB." = "METİN KIRPINTISI 200 MB'I AŞIYOR.";
 "THE CLIPPING HAS NO READABLE TEXT. INCLUDE ITS ORIGINAL RESOURCE FORK/APPLEDOUBLE SIDECAR, OR PASTE ITS TEXT INTO NASHI." = "METİN KIRPINTISINDA OKUNABİLİR METİN YOK. ORİJİNAL RESOURCE FORK/APPLEDOUBLE DOSYASINI DA EKLE VEYA METNİNİ NASHI'YE YAPIŞTIR.";
+"THE COMPRESSED STREAM IS DAMAGED AND FAILS ITS INTEGRITY CHECK." = "SIKIŞTIRILMIŞ VERİ BOZUK VE BÜTÜNLÜK DENETİMİNDEN GEÇMİYOR.";
 "THE DOCUMENT HAS NO EDITABLE BODY." = "BELGEDE DÜZENLENEBİLİR BİR İÇERİK YOK.";
 "THE DOCUMENT PACKAGE IS TOO LARGE OR CONTAINS DUPLICATE ENTRIES." = "BELGE PAKETİ ÇOK BÜYÜK VEYA YİNELENEN ÖĞELER İÇERİYOR.";
 "THE DOCUMENT XML IS NOT SUPPORTED." = "BELGENİN XML İÇERİĞİ DESTEKLENMİYOR.";
@@ -2481,6 +2568,7 @@
 "THE DOWNLOADED FILE CONTAINS NO VIDEO." = "İNDİRİLEN DOSYADA VİDEO YOK.";
 "THE DOWNLOADED FILE HAS NO READABLE VIDEO." = "İNDİRİLEN DOSYADA OKUNABİLİR VİDEO YOK.";
 "THE DOWNLOADED TOOLS ARE INCOMPLETE. PLEASE TRY SETUP AGAIN." = "İNDİRİLEN ARAÇLAR EKSİK. KURULUMU TEKRAR DENE.";
+"THE DOWNLOADED VIDEO COULD NOT BE CONVERTED FOR QUICKTIME." = "İNDİRİLEN VİDEO QUİCKTİME İÇİN DÖNÜŞTÜRÜLEMEDİ.";
 "THE EPUB CONTAINS NO READABLE CHAPTERS." = "EPUB DOSYASINDA OKUNABİLİR BÖLÜM YOK.";
 "THE EPUB CONTAINS XML ENTITY DECLARATIONS, WHICH ARE NOT SUPPORTED." = "EPUB DOSYASI, DESTEKLENMEYEN XML VARLIK BİLDİRİMLERİ İÇERİYOR.";
 "THE EPUB HAS NO PACKAGE DOCUMENT." = "EPUB DOSYASINDA PAKET BELGESİ YOK.";
@@ -2527,6 +2615,7 @@
 "THE VIDEO HAS NO READABLE DIMENSIONS." = "VİDEONUN BOYUTLARI OKUNAMIYOR.";
 "THESE FILES HAVE MOVED OR WERE DELETED." = "BU DOSYALAR TAŞINMIŞ VEYA SİLİNMİŞ.";
 "THIS ARCHIVE IS PROTECTED. ENTER ITS PASSWORD." = "BU ARŞİV PAROLA KORUMALI. PAROLASINI GİR.";
+"THIS ARCHIVE NESTS A GZIP STREAM INSIDE ANOTHER COMPRESSION LAYER, WHICH CANNOT BE CHECKED FOR DAMAGE." = "BU ARŞİVDE BAŞKA BİR SIKIŞTIRMA KATMANININ İÇİNDE GZIP VERİSİ VAR; BU VERİ BOZUKLUK AÇISINDAN DENETLENEMİYOR.";
 "THIS CROP APPLIES TO EVERY SELECTED IMAGE AND MUST FIT INSIDE EACH ONE." = "BU KIRPMA, SEÇİLEN TÜM GÖRSELLERE UYGULANIR VE HER GÖRSELİN SINIRLARINA SIĞMALIDIR.";
 "THIS DOCUMENT NESTS ITS CONTENT TOO DEEPLY TO CONVERT." = "BU BELGENİN İÇERİĞİ DÖNÜŞTÜRÜLEMEYECEK KADAR İÇ İÇE.";
 "THIS FILE HAS MOVED OR WAS DELETED." = "BU DOSYA TAŞINMIŞ VEYA SİLİNMİŞ.";
@@ -2550,6 +2639,7 @@
 "THIS PAGES FILE IS TOO LARGE OR IS NOT A REGULAR DOCUMENT FILE." = "BU PAGES DOSYASI ÇOK BÜYÜK YA DA NORMAL BİR BELGE DOSYASI DEĞİL.";
 "THIS PDF CONTAINS ACCESSIBILITY TAGS. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED." = "BU PDF'DE ERİŞİLEBİLİRLİK ETİKETLERİ VAR. META VERİ TEMİZLİĞİ BU ÖZELLİKLERİ GÜVENLE KORUYAMAZ. KOPYA DIŞA AKTARILMADI.";
 "THIS PDF CONTAINS CUSTOM PAGE LABELS. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED." = "BU PDF'DE ÖZEL SAYFA ETİKETLERİ VAR. META VERİ TEMİZLİĞİ BU ÖZELLİKLERİ GÜVENLE KORUYAMAZ. KOPYA DIŞA AKTARILMADI.";
+"THIS PDF CONTAINS DIGITAL SIGNATURES. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED." = "BU PDF'DE DİJİTAL İMZA VAR. META VERİ TEMİZLİĞİ BU ÖZELLİKLERİ GÜVENLE KORUYAMAZ. KOPYA DIŞA AKTARILMADI.";
 "THIS PDF CONTAINS DIGITAL SIGNATURES. THIS PAGE OPERATION CANNOT SAFELY PRESERVE THAT FEATURE. NO COPY WAS EXPORTED." = "BU PDF'DE DİJİTAL İMZA VAR. BU SAYFA İŞLEMİ BU ÖZELLİĞİ GÜVENLE KORUYAMAZ. KOPYA DIŞA AKTARILMADI.";
 "THIS PDF CONTAINS EMBEDDED FILES. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED." = "BU PDF'DE GÖMÜLÜ DOSYALAR VAR. META VERİ TEMİZLİĞİ BU ÖZELLİKLERİ GÜVENLE KORUYAMAZ. KOPYA DIŞA AKTARILMADI.";
 "THIS PDF CONTAINS FORM FIELDS. METADATA CLEANUP CANNOT SAFELY PRESERVE THOSE FEATURES. NO COPY WAS EXPORTED." = "BU PDF'DE FORM ALANLARI VAR. META VERİ TEMİZLİĞİ BU ÖZELLİKLERİ GÜVENLE KORUYAMAZ. KOPYA DIŞA AKTARILMADI.";
@@ -2561,10 +2651,12 @@
 "THIS PDF IS PASSWORD PROTECTED. ENTER ITS PASSWORD." = "BU PDF PAROLAYLA KORUNUYOR. PAROLASINI GİR.";
 "THIS PDF PAGE COULD NOT BE READ." = "BU PDF SAYFASI OKUNAMADI.";
 "THIS PDF REQUIRES A VALID PASSWORD." = "BU PDF İÇİN GEÇERLİ BİR PAROLA GEREKİYOR.";
-"THIS POST CONTAINS VIDEOS, NOT PHOTOS. USE ITS REEL LINK TO DOWNLOAD VIDEO." = "BU GÖNDERİDE FOTOĞRAF DEĞİL, VİDEO VAR. VİDEOYU İNDİRMEK İÇİN GÖNDERİNİN REEL BAĞLANTISINI KULLAN.";
-"THIS POST CONTAINS VIDEOS. USE ITS REEL LINK TO DOWNLOAD VIDEO." = "BU GÖNDERİDE VİDEO VAR. VİDEOYU İNDİRMEK İÇİN REEL BAĞLANTISINI KULLAN.";
+"THIS POST HAS NO VIDEOS. CHOOSE PHOTOS TO DOWNLOAD IT." = "BU GÖNDERİDE VİDEO YOK. İNDİRMEK İÇİN FOTOĞRAFLARI SEÇ.";
+"THIS POST IS A VIDEO. CHOOSE VIDEO OR AUDIO TO DOWNLOAD IT." = "BU GÖNDERİ BİR VİDEO. İNDİRMEK İÇİN VİDEO YA DA SES SEÇ.";
+"THIS REMOVES HISTORY ENTRIES. YOUR FILES STAY ON DISK." = "BU İŞLEM GEÇMİŞ KAYITLARINI KALDIRIR. DOSYALARIN DİSKTE KALIR.";
 "THIS REPOSITORY IS PRIVATE" = "BU DEPO GİZLİ";
 "THIS RTFD ATTACHMENT SYNTAX COULD NOT BE PRESERVED." = "BU RTFD EKİNİN YAPISI KORUNAMADI.";
+"THIS SIZE CAN'T BE REACHED WITHOUT LOWERING THE RESOLUTION. CHOOSE A LARGER TARGET OR SIZE PRIORITY." = "BU BOYUTA ÇÖZÜNÜRLÜĞÜ DÜŞÜRMEDEN İNİLEMİYOR. DAHA BÜYÜK BİR HEDEF YA DA BOYUT ÖNCELİĞİ SEÇ.";
 "THIS SIZE CANNOT BE REACHED. CHOOSE A LARGER TARGET OR SMALLER DIMENSIONS." = "BU BOYUTA İNİLEMİYOR. DAHA BÜYÜK BİR HEDEF VEYA DAHA KÜÇÜK BOYUTLAR SEÇ.";
 "THIS SOURCE USES MORE THAN 32-BIT INTEGER AUDIO. CHOOSE AN OUTPUT BIT DEPTH IN SETTINGS." = "BU KAYNAK 32 BİTTEN YÜKSEK TAM SAYI SES KULLANIYOR. AYARLARDAN BİR ÇIKIŞ BİT DERİNLİĞİ SEÇ.";
 "THIS TEXT CLIPPING CONTAINS NO SUPPORTED TEXT RESOURCE." = "BU METİN KIRPINTISINDA DESTEKLENEN BİR METİN KAYNAĞI YOK.";
@@ -2596,8 +2688,8 @@
 "TRIM AUDIO" = "SESİ KIRP";
 "TRIM AUDIO · NASHI" = "SESİ KIRP · NASHI";
 "TRIM TIMELINE" = "KIRPMA ZAMAN ÇİZELGESİ";
-"TRIM VIDEO" = "VİDEOYU KIRP";
-"TRIM VIDEO · NASHI" = "VİDEOYU KIRP · NASHI";
+"TRIM VIDEO" = "VİDEOYU KISALT";
+"TRIM VIDEO · NASHI" = "VİDEOYU KISALT · NASHI";
 "TRUE PEAK DB" = "GERÇEK TEPE DÜZEYİ DB";
 "TRUE PEAK LIMIT" = "TEPE DÜZEYİ SINIRI";
 "TRY A CLEARER IMAGE OR ANOTHER PDF." = "DAHA NET BİR GÖRSEL VEYA BAŞKA BİR PDF DENE.";
@@ -2645,6 +2737,7 @@
 "The archive has too many entries (100,000 limit)." = "Arşivde çok fazla öğe var (sınır 100.000).";
 "The clipping exceeds 200 MB." = "Metin kırpıntısı 200 MB'ı aşıyor.";
 "The clipping has no readable text. Include its original resource fork/AppleDouble sidecar, or paste its text into Nashi." = "Metin kırpıntısında okunabilir metin yok. Orijinal resource fork/AppleDouble dosyasını da ekle veya metnini Nashi'ye yapıştır.";
+"The compressed stream is damaged and fails its integrity check." = "Sıkıştırılmış veri bozuk ve bütünlük denetiminden geçmiyor.";
 "The crop rectangle must fit completely inside the %@ × %@ pixel image." = "Kırpma alanı %@ × %@ piksellik görselin tamamen içinde kalmalı.";
 "The crop rectangle must fit completely inside the %@ × %lld pixel image." = "Kırpma alanı %@ × %lld piksellik görselin tamamen içinde kalmalı.";
 "The crop rectangle must fit completely inside the %lld × %@ pixel image." = "Kırpma alanı %lld × %@ piksellik görselin tamamen içinde kalmalı.";
@@ -2661,6 +2754,7 @@
 "The downloaded file contains no video." = "İndirilen dosyada video yok.";
 "The downloaded file has no readable video." = "İndirilen dosyada okunabilir video yok.";
 "The downloaded tools are incomplete. Please try setup again." = "İndirilen araçlar eksik. Kurulumu tekrar dene.";
+"The downloaded video could not be converted for QuickTime." = "İndirilen video QuickTime için dönüştürülemedi.";
 "The file has no audio track." = "Dosyada ses izi yok.";
 "The file has no playable audio or video track." = "Dosyada oynatılabilir bir ses veya video izi yok.";
 "The file has no video track." = "Dosyada video izi yok.";
@@ -2707,11 +2801,16 @@
 "The upstream download checksum did not match. Nothing was installed." = "İndirilen aracın sağlama toplamı eşleşmedi. Hiçbir şey kurulmadı.";
 "The upstream download exceeds its size limit." = "İndirilen araç boyut sınırını aşıyor.";
 "The upstream download has an invalid size." = "İndirilen aracın boyutu geçersiz.";
+"The upstream server %@ returned HTTP %@." = "Kaynak sunucu %@, HTTP %@ döndürdü.";
+"The upstream server %@ returned HTTP %lld." = "Kaynak sunucu %@, HTTP %lld döndürdü.";
+"The upstream server %lld returned HTTP %@." = "Kaynak sunucu %lld, HTTP %@ döndürdü.";
+"The upstream server %lld returned HTTP %lld." = "Kaynak sunucu %lld, HTTP %lld döndürdü.";
 "The upstream server did not return a successful HTTPS download." = "Kaynak sunucu başarılı bir HTTPS indirmesi döndürmedi.";
 "The video has no readable dimensions." = "Videonun boyutları okunamıyor.";
 "These files have moved or were deleted." = "Bu dosyalar taşınmış veya silinmiş.";
 "This PDF contains accessibility tags. Metadata cleanup cannot safely preserve those features. No copy was exported." = "Bu PDF'de erişilebilirlik etiketleri var. Meta veri temizliği bu özellikleri güvenle koruyamaz. Kopya dışa aktarılmadı.";
 "This PDF contains custom page labels. Metadata cleanup cannot safely preserve those features. No copy was exported." = "Bu PDF'de özel sayfa etiketleri var. Meta veri temizliği bu özellikleri güvenle koruyamaz. Kopya dışa aktarılmadı.";
+"This PDF contains digital signatures. Metadata cleanup cannot safely preserve those features. No copy was exported." = "Bu PDF'de dijital imza var. Meta veri temizliği bu özellikleri güvenle koruyamaz. Kopya dışa aktarılmadı.";
 "This PDF contains digital signatures. This page operation cannot safely preserve that feature. No copy was exported." = "Bu PDF'de dijital imza var. Bu sayfa işlemi bu özelliği güvenle koruyamaz. Kopya dışa aktarılmadı.";
 "This PDF contains embedded files. Metadata cleanup cannot safely preserve those features. No copy was exported." = "Bu PDF'de gömülü dosyalar var. Meta veri temizliği bu özellikleri güvenle koruyamaz. Kopya dışa aktarılmadı.";
 "This PDF contains form fields. Metadata cleanup cannot safely preserve those features. No copy was exported." = "Bu PDF'de form alanları var. Meta veri temizliği bu özellikleri güvenle koruyamaz. Kopya dışa aktarılmadı.";
@@ -2733,6 +2832,7 @@
 "This Word document contains duplicate style identifiers. It could not be converted to Pages." = "Bu Word belgesinde yinelenen stil kimlikleri var. Pages biçimine dönüştürülemedi.";
 "This Word document has no editable body." = "Bu Word belgesinde düzenlenebilir bir içerik yok.";
 "This archive is protected. Enter its password." = "Bu arşiv parola korumalı. Parolasını gir.";
+"This archive nests a GZIP stream inside another compression layer, which cannot be checked for damage." = "Bu arşivde başka bir sıkıştırma katmanının içinde GZIP verisi var; bu veri bozukluk açısından denetlenemiyor.";
 "This conversion is not available for %@." = "%@ için bu dönüştürme kullanılamıyor.";
 "This conversion is not available for %lld." = "%lld için bu dönüştürme kullanılamıyor.";
 "This crop applies to every selected image and must fit inside each one." = "Bu kırpma, seçilen tüm görsellere uygulanır ve her görselin sınırlarına sığmalıdır.";
@@ -2755,9 +2855,11 @@
 "This link requires a login or is restricted. Try a public share link; Nashi does not read your browser sessions." = "Bu bağlantı giriş gerektiriyor veya erişimi kısıtlı. Herkese açık bir paylaşım bağlantısı dene; Nashi tarayıcı oturumlarını okumaz.";
 "This media is protected and cannot be downloaded here." = "Bu medya korumalı ve burada indirilemez.";
 "This output format has no adjustable conversion defaults." = "Bu çıktı biçiminin ayarlanabilir dönüştürme tercihi yok.";
-"This post contains videos, not photos. Use its Reel link to download video." = "Bu gönderide fotoğraf değil, video var. Videoyu indirmek için gönderinin Reel bağlantısını kullan.";
-"This post contains videos. Use its Reel link to download video." = "Bu gönderide video var. Videoyu indirmek için Reel bağlantısını kullan.";
+"This post has no videos. Choose photos to download it." = "Bu gönderide video yok. İndirmek için fotoğrafları seç.";
+"This post is a video. Choose video or audio to download it." = "Bu gönderi bir video. İndirmek için video ya da ses seç.";
+"This removes history entries. Your files stay on disk." = "Bu işlem geçmiş kayıtlarını kaldırır. Dosyaların diskte kalır.";
 "This repository is private" = "Bu depo gizli";
+"This size can't be reached without lowering the resolution. Choose a larger target or Size priority." = "Bu boyuta çözünürlüğü düşürmeden inilemiyor. Daha büyük bir hedef ya da Boyut önceliği seç.";
 "This size cannot be reached. Choose a larger target or smaller dimensions." = "Bu boyuta inilemiyor. Daha büyük bir hedef veya daha küçük boyutlar seç.";
 "This source uses more than 32-bit integer audio. Choose an output bit depth in settings." = "Bu kaynak 32 bitten yüksek tam sayı ses kullanıyor. Ayarlardan bir çıkış bit derinliği seç.";
 "This subtitle timestamp is too large to convert: %@" = "Bu altyazı zaman damgası dönüştürülemeyecek kadar büyük: %@";
@@ -2785,8 +2887,8 @@
 "Trim" = "Kırp";
 "Trim Audio" = "Sesi Kırp";
 "Trim Audio · Nashi" = "Sesi Kırp · Nashi";
-"Trim Video" = "Videoyu Kırp";
-"Trim Video · Nashi" = "Videoyu Kırp · Nashi";
+"Trim Video" = "Videoyu Kısalt";
+"Trim Video · Nashi" = "Videoyu Kısalt · Nashi";
 "Trim timeline" = "Kırpma zaman çizelgesi";
 "True peak dB" = "Gerçek tepe düzeyi dB";
 "True peak limit" = "Tepe düzeyi sınırı";
@@ -2817,6 +2919,7 @@
 "UPDATES ARE SIGNED AND VERIFIED BEFORE INSTALLATION. CHANGING REPOSITORIES KEEPS THE SAME TRUSTED SIGNING KEY. YOUR SETTINGS AND FILES STAY WITH YOU." = "GÜNCELLEMELER İMZALANIR VE KURULMADAN ÖNCE DOĞRULANIR. DEPO DEĞİŞSE DE GÜVENİLİR İMZA ANAHTARI AYNI KALIR. AYARLARIN VE DOSYALARIN KORUNUR.";
 "UPDATES ARE VERIFIED BEFORE INSTALLATION. YOUR SETTINGS AND RECENT HISTORY STAY WITH YOU." = "GÜNCELLEMELER KURULMADAN ÖNCE DOĞRULANIR. AYARLARIN VE SON İŞLEM GEÇMİŞİN KORUNUR.";
 "UPDATE…" = "GÜNCELLE…";
+"UPDATING THE WEB DOWNLOADER…" = "WEB İNDİRİCİ GÜNCELLENİYOR…";
 "UPSTREAM DOWNLOAD CHECKSUM MISMATCH. NOTHING WAS INSTALLED." = "İNDİRİLEN ARACIN SAĞLAMA TOPLAMI EŞLEŞMİYOR. HİÇBİR ŞEY KURULMADI.";
 "UPSTREAM VERSIONS, LICENSES AND SOURCE LINKS" = "ARAÇ SÜRÜMLERİ, LİSANSLAR VE KAYNAK BAĞLANTILARI";
 "USE A REGULAR WRITABLE FOLDER FOR PORTABLE UPDATES." = "TAŞINABİLİR GÜNCELLEMELER İÇİN YAZILABİLİR, NORMAL BİR KLASÖR KULLAN.";
@@ -2855,6 +2958,7 @@
 "Updates are signed and verified before installation. Changing repositories keeps the same trusted signing key. Your settings and files stay with you." = "Güncellemeler imzalanır ve kurulmadan önce doğrulanır. Depo değişse de güvenilir imza anahtarı aynı kalır. Ayarların ve dosyaların korunur.";
 "Updates are verified before installation. Your settings and recent history stay with you." = "Güncellemeler kurulmadan önce doğrulanır. Ayarların ve son işlem geçmişin korunur.";
 "Update…" = "Güncelle…";
+"Updating the web downloader…" = "Web indirici güncelleniyor…";
 "Upgraded from Tangerine? macOS may still show the previous name. Choose this Nashi app when adding it to %@." = "Tangerine'den mi geçtin? macOS eski adı gösterebilir. %@ iznine eklerken bu Nashi uygulamasını seç.";
 "Upgraded from Tangerine? macOS may still show the previous name. Choose this Nashi app when adding it to %lld." = "Tangerine'den mi geçtin? macOS eski adı gösterebilir. %lld iznine eklerken bu Nashi uygulamasını seç.";
 "Upstream download checksum mismatch. Nothing was installed." = "İndirilen aracın sağlama toplamı eşleşmiyor. Hiçbir şey kurulmadı.";
@@ -2912,6 +3016,7 @@
 "WELCOME…" = "HOŞ GELDİN…";
 "WHEEL FINISH" = "ÇARK GÖRÜNÜMÜ";
 "WHEEL SIZE" = "ÇARK BOYUTU";
+"WHEELS" = "ÇARKLAR";
 "WHITES" = "BEYAZLAR";
 "WIDTH" = "GENİŞLİK";
 "WINDOW" = "PENCERE";
@@ -2920,6 +3025,7 @@
 "WINDOW MANAGEMENT · DRAG A TITLE BAR, THEN SHIFT OR ALT" = "PENCERE DÜZENİ · BAŞLIK ÇUBUĞUNU SÜRÜKLERKEN SHIFT VEYA ALT'A BAS";
 "WINDOWS COULD NOT ADD NASHI TO THE SYSTEM TRAY." = "WINDOWS, NASHI'Yİ SİSTEM TEPSİSİNE EKLEYEMEDİ.";
 "WINDOWS COULD NOT CREATE A TRAY ICON." = "WINDOWS TEPSİ SİMGESİNİ OLUŞTURAMADI.";
+"WITHOUT .PDF. LEAVE EMPTY FOR THE DEFAULT NAME." = "UZANTISIZ YAZIN (.PDF EKLENİR). VARSAYILAN AD İÇİN BOŞ BIRAKIN.";
 "WORKING…" = "İŞLENİYOR…";
 "WRITING PDF…" = "PDF YAZILIYOR…";
 "Wait for the processed preview to finish before resetting." = "Sıfırlamadan önce işlenmiş önizlemenin bitmesini bekle.";
@@ -2929,6 +3035,7 @@
 "Welcome…" = "Hoş Geldin…";
 "Wheel finish" = "Çark görünümü";
 "Wheel size" = "Çark boyutu";
+"Wheels" = "Çarklar";
 "Whites" = "Beyazlar";
 "Width" = "Genişlik";
 "Window" = "Pencere";
@@ -2937,6 +3044,7 @@
 "Window management · drag a title bar, then Shift or Alt" = "Pencere düzeni · başlık çubuğunu sürüklerken Shift veya Alt'a bas";
 "Windows could not add Nashi to the system tray." = "Windows, Nashi'yi sistem tepsisine ekleyemedi.";
 "Windows could not create a tray icon." = "Windows tepsi simgesini oluşturamadı.";
+"Without .pdf. Leave empty for the default name." = "Uzantısız yazın (.pdf eklenir). Varsayılan ad için boş bırakın.";
 "Working…" = "İşleniyor…";
 "Writing PDF…" = "PDF yazılıyor…";
 "X %@, Y %@, width %@, height %@" = "X %@, Y %@, genişlik %@, yükseklik %@";

@@ -19,18 +19,24 @@ public sealed class MetadataService(string root,string? perlSearchPath=null)
         }
         return false;
     }
-    public string? Executable=>Ready(Path.Combine(root,"metadata-13.59"))?Path.Combine(root,"metadata-13.59",FileName):null;
+    // SourceForge keeps only the ten newest releases, so the Windows archive of a pinned version disappears after a
+    // few months. An earlier verified install keeps working and is not downloaded again.
+    private const string Version="13.69";
+    private static readonly string[] InstalledVersions=[Version,"13.59"];
+    public string? Executable=>InstalledVersions.Select(version=>Path.Combine(root,"metadata-"+version)).Where(Ready).Select(directory=>Path.Combine(directory,FileName)).FirstOrDefault();
     public async Task InstallAsync(IProgress<OperationProgress>? progress,CancellationToken token)
     {
         if(Executable is not null)return;var windows=OperatingSystem.IsWindows();
         if(!windows&&!PerlUsable())throw new InvalidOperationException("ExifTool needs Perl. Install perl and try again.");
-        var (url,sha256,script)=windows?("https://downloads.sourceforge.net/project/exiftool/exiftool-13.59_64.zip","44b512b25af500724ba579d0a53c8fc5851628b692dd5e5d94ae4a15c2cba9ec","exiftool(-k).exe"):("https://downloads.sourceforge.net/project/exiftool/Image-ExifTool-13.59.tar.gz","668ea3acececb7235fbd0f4900e72d5f12c9b07e5c778fd36cb1e9b5828fd65a","exiftool");
+        // The Windows package (ExifTool with Strawberry Perl) is published only on SourceForge. Linux takes the same
+        // release from ExifTool's GitHub repository at its tagged commit, an address that does not expire.
+        var (url,sha256,script)=windows?("https://downloads.sourceforge.net/project/exiftool/exiftool-"+Version+"_64.zip","76a88a7bc13b0235b2d01f633cfb7964536ea9fe0dbafc2382a382b7d52d1c04","exiftool(-k).exe"):("https://codeload.github.com/exiftool/exiftool/tar.gz/1d9781837a899e285f3ee4a44929e0bfda5d1abf","7fbb7d0a2b12ce9a582c16a0c5b45faee3dcb468e29a3a7bdb10664ac430f274","exiftool");
         Directory.CreateDirectory(root);var stage=Path.Combine(root,".metadata-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(stage);
         try
         {
             var zip=Path.Combine(stage,windows?"exiftool.zip":"exiftool.tar.gz");await VerifiedDownload.FetchAsync(new(url),zip,30_000_000,p=>progress?.Report(new(p*.8,"Downloading ExifTool…")),token);
             await using(var file=File.OpenRead(zip))if(Convert.ToHexString(await SHA256.HashDataAsync(file,token)).ToLowerInvariant()!=sha256)throw new InvalidDataException("Metadata tools checksum mismatch.");
-            var unpack=ArchiveEngine.Extract(zip,stage,null,null,token)[0];var exe=Directory.GetFiles(unpack,script,SearchOption.AllDirectories).Single();var folder=Path.GetDirectoryName(exe)!;if(windows)File.Move(exe,Path.Combine(folder,"exiftool.exe"));ToolInstallation.MakeExecutable(Path.Combine(folder,FileName));token.ThrowIfCancellationRequested();ToolInstallation.Publish(folder,Path.Combine(root,"metadata-13.59"),Ready);progress?.Report(new(1,"Metadata tools ready"));
+            var unpack=ArchiveEngine.Extract(zip,stage,null,null,token)[0];var exe=Directory.GetFiles(unpack,script,SearchOption.AllDirectories).Single();var folder=Path.GetDirectoryName(exe)!;if(windows)File.Move(exe,Path.Combine(folder,"exiftool.exe"));ToolInstallation.MakeExecutable(Path.Combine(folder,FileName));token.ThrowIfCancellationRequested();ToolInstallation.Publish(folder,Path.Combine(root,"metadata-"+Version),Ready);progress?.Report(new(1,"Metadata tools ready"));
         }finally{if(Directory.Exists(stage))Directory.Delete(stage,true);}
     }
     public async Task<IReadOnlyDictionary<string,string>> ReadAsync(string input,CancellationToken token=default)
@@ -53,7 +59,21 @@ public sealed class MetadataService(string root,string? perlSearchPath=null)
         {
             token.ThrowIfCancellationRequested();var output=SafePaths.Unique(tx.StagingDirectory,Path.GetFileNameWithoutExtension(input)+" Metadata"+Path.GetExtension(input));
             if(FeatureCatalog.Extension(input)=="pdf"&&removeAll){var fresh=DocumentEngine.Pdf("removeMetadata",[input],tx.StagingDirectory,token:token)[0];File.Move(fresh,output);}else File.Copy(input,output);
-            var args=new List<string>{"-overwrite_original","-P","-charset","filename=UTF8"};if(removeAll){args.Add("-all=");if(FeatureCatalog.IsImage(input)||FeatureCatalog.Extension(input)=="gif")args.AddRange(["-tagsfromfile","@","-Orientation","-ICC_Profile"]);}if(removals is not null)args.AddRange(removals.Select(k=>"-"+k+"="));
+            var ext=FeatureCatalog.Extension(input);
+            var args=new List<string>{"-overwrite_original","-P","-charset","filename=UTF8"};
+            if(removeAll)
+            {
+                args.Add("-all=");
+                if(ext=="tiff")
+                {
+                    args.Add("-CommonIFD0=");
+                    var raw=await ReadAsync(input,token);
+                    foreach(var name in new[]{"DocumentName","HostComputer","ImageID"})
+                        if(raw.Keys.Any(k=>k.EndsWith(":"+name,StringComparison.OrdinalIgnoreCase)))args.Add("-IFD0:"+name+"=");
+                }
+                if(FeatureCatalog.IsImage(input)||ext=="gif")args.AddRange(["-tagsfromfile","@","-Orientation","-ICC_Profile","-ColorSpaceTags"]);
+            }
+            if(removals is not null)args.AddRange(removals.Select(k=>"-"+k+"="));
             if(updates is not null)
             {
                 var needsE = updates.Values.Any(v => v.Contains('\n') || v.Contains('\r') || v.StartsWith(' '));
@@ -83,12 +103,13 @@ public sealed class MetadataService(string root,string? perlSearchPath=null)
 
     private async Task<ProcessResult> RunExifToolAsync(string exe, IReadOnlyList<string> args, CancellationToken token)
     {
+        // Empty -config must be the first CLI argument to disable loading any user ~/.ExifTool_config Perl script.
         if (!OperatingSystem.IsWindows())
         {
-            return await ProcessRunner.RunAsync(exe, args, token);
+            return await ProcessRunner.RunAsync(exe, ["-config", "", .. args], token);
         }
 
         var input = string.Join("\n", args);
-        return await ProcessRunner.RunAsync(exe, ["-charset", "filename=UTF8", "-@", "-"], token, standardInput: input);
+        return await ProcessRunner.RunAsync(exe, ["-config", "", "-charset", "filename=UTF8", "-@", "-"], token, standardInput: input);
     }
 }

@@ -8,6 +8,7 @@ import ApplicationServices
 
 struct SettingsView:View {
     @ObservedObject var updater:AppUpdater
+    private let defaults:UserDefaults
     @State private var section=SettingsSection.general
     @State private var selectedFormat="jpg"
     @State private var formatSearch=""
@@ -31,14 +32,14 @@ struct SettingsView:View {
     @AppStorage("windowManagementEnabled") private var windowManagementEnabled=true
     @State private var windowAccessibility=AXIsProcessTrusted()
     @Environment(\.accessibilityReduceMotion) private var systemReducedMotion
-    init(updater:AppUpdater,showingUpdates:Bool=false,initialSection:SettingsSection = .general) {
-        self.updater=updater
+    init(updater:AppUpdater,showingUpdates:Bool=false,initialSection:SettingsSection = .general,defaults:UserDefaults = .standard) {
+        self.updater=updater;self.defaults=defaults
         _section=State(initialValue:showingUpdates ? .updates:initialSection)
     }
     private var terminalApplications:[(String,String)] {
         var apps=[("com.apple.Terminal","Terminal")]
         if NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.googlecode.iterm2") != nil { apps.append(("com.googlecode.iterm2","iTerm2")) }
-        if !apps.contains(where:{$0.0==terminalApplication}) { apps.append((terminalApplication,"\(terminalApplication) (Not installed)")) }
+        if !apps.contains(where:{$0.0==terminalApplication}) { apps.append((terminalApplication,AppLocalization.text("\(terminalApplication) (Not installed)",language:appLanguage))) }
         return apps
     }
     var body:some View {
@@ -48,6 +49,7 @@ struct SettingsView:View {
             Group {
                 switch section {
                 case .general:general
+                case .wheels:WheelSettingsView(defaults:defaults)
                 case .formats:formats
                 case .compatibility:CompatibilitySettingsView { format in selectedFormat=format;section = .formats }
                 case .folders:FolderSettingsView()
@@ -193,9 +195,9 @@ struct SettingsView:View {
 }
 
 enum SettingsSection:String,CaseIterable,Identifiable {
-    case general="General",formats="Formats",compatibility="Compatibility",folders="Folders",updates="Updates",about="About"
+    case general="General",wheels="Wheels",formats="Formats",compatibility="Compatibility",folders="Folders",updates="Updates",about="About"
     var id:String { rawValue }
-    var symbol:String { switch self { case .general:return "gearshape";case .formats:return "doc.on.doc";case .compatibility:return "square.grid.3x3";case .folders:return "folder";case .updates:return "arrow.triangle.2.circlepath";case .about:return "info.circle" } }
+    var symbol:String { switch self { case .general:return "gearshape";case .wheels:return "dial.medium";case .formats:return "doc.on.doc";case .compatibility:return "square.grid.3x3";case .folders:return "folder";case .updates:return "arrow.triangle.2.circlepath";case .about:return "info.circle" } }
 }
 
 private struct FormatSettingsDetail:View {

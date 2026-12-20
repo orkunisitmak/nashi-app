@@ -8,7 +8,7 @@ The shared catalog contains 27 tools and 46 input formats. It includes photo edi
 
 Library and preferences live in `%LOCALAPPDATA%/Nashi`, outside the portable application folder. Library keeps the last 50 successful exports and clipboard imports. Text imports use UTF-8 and image imports use lossless PNG. No clipboard monitoring runs in the background. Signed public update staging verifies the manifest, archive hash, version and trusted signature before restart.
 
-While dragging in Explorer or another application, **Ctrl** opens tools, **Shift** conversion and **Alt** file actions. Settings can change the three chords. **Ctrl+Shift+D** opens a copied public media link. The app can remain in the system tray.
+While dragging in Explorer or another application, **Ctrl** opens tools, **Shift** conversion and **Alt** file actions. Settings can change the three chords. **Ctrl+Shift+D** opens a copied public media link. Both pause while a fullscreen game, video or browser is in front, so its own key combinations and mouse drags reach it. The app can remain in the system tray.
 
 On Windows, Settings → General provides an optional comma-separated list of foreground executable names (for example, `Photoshop, CalculatorApp`). In those apps, Nashi temporarily pauses its global drag wheels, Ctrl+Shift+D hotkey, and Shift/Alt title-bar arrangement wheel; it restores them when switching away. Names match entire process names, not window titles. For UWP `ApplicationFrameWindow` hosts, Nashi checks their `Windows.UI.Core.CoreWindow` child process. If another app holds Ctrl+Shift+D during restoration, Nashi retries registration every two seconds.
 

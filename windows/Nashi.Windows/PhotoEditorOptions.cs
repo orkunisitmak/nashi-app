@@ -9,6 +9,46 @@ using Microsoft.Win32;
 namespace Nashi.Windows;
 public sealed partial class ToolEditor
 {
+    // The editor shows how the chosen cover will look instead of always painting black.
+    // A finished blur cover shows the real blurred pixels, computed exactly as the export does.
+    // The frosted placeholder shows at once; the real blur is computed off the UI thread and applied only if
+    // the area and the chosen style are still the same when it is ready.
+    // At most two blurs run at once, and a request whose area was redrawn or restyled meanwhile is skipped before it starts.
+    private sealed class BlurRequest{internal volatile bool Stale;}
+    private static readonly SemaphoreSlim blurGate=new(2,2);
+    private void ApplyRedactFill(Rectangle area)
+    {
+        if(area.Tag is BlurRequest previous)previous.Stale=true;
+        area.Fill=RedactFill();area.Tag=null;
+        if(redactionStyle.SelectedItem as string!="blur"||bitmap is not {IsFrozen:true} source||ReferenceEquals(area,activeRectangle)||area.Width<1||area.Height<1)return;
+        var x=(int)Math.Clamp(Canvas.GetLeft(area),0,source.PixelWidth-1);var y=(int)Math.Clamp(Canvas.GetTop(area),0,source.PixelHeight-1);
+        var w=(int)Math.Clamp(area.Width,1,source.PixelWidth-x);var h=(int)Math.Clamp(area.Height,1,source.PixelHeight-y);var request=new BlurRequest();area.Tag=request;
+        Task.Run(async()=>
+        {
+            await blurGate.WaitAsync();
+            try
+            {
+                if(request.Stale)return null;
+                var crop=new CroppedBitmap(source,new Int32Rect(x,y,w,h));
+                var brush=new ImageBrush(ImageEngine.FromPng(Nashi.Core.PhotoCodec.BlurRegion(ImageEngine.PngBytes(crop),Math.Max(14,Math.Min(w,h)/5)))){Stretch=Stretch.Fill};brush.Freeze();return (Brush?)brush;
+            }
+            catch(Exception error)when(error is ArgumentException or InvalidOperationException or IOException or NotSupportedException){return null;}
+            finally{blurGate.Release();}
+        }).ContinueWith(task=>{if(task.IsCompletedSuccessfully&&task.Result is {} brush&&ReferenceEquals(area.Tag,request)&&redactionStyle.SelectedItem as string=="blur")area.Fill=brush;},TaskScheduler.FromCurrentSynchronizationContext());
+    }
+    private Brush RedactFill()
+    {
+        switch(redactionStyle.SelectedItem as string)
+        {
+            case "solid":return Brushes.Black;
+            case "pixelate":
+            {
+                var tile=new DrawingGroup();tile.Children.Add(new GeometryDrawing(new SolidColorBrush(Color.FromRgb(150,150,150)),null,new RectangleGeometry(new Rect(0,0,12,12))));tile.Children.Add(new GeometryDrawing(new SolidColorBrush(Color.FromRgb(205,205,205)),null,new GeometryGroup{Children={new RectangleGeometry(new Rect(0,0,6,6)),new RectangleGeometry(new Rect(6,6,6,6))}}));
+                var brush=new DrawingBrush(tile){TileMode=TileMode.Tile,Viewport=new Rect(0,0,12,12),ViewportUnits=BrushMappingMode.Absolute,Opacity=.85};brush.Freeze();return brush;
+            }
+            default:return new SolidColorBrush(Color.FromArgb(170,235,235,235));
+        }
+    }
     private readonly List<Rect> photoRegions=[];
     private readonly ComboBox backdrop=new(){ItemsSource=new[]{"solid","gradient","image"},SelectedIndex=0},collageLayout=new(){ItemsSource=new[]{"grid","row","column","featured"},SelectedIndex=0},redactionStyle=new(){ItemsSource=new[]{"solid","blur","pixelate"},SelectedIndex=0};
     private string? backgroundImage;private BitmapSource? annotationImage;private string[] collageInputs=[];private readonly ListBox imageOrder=new(){MaxHeight=140};
@@ -41,7 +81,7 @@ public sealed partial class ToolEditor
         }
         if(tool=="redactImage")
         {
-            options.Children.Add(L10n.Label(new TextBlock{Text="Cover style"}));options.Children.Add(redactionStyle);
+            options.Children.Add(L10n.Label(new TextBlock{Text="Cover style"}));options.Children.Add(redactionStyle);redactionStyle.SelectionChanged+=(_,_)=>{foreach(var area in drawing.Children.OfType<Rectangle>())ApplyRedactFill(area);};
             options.Children.Add(MainWindow.Button("Detect text",async()=>await DetectPhoto(true,false)));options.Children.Add(MainWindow.Button("Detect faces",async()=>await DetectPhoto(false,true)));
             options.Children.Add(MainWindow.Button("Undo area",()=>{if(photoRegions.Count==0)return;photoRegions.RemoveAt(photoRegions.Count-1);if(drawing.Children.Count>1)drawing.Children.RemoveAt(drawing.Children.Count-1);}));
         }
@@ -77,11 +117,18 @@ public sealed partial class ToolEditor
     private UIElement ZoomablePreview(UIElement visual)
     {
         var zoom=1d;var result=new StackPanel();var controls=new StackPanel{Orientation=Orientation.Horizontal};var viewbox=new Viewbox{Child=visual,Stretch=Stretch.Uniform,Width=600,Height=420};var scroll=new ScrollViewer{Content=viewbox,Height=420,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
-        void SetZoom(double value){zoom=Math.Clamp(value,.25,4);var height=Math.Clamp(ActualHeight-360,180,420);scroll.Height=height;viewbox.Width=Math.Max(100,scroll.ViewportWidth)*zoom;viewbox.Height=(scroll.ViewportHeight>0?scroll.ViewportHeight:height)*zoom;}
+        // The space left beside the playback controls and other preview rows, so they stay visible without scrolling.
+        double FitHeight()
+        {
+            if(previewStack.Parent is not ScrollViewer {ViewportHeight:>0} outer)return Math.Clamp(ActualHeight-360,180,420);
+            var rows=previewStack.Children.Cast<UIElement>().Where(row=>row!=result).Sum(row=>row.DesiredSize.Height);
+            return Math.Clamp(outer.ViewportHeight-rows-controls.DesiredSize.Height-4,180,900);
+        }
+        void SetZoom(double value){zoom=Math.Clamp(value,.25,4);var height=FitHeight();scroll.Height=height;viewbox.Width=Math.Max(100,scroll.ViewportWidth)*zoom;viewbox.Height=(scroll.ViewportHeight>0?scroll.ViewportHeight:height)*zoom;}
         var percent=L10n.Label(new TextBlock{Text="100%",VerticalAlignment=VerticalAlignment.Center,Foreground=Theme.Brush("Muted"),Margin=new(8,0,8,0)});
         void Apply(double value){SetZoom(value);percent.Text=$"{zoom*100:0}%";}
         resetPreviewZoom=()=>Apply(1);
-        controls.Children.Add(MainWindow.Button("−",()=>Apply(zoom/1.25)));controls.Children.Add(MainWindow.Button("Fit",()=>Apply(1)));controls.Children.Add(MainWindow.Button("+",()=>Apply(zoom*1.25)));controls.Children.Add(percent);result.Children.Add(controls);result.Children.Add(scroll);System.Windows.Automation.AutomationProperties.SetAutomationId(scroll,"ImagePreviewViewport");scroll.SizeChanged+=(_,_)=>SetZoom(zoom);scroll.ScrollChanged+=(_,e)=>{if(Math.Abs(e.ViewportWidthChange)>.1||Math.Abs(e.ViewportHeightChange)>.1)SetZoom(zoom);};SizeChanged+=(_,_)=>SetZoom(zoom);return result;
+        controls.Children.Add(MainWindow.Button("−",()=>Apply(zoom/1.25)));controls.Children.Add(MainWindow.Button("Fit",()=>Apply(1)));controls.Children.Add(MainWindow.Button("+",()=>Apply(zoom*1.25)));controls.Children.Add(percent);result.Children.Add(controls);result.Children.Add(scroll);System.Windows.Automation.AutomationProperties.SetAutomationId(scroll,"ImagePreviewViewport");scroll.SizeChanged+=(_,_)=>SetZoom(zoom);scroll.ScrollChanged+=(_,e)=>{if(Math.Abs(e.ViewportWidthChange)>.1||Math.Abs(e.ViewportHeightChange)>.1)SetZoom(zoom);};SizeChanged+=(_,_)=>SetZoom(zoom);previewStack.SizeChanged+=(_,_)=>SetZoom(zoom);return result;
     }
     private void MoveImage(int delta){var index=imageOrder.SelectedIndex;var next=index+delta;if(index<0||next<0||next>=imageOrder.Items.Count)return;var item=imageOrder.Items[index];imageOrder.Items.RemoveAt(index);imageOrder.Items.Insert(next,item);imageOrder.SelectedIndex=next;QueuePhotoPreview();}
     private void QueuePhotoPreview(){if(photoPreview is null||showingOriginal)return;photoGeneration++;photoPreview.Stop();photoPreview.Start();}
@@ -89,7 +136,7 @@ public sealed partial class ToolEditor
     {
         var changes=new Dictionary<string,double>();foreach(var property in typeof(PhotoAdjustments).GetProperties())changes[property.Name]=Value(property.Name,(double)property.GetValue(new PhotoAdjustments())!);
         var adjustments=System.Text.Json.JsonSerializer.Deserialize<PhotoAdjustments>(System.Text.Json.JsonSerializer.Serialize(changes))!;
-        return original with{TargetBytes=Value("Target size (KB; 0 = auto)")>0?(long)(Value("Target size (KB; 0 = auto)")*1024):null,ReductionPercent=Value("Reduction (%; 0 = auto)")>0?Value("Reduction (%; 0 = auto)"):null,FlipHorizontal=flipHorizontal.IsChecked==true,FlipVertical=flipVertical.IsChecked==true,Adjustments=adjustments,Frame=new((int)Value("Padding",80),Value("Corner radius",24),fields.GetValueOrDefault("Background color")?.Text??"#FFFFFF",backdrop.SelectedItem as string??"solid",fields.GetValueOrDefault("Gradient end")?.Text??"#FFD85C",backgroundImage,Value("Background blur"),Value("Shadow radius",24),Value("Shadow opacity",.25),fields.ContainsKey("Canvas width")?(int)Value("Canvas width"):null,fields.ContainsKey("Canvas height")?(int)Value("Canvas height"):null,Value("Image scale",1),Value("Position X",.5),Value("Position Y",.5)),Collage=new(collageLayout.SelectedItem as string??"grid",(int)Value("Columns",2),(int)Value("Canvas width",2048),(int)Value("Canvas height",2048),(int)Value("Spacing",12),(int)Value("Padding",16),Value("Corner radius"),fields.GetValueOrDefault("Background color")?.Text??"#FFFFFF",fitCollage.IsChecked==true,imageOrder.Items.Count>0?imageOrder.Items.Cast<ListBoxItem>().Select(i=>(int)i.Tag).ToArray():null),Redactions=photoRegions.ToArray(),RedactionStyle=redactionStyle.SelectedItem as string??"solid"};
+        return original with{TargetBytes=Value("Target size (KB; 0 = auto)")>0?(long)(Value("Target size (KB; 0 = auto)")*1024):null,ReductionPercent=Value("Reduction (%; 0 = auto)")>0?Value("Reduction (%; 0 = auto)"):null,PreferQuality=tool=="compress"&&PreferQuality,FlipHorizontal=flipHorizontal.IsChecked==true,FlipVertical=flipVertical.IsChecked==true,Adjustments=adjustments,Frame=new((int)Value("Padding",80),Value("Corner radius",24),fields.GetValueOrDefault("Background color")?.Text??"#FFFFFF",backdrop.SelectedItem as string??"solid",fields.GetValueOrDefault("Gradient end")?.Text??"#FFD85C",backgroundImage,Value("Background blur"),Value("Shadow radius",24),Value("Shadow opacity",.25),fields.ContainsKey("Canvas width")?(int)Value("Canvas width"):null,fields.ContainsKey("Canvas height")?(int)Value("Canvas height"):null,Value("Image scale",1),Value("Position X",.5),Value("Position Y",.5)),Collage=new(collageLayout.SelectedItem as string??"grid",(int)Value("Columns",2),(int)Value("Canvas width",2048),(int)Value("Canvas height",2048),(int)Value("Spacing",12),(int)Value("Padding",16),Value("Corner radius"),fields.GetValueOrDefault("Background color")?.Text??"#FFFFFF",fitCollage.IsChecked==true,imageOrder.Items.Count>0?imageOrder.Items.Cast<ListBoxItem>().Select(i=>(int)i.Tag).ToArray():null),Redactions=photoRegions.ToArray(),RedactionStyle=redactionStyle.SelectedItem as string??"solid"};
     }
     private async Task PreviewPhoto()
     {
@@ -124,7 +171,7 @@ public sealed partial class ToolEditor
     private void SetPhotoPreview(BitmapSource result){drawing.Width=result.PixelWidth;drawing.Height=result.PixelHeight;if(drawing.Children[0] is Image image){image.Source=result;image.Width=result.PixelWidth;image.Height=result.PixelHeight;}}
     private async Task DetectPhoto(bool text,bool faces)
     {
-        if(bitmap is null)return;try{var regions=await NativePdf.DetectAsync(bitmap,text,faces);foreach(var r in regions){photoRegions.Add(r);var shape=new Rectangle{Width=r.Width,Height=r.Height,Fill=Brushes.Black,Stroke=Brushes.Gold,StrokeThickness=2,IsHitTestVisible=false};Canvas.SetLeft(shape,r.X);Canvas.SetTop(shape,r.Y);drawing.Children.Add(shape);}if(regions.Length==0)MessageBox.Show(this,L10n.Text("No matching regions were detected. You can still draw areas by hand."),L10n.Text("Redact Photo"));}catch(Exception error){MessageBox.Show(this,L10n.Text(error.Message),L10n.Text("Detection unavailable"));}
+        if(bitmap is null)return;try{var regions=await NativePdf.DetectAsync(bitmap,text,faces);foreach(var r in regions){photoRegions.Add(r);var shape=new Rectangle{Width=r.Width,Height=r.Height,Fill=RedactFill(),Stroke=Brushes.Gold,StrokeThickness=2,IsHitTestVisible=false};Canvas.SetLeft(shape,r.X);Canvas.SetTop(shape,r.Y);drawing.Children.Add(shape);ApplyRedactFill(shape);}if(regions.Length==0)MessageBox.Show(this,L10n.Text("No matching regions were detected. You can still draw areas by hand."),L10n.Text("Redact Photo"));}catch(Exception error){MessageBox.Show(this,L10n.Text(error.Message),L10n.Text("Detection unavailable"));}
     }
     private void AnnotationStart()
     {

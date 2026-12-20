@@ -6,11 +6,30 @@ namespace Nashi.Windows;
 internal static class UpdateInstaller
 {
     public static Version Current=>Assembly.GetExecutingAssembly().GetName().Version??new(0,7,0);
+    public static void CleanupStale()
+    {
+        var target=Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
+        var parent=Path.GetDirectoryName(target);if(parent is null)return;
+        try
+        {
+            foreach(var directory in Directory.EnumerateDirectories(parent,".nashi-update-*"))
+            {
+                try
+                {
+                    var suffix=Path.GetFileName(directory)[".nashi-update-".Length..];
+                    if(!Guid.TryParseExact(suffix,"N",out _)||Path.GetFullPath(directory)==Path.GetFullPath(target)||(File.GetAttributes(directory)&FileAttributes.ReparsePoint)!=0)continue;
+                    if(DateTime.UtcNow-Directory.GetLastWriteTimeUtc(directory)>TimeSpan.FromHours(24))Directory.Delete(directory,true);
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
+    }
     public static async Task StageAsync(WindowsUpdate update,IProgress<OperationProgress> progress,CancellationToken token)
     {
         var target=Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);var parent=Path.GetDirectoryName(target)??throw new IOException("Extract Nashi into its own writable folder first.");
         if(target==Path.GetPathRoot(target)||(File.GetAttributes(target)&FileAttributes.ReparsePoint)!=0)throw new IOException("Use a regular writable folder for portable updates.");
-        var stage=Path.Combine(parent,".nashi-update-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(stage);
+        var stage=AtomicFile.CreateTemporaryDirectory(".nashi-update-",parent);
         try
         {
             var archive=Path.Combine(stage,"update.zip");await VerifiedDownload.FetchAsync(new(update.Url),archive,update.Length,p=>progress.Report(new(p*.85,"Downloading Nashi "+update.Version+"…")),token);
@@ -25,7 +44,12 @@ internal static class UpdateInstaller
             var fileName=Path.Combine(stage,"request.json");await File.WriteAllTextAsync(fileName,JsonSerializer.Serialize(request),token);
             token.ThrowIfCancellationRequested();var start=new ProcessStartInfo(Path.Combine(worker,"Nashi.exe")){UseShellExecute=false,WorkingDirectory=worker};start.ArgumentList.Add("--apply-update");start.ArgumentList.Add(fileName);(Process.Start(start)??throw new IOException("Cannot start update installer.")).Dispose();
         }
-        catch{Directory.Delete(stage,true);throw;}
+        catch
+        {
+            try { Directory.Delete(stage, true); }
+            catch (Exception cleanupError) when (cleanupError is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
+            throw;
+        }
     }
     public static int Apply(string requestFile)
     {
