@@ -7,6 +7,8 @@ internal static class ToolSetupChecks
         check(!new ToolSetupStatus(false,false).Ready&&new ToolSetupStatus(false,false).Missing.SequenceEqual(new[]{ToolGroup.Media,ToolGroup.Office}),"Clean profile must offer both tool groups");
         check(new ToolSetupStatus(true,false).Missing.SequenceEqual(new[]{ToolGroup.Office}),"Installed media must survive retrying Office setup");
         check(new ToolSetupStatus(true,true).Ready&&new ToolSetupStatus(true,true).Missing.Length==0,"Existing tools must not be downloaded again");
+        check(new ToolSetupStatus(true,false).SetupLabel=="Set up office tools"&&new ToolSetupStatus(false,true).SetupLabel=="Set up media tools"&&new ToolSetupStatus(false,false).SetupLabel=="Finish setup"&&new ToolSetupStatus(true,true).SetupLabel=="Tools ready","The setup button must name the one missing tool group instead of reading as an unfinished setup");
+        foreach(var label in new[]{(true,false),(false,true),(false,false),(true,true)}.Select(s=>new ToolSetupStatus(s.Item1,s.Item2).SetupLabel))check(AppLocalization.Text(label,"tr")!=label,"Setup button label has no Turkish text: "+label);
         var directory=Path.Combine(root,"Setup checks");Directory.CreateDirectory(directory);
         try
         {
@@ -34,7 +36,7 @@ internal static class ToolSetupChecks
             if(!OperatingSystem.IsWindows())
             {
                 File.SetUnixFileMode(Path.Combine(platform,"deno"),UnixFileMode.UserRead|UnixFileMode.UserWrite);check(!new Toolchain(platform).Ready,"A tool without the executable bit must not count as installed");
-                var metadata=Path.Combine(directory,"metadata");var exiftool=Path.Combine(metadata,"metadata-13.59","exiftool");Directory.CreateDirectory(Path.GetDirectoryName(exiftool)!);File.WriteAllText(exiftool,"x");
+                var metadata=Path.Combine(directory,"metadata");var exiftool=Path.Combine(metadata,"metadata-13.69","exiftool");Directory.CreateDirectory(Path.GetDirectoryName(exiftool)!);File.WriteAllText(exiftool,"x");
                 // The perl search path is a test directory so the real system perl is never touched.
                 var perlBin=Path.Combine(directory,"perl-bin");Directory.CreateDirectory(perlBin);var perl=Path.Combine(perlBin,"perl");File.WriteAllText(perl,"x");ToolInstallation.MakeExecutable(perl);
                 var library=Path.Combine(Path.GetDirectoryName(exiftool)!,"lib","Image","ExifTool.pm");Directory.CreateDirectory(Path.GetDirectoryName(library)!);File.WriteAllText(library,"x");
@@ -46,6 +48,10 @@ internal static class ToolSetupChecks
                 var noPerlInstall=false;try{new MetadataService(Path.Combine(directory,"fresh-metadata"),noPerl).InstallAsync(null,CancellationToken.None).GetAwaiter().GetResult();}catch(InvalidOperationException){noPerlInstall=true;}check(noPerlInstall,"Metadata setup must stop before downloading when perl is missing");
                 File.SetUnixFileMode(perl,UnixFileMode.UserRead|UnixFileMode.UserWrite);check(new MetadataService(metadata,perlBin).Executable is null,"A perl without the executable bit must not count as usable");
                 ToolInstallation.MakeExecutable(perl);var perlLink=Path.Combine(directory,"perl-link");Directory.CreateDirectory(perlLink);File.CreateSymbolicLink(Path.Combine(perlLink,"perl"),perl);check(new MetadataService(metadata,perlLink).Executable==exiftool,"A perl symlink to an executable must count as usable");
+                // Metadata tools set up by an earlier build keep working; the current version wins once it is installed.
+                string FakeExifTool(string version){var path=Path.Combine(directory,"earlier-metadata","metadata-"+version,"exiftool");Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(path)!,"lib","Image"));File.WriteAllText(Path.Combine(Path.GetDirectoryName(path)!,"lib","Image","ExifTool.pm"),"x");File.WriteAllText(path,"x");ToolInstallation.MakeExecutable(path);return path;}
+                var earlier=FakeExifTool("13.59");check(new MetadataService(Path.Combine(directory,"earlier-metadata"),perlBin).Executable==earlier,"Metadata tools installed by an earlier build must stay usable");
+                var current=FakeExifTool("13.69");check(new MetadataService(Path.Combine(directory,"earlier-metadata"),perlBin).Executable==current,"The current metadata tools must be preferred over an earlier install");
                 var mode=Path.Combine(directory,"mode");File.WriteAllText(mode,"x");
                 File.SetUnixFileMode(mode,UnixFileMode.UserRead|UnixFileMode.UserWrite|UnixFileMode.GroupRead|UnixFileMode.OtherRead);check(!ToolInstallation.CanExecute(mode),"A 0644 file must not be executable");
                 ToolInstallation.MakeExecutable(mode);check(ToolInstallation.CanExecute(mode),"A 0755 file must be executable");
@@ -59,6 +65,10 @@ internal static class ToolSetupChecks
             var found=new Toolchain(bundled,string.Join(Path.PathSeparator,"","relative",'"'+installed+'"'));
             check(found.Ready&&found.Executable("yt-dlp")==Path.Combine(installed,"yt-dlp"+suffix),"Installed tools on the search path must be reused");
             check(new WebDownload(found).FfmpegLocation==installed,"yt-dlp must use the FFmpeg found on the search path");
+            // Video or audio of an Instagram /p/ post reads exactly its video items; every other link stays a single item.
+            var postArguments=new WebDownload(found).BaseArguments(false,[2,4]);var item=postArguments.IndexOf("--playlist-items");
+            check(postArguments.Contains("--yes-playlist")&&!postArguments.Contains("--no-playlist")&&item>=0&&postArguments[item+1]=="2,4","A mixed Instagram post must download only its video items");
+            check(new WebDownload(found).BaseArguments(false).Contains("--no-playlist"),"A single media link must not be read as a playlist");
             check(found.InstallAsync().IsCompletedSuccessfully&&!Directory.Exists(bundled),"Tools on the search path must not be downloaded again");
             var previous=Environment.CurrentDirectory;Environment.CurrentDirectory=installed;
             try{check(!new Toolchain(bundled,".").Ready,"Relative search path entries must be ignored");}finally{Environment.CurrentDirectory=previous;}

@@ -14,15 +14,28 @@ final class ImageResourceLimitRegressionTests: XCTestCase {
         XCTAssertEqual(image.height, 24)
     }
 
+    func testSVGThumbnailUsesVectorFallbackAndRespectsRequestedSize() throws {
+        let directory = try OutputFiles.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let svg = directory.appendingPathComponent("preview.svg")
+        try "<svg xmlns='http://www.w3.org/2000/svg' width='480' height='240' viewBox='0 0 480 240'><rect width='480' height='240' fill='blue'/></svg>"
+            .write(to: svg, atomically: true, encoding: .utf8)
+
+        let image = try ImageEngine.loadThumbnail(svg, maxPixelSize: 96)
+        XCTAssertEqual(image.width, 96)
+        XCTAssertEqual(image.height, 48)
+    }
+
     func testDeclaredPixelBudgetRejectsLargeVectorWithoutAllocatingItsPixels() throws {
         let directory = try OutputFiles.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let svg = directory.appendingPathComponent("oversized.svg")
-        // 11,000 x 10,000 > 100 MP, but neither edge exceeds 32,000.
-        try "<svg xmlns='http://www.w3.org/2000/svg' width='11000' height='10000' viewBox='0 0 1 1'><rect width='1' height='1' fill='red'/></svg>"
+        // 17,000 x 16,000 > 256 MP, but neither edge exceeds 32,000.
+        try "<svg xmlns='http://www.w3.org/2000/svg' width='17000' height='16000' viewBox='0 0 1 1'><rect width='1' height='1' fill='red'/></svg>"
             .write(to: svg, atomically: true, encoding: .utf8)
 
         XCTAssertThrowsError(try ImageEngine.load(svg))
+        XCTAssertThrowsError(try ImageEngine.loadThumbnail(svg))
     }
 
     func testDeclaredSideBudgetRejectsLargeVectorWithoutAllocatingItsPixels() throws {
@@ -52,7 +65,7 @@ final class ImageResourceLimitRegressionTests: XCTestCase {
             .write(to: probe, atomically: true, encoding: .utf8)
         let marker = directory.appendingPathComponent("decoder-was-called")
         let ffmpeg = directory.appendingPathComponent("ffmpeg")
-        try "#!/bin/sh\nprintf called > '\(marker.path)'\nexit 1\n"
+        try "#!/bin/sh\nprintf '%s\\n' \"$@\" > '\(marker.path)'\nexit 1\n"
             .write(to: ffmpeg, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: probe.path)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: ffmpeg.path)
@@ -71,5 +84,9 @@ final class ImageResourceLimitRegressionTests: XCTestCase {
         XCTAssertThrowsError(try ImageEngine.loadThumbnail(input))
         XCTAssertTrue(FileManager.default.fileExists(atPath: marker.path),
                       "A bounded source should reach the fallback decoder")
+        let arguments = try String(contentsOf: marker, encoding: .utf8)
+        XCTAssertTrue(arguments.contains("-map\n0:v:0\n"),
+                      "The decoder must use the same video stream that ffprobe validated")
+
     }
 }

@@ -26,6 +26,20 @@ final class WebDownloadTests:XCTestCase {
         XCTAssertEqual(WebDownloadEngine.cleanFilename("clip.exe",mime:"video/mp4"),"clip.mp4")
         XCTAssertEqual(WebDownloadEngine.cleanFilename("notes.ts",mime:"text/plain"),"notes")
     }
+    func testServerChosenNonMediaExtensionsAreDroppedWithoutMediaMIME() {
+        for mime in [nil,"","application/octet-stream","binary/octet-stream"] as [String?] {
+            XCTAssertEqual(WebDownloadEngine.cleanFilename("invoice.html",mime:mime),"invoice",mime ?? "nil")
+            XCTAssertEqual(WebDownloadEngine.cleanFilename("run.command",mime:mime),"run",mime ?? "nil")
+            XCTAssertEqual(WebDownloadEngine.cleanFilename("x.html.command",mime:mime),"x",mime ?? "nil")
+            XCTAssertEqual(WebDownloadEngine.cleanFilename("clip.mp4.html",mime:mime),"clip.mp4",mime ?? "nil")
+            XCTAssertEqual(WebDownloadEngine.cleanFilename("clip.avi.command",mime:mime),"clip.avi",mime ?? "nil")
+            XCTAssertEqual(WebDownloadEngine.cleanFilename("clip.mp4",mime:mime),"clip.mp4",mime ?? "nil")
+            XCTAssertEqual(WebDownloadEngine.cleanFilename("Artist.Name.Live.2024",mime:mime),"Artist.Name.Live",mime ?? "nil")
+        }
+        XCTAssertEqual(WebDownloadEngine.cleanFilename("x.html.command",mime:"image/x-unknown-subtype"),"x")
+        XCTAssertEqual(WebDownloadEngine.cleanFilename("clip.avi",mime:"video/x-msvideo"),"clip.avi")
+        XCTAssertEqual(WebDownloadEngine.cleanFilename("x.html.command",mime:"video/mp4"),"x.html.mp4")
+    }
     func testMetadataModesQualityAndDuration() throws {
         let json=Data(#"{"title":"A test","duration":12.5,"extractor_key":"YouTube","formats":[{"height":1080,"vcodec":"avc1"},{"height":720},{"height":1080},{"height":-1},{"height":999999}]}"#.utf8)
         let info=try WebDownloadEngine.parseMetadata(json,url:URL(string:"https://example.org/watch")!)
@@ -48,6 +62,16 @@ final class WebDownloadTests:XCTestCase {
         let args=try WebDownloadEngine.downloadArguments(info,mode:.video,maximumHeight:720,directory:URL(fileURLWithPath:"/tmp/stage"))
         for flag in ["--ignore-config","--no-plugin-dirs","--no-remote-components","--no-playlist","--no-overwrites"] { XCTAssertTrue(args.contains(flag)) }
         XCTAssertEqual(Array(args.suffix(2)),["--",url.absoluteString]);XCTAssertTrue(args.contains(where:{$0.contains("height<=?720")}));XCTAssertFalse(args.contains(where:{$0.contains("cookies")}))
+    }
+    func testInstagramPostVideoDownloadsEveryItemWhileOtherLinksStaySingle() throws {
+        let metadata=Data(#"{"formats":[{"height":1920}]}"#.utf8),stage=URL(fileURLWithPath:"/tmp/stage")
+        // A saved reel is shared as a /p/ link and may be a carousel of videos.
+        let post=try WebDownloadEngine.parseMetadata(metadata,url:URL(string:"https://www.instagram.com/p/Dax2EpciOrn/")!)
+        let postArgs=try WebDownloadEngine.downloadArguments(post,mode:.video,maximumHeight:nil,directory:stage)
+        XCTAssertTrue(postArgs.contains("--yes-playlist"));XCTAssertFalse(postArgs.contains("--no-playlist"))
+        let reel=try WebDownloadEngine.parseMetadata(metadata,url:URL(string:"https://www.instagram.com/reel/Dax2EpciOrn/")!)
+        let reelArgs=try WebDownloadEngine.downloadArguments(reel,mode:.video,maximumHeight:nil,directory:stage)
+        XCTAssertTrue(reelArgs.contains("--no-playlist"));XCTAssertFalse(reelArgs.contains("--yes-playlist"))
     }
     func testProcessTimeoutAndCancellation() throws {
         let start=Date()
@@ -142,6 +166,65 @@ final class WebDownloadTests:XCTestCase {
         try Data("printf H1080 > \"$stage/a.mp4\"\necho NASHI_FILE:\\\"$stage/a.mp4\\\"\n".utf8).write(to:plan)
         let files=try await WebDownloadEngine.download(info,mode:.video,maximumHeight:720,destination:root.appendingPathComponent("Downloads",isDirectory:true)) { _,_ in }
         XCTAssertEqual(files.map(\.lastPathComponent),["a.mp4"]);XCTAssertEqual(try String(contentsOf:files[0],encoding:.utf8),"H480")
+    }
+    // Issue #804: Instagram and similar sites serve VP9 in MP4, which QuickTime cannot open.
+    func testVideoDownloadPrefersH264AndTranscodesVP9MP4ForQuickTime() async throws {
+        let info=try WebDownloadEngine.parseMetadata(Data(#"{"formats":[{"height":1080}]}"#.utf8),url:URL(string:"https://example.org/reel/1")!)
+        let args=try WebDownloadEngine.downloadArguments(info,mode:.video,maximumHeight:720,directory:URL(fileURLWithPath:"/tmp/stage"))
+        let sortIndex=try XCTUnwrap(args.firstIndex(of:"--format-sort"))
+        XCTAssertEqual(args[sortIndex+1],"res,vcodec:h264,acodec:m4a")
+
+        let fm=FileManager.default,root=fm.temporaryDirectory.appendingPathComponent("nashi-web-vp9-\(UUID().uuidString)",isDirectory:true)
+        try fm.createDirectory(at:root,withIntermediateDirectories:true)
+        addTeardownBlock { try? fm.removeItem(at:root) }
+        let ffmpegLog=root.appendingPathComponent("ffmpeg.log")
+        let modeFile=root.appendingPathComponent("mode")
+        let tools=[
+            "yt-dlp":"out=\"\";prev=\"\"\nfor a in \"$@\"; do [ \"$prev\" = --output ] && out=\"$a\";prev=\"$a\"; done\nstage=$(dirname \"$out\")\nmode=$(cat '\(modeFile.path)')\nprintf '%s' \"$mode\" > \"$stage/reel.mp4\"\necho NASHI_FILE:\\\"$stage/reel.mp4\\\"\n",
+            "ffprobe":"for f; do :; done\ncontent=$(cat \"$f\")\ncase \"$content\" in\n  VP9_DATA) vc=vp9; ac=aac; h=1280 ;;\n  VP9_ODD_DATA) vc=vp9; ac=aac; h=719 ;;\n  H264_718) vc=h264; ac=aac; h=718 ;;\n  OPUS_DATA) vc=h264; ac=opus; h=1280 ;;\n  *) vc=h264; ac=aac; h=1280 ;;\nesac\nprintf '{\"format\":{\"duration\":\"3\"},\"streams\":[{\"index\":0,\"codec_type\":\"video\",\"codec_name\":\"%s\",\"width\":720,\"height\":%s},{\"index\":1,\"codec_type\":\"audio\",\"codec_name\":\"%s\",\"channels\":2}]}' $vc $h $ac\n",
+            "ffmpeg":"echo \"$*\" >> '\(ffmpegLog.path)'\nfor o; do :; done\ncase \"$*\" in\n  *'min(719,ih)'*) printf H264_718 > \"$o\" ;;\n  *) printf H264_AAC > \"$o\" ;;\nesac\n",
+            "deno":"exit 0\n"
+        ]
+        for (name,body) in tools {
+            let tool=root.appendingPathComponent(name);try Data(("#!/bin/sh\n"+body).utf8).write(to:tool)
+            try fm.setAttributes([.posixPermissions:0o755],ofItemAtPath:tool.path)
+            let variable="NASHI_"+name.uppercased(),previous=ProcessInfo.processInfo.environment[variable]
+            setenv(variable,tool.path,1)
+            addTeardownBlock { if let previous { setenv(variable,previous,1) } else { unsetenv(variable) } }
+        }
+
+        // 1. VP9 video in MP4 is transcoded to H.264/AAC.
+        try Data("VP9_DATA".utf8).write(to:modeFile)
+        let files=try await WebDownloadEngine.download(info,mode:.video,maximumHeight:nil,destination:root.appendingPathComponent("DownloadsVP9",isDirectory:true)) { _,_ in }
+        XCTAssertEqual(files.map(\.lastPathComponent),["reel.mp4"])
+        XCTAssertEqual(try String(contentsOf:files[0],encoding:.utf8),"H264_AAC")
+        var calls=try String(contentsOf:ffmpegLog,encoding:.utf8).split(separator:"\n").map(String.init)
+        XCTAssertEqual(calls.count,1)
+        XCTAssertTrue(calls[0].contains("-c:v libx264"))
+
+        // 2. H.264 video with incompatible Opus audio copies the video stream and transcodes only audio.
+        try Data("OPUS_DATA".utf8).write(to:modeFile)
+        let remuxed=try await WebDownloadEngine.download(info,mode:.video,maximumHeight:nil,destination:root.appendingPathComponent("DownloadsOpus",isDirectory:true)) { _,_ in }
+        XCTAssertEqual(try String(contentsOf:remuxed[0],encoding:.utf8),"H264_AAC")
+        calls=try String(contentsOf:ffmpegLog,encoding:.utf8).split(separator:"\n").map(String.init)
+        XCTAssertEqual(calls.count,2)
+        XCTAssertTrue(calls[1].contains("-c:v copy"))
+        XCTAssertTrue(calls[1].contains("-c:a aac"))
+
+        // 3. Control: an already QuickTime-compatible H.264/AAC download skips ffmpeg completely.
+        try Data("H264_ORIG".utf8).write(to:modeFile)
+        let fastFiles=try await WebDownloadEngine.download(info,mode:.video,maximumHeight:nil,destination:root.appendingPathComponent("DownloadsFast",isDirectory:true)) { _,_ in }
+        XCTAssertEqual(try String(contentsOf:fastFiles[0],encoding:.utf8),"H264_ORIG")
+        calls=try String(contentsOf:ffmpegLog,encoding:.utf8).split(separator:"\n").map(String.init)
+        XCTAssertEqual(calls.count,2)
+
+        // 4. VP9 transcode at an odd height equal to maximumHeight still applies videoMaxHeight so even-padding does not exceed the limit.
+        try Data("VP9_ODD_DATA".utf8).write(to:modeFile)
+        let oddFiles=try await WebDownloadEngine.download(info,mode:.video,maximumHeight:719,destination:root.appendingPathComponent("DownloadsOdd",isDirectory:true)) { _,_ in }
+        XCTAssertEqual(try String(contentsOf:oddFiles[0],encoding:.utf8),"H264_718")
+        calls=try String(contentsOf:ffmpegLog,encoding:.utf8).split(separator:"\n").map(String.init)
+        XCTAssertEqual(calls.count,3)
+        XCTAssertTrue(calls[2].contains("trunc(min(719,ih)/2)*2"))
     }
     // F3510: presigned storage links are signed for GET only and some servers refuse HEAD; the photo went to yt-dlp.
     func testDirectImageWhoseServerRefusesHEADStaysAPhoto() async throws {
