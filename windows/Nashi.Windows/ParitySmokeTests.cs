@@ -148,6 +148,13 @@ internal static class ParitySmokeTests
         try{Wait(FileActions.MoveAsync([readOnlySource],readOnlyDestination,null,CancellationToken.None));}catch(IOException){readOnlyReported=true;}
         LocalCheck(readOnlyReported&&File.Exists(readOnlyFile)&&File.ReadAllText(Path.Combine(readOnlyDestination,"Read-only source","Read-only.txt"))=="Read-only","A read-only file was lost during a move, or the kept original was not reported");
         File.SetAttributes(readOnlyFile,FileAttributes.Normal);
+        // A file that another program holds open when its delete is first tried, and changes before the retry, stays in
+        // the source: every attempt checks the file again, so the changed original is kept and reported.
+        var heldSource=Path.Combine(outputs,"Held source");Directory.CreateDirectory(heldSource);var heldFile=Path.Combine(heldSource,"Held.txt");File.WriteAllText(heldFile,"Copied");
+        var heldDestination=Path.Combine(outputs,"Held destination");Directory.CreateDirectory(heldDestination);Task? writer=null;
+        var heldReported=false;try{Wait(FileActions.MoveAsync([heldSource],heldDestination,new AfterCopy(()=>{var handle=new FileStream(heldFile,FileMode.Open,FileAccess.Write,FileShare.ReadWrite);writer=Task.Run(async()=>{await Task.Delay(60);handle.Seek(0,SeekOrigin.End);handle.Write("d"u8);handle.Dispose();});}),CancellationToken.None));}catch(IOException){heldReported=true;}
+        if(writer is not null)Wait(writer);
+        LocalCheck(heldReported&&File.Exists(heldFile)&&File.ReadAllText(heldFile)=="Copiedd"&&File.ReadAllText(Path.Combine(heldDestination,"Held source","Held.txt"))=="Copied","A file changed during a failed delete was removed on retry, or the kept original was not reported");
         var zeroA=new FileActions.BY_HANDLE_FILE_INFORMATION{dwVolumeSerialNumber=100,nFileIndexHigh=0,nFileIndexLow=0};
         var zeroB=new FileActions.BY_HANDLE_FILE_INFORMATION{dwVolumeSerialNumber=100,nFileIndexHigh=0,nFileIndexLow=0};
         LocalCheck(FileActions.CompareDirectoryIdentity(true,in zeroA,true,in zeroB,()=>@"C:\Dir",()=>@"C:\Dir"),"Zero index fallback should return true when canonical paths match");

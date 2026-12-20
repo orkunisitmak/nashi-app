@@ -90,14 +90,34 @@ public static class FileActions
             }
             else
             {
-                // A read-only file would only fail again on every retry, so it is kept at once.
-                var info=new FileInfo(item.Path);if(!info.Exists)continue;
-                if(info.Length!=item.Length||info.LastWriteTimeUtc!=item.Written||info.IsReadOnly||!await Retry(()=>File.Delete(item.Path)))complete=false;
+                if(!await RemoveIfUnchanged(item))complete=false;
             }
         }
         return complete;
     }
-    // A file can stay locked for a moment after it was read (antivirus, indexing, sync): retry a few times.
+    // Every attempt checks the file again while holding it open, so no program can write to it between the check and
+    // the delete. A program that still has the file open makes the attempt fail, and the next attempt sees any change it
+    // made in the meantime. A changed or read-only file is kept at once, because retrying would not change that.
+    private static async Task<bool> RemoveIfUnchanged(Copied item)
+    {
+        for(var attempt=0;;attempt++)
+        {
+            try
+            {
+                using(new FileStream(item.Path,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete))
+                {
+                    var info=new FileInfo(item.Path);
+                    if(info.Length!=item.Length||info.LastWriteTimeUtc!=item.Written||info.IsReadOnly)return false;
+                    File.Delete(item.Path);
+                }
+                return true;
+            }
+            catch(Exception ex)when(ex is FileNotFoundException or DirectoryNotFoundException){return true;}
+            catch(Exception ex)when(attempt<4&&(ex is IOException or UnauthorizedAccessException)){await Task.Delay(25*(attempt+1),CancellationToken.None);}
+            catch(Exception ex)when(ex is IOException or UnauthorizedAccessException){return false;}
+        }
+    }
+    // A folder can stay locked for a moment (antivirus, indexing, sync): retry a few times.
     private static async Task<bool> Retry(Action remove)
     {
         for(var attempt=0;;attempt++)
