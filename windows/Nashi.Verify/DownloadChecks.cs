@@ -321,16 +321,28 @@ internal static class DownloadChecks
         {
             var clearHttpPort=((IPEndPoint)clearHttpListener.LocalEndpoint).Port;
             var clearHttpAccepted=0;
+            using var clearHttpCts=CancellationTokenSource.CreateLinkedTokenSource(ct);
+            var clearHttpProbeDone=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var clearHttpTask=Task.Run(async()=>
             {
-                using var c=await clearHttpListener.AcceptTcpClientAsync(ct);
-                Interlocked.Increment(ref clearHttpAccepted);
-                using var s=c.GetStream();
-                await ReadHttpHeadersAsync(s,ct);
-                await s.WriteAsync("HTTP/1.1 200 Connection Established\r\n\r\n"u8.ToArray(),ct);
-                var p=new byte[4];await s.ReadExactlyAsync(p,ct);
-                await s.WriteAsync(p,ct);
-            },ct);
+                try
+                {
+                    while(!clearHttpCts.IsCancellationRequested)
+                    {
+                        using var c=await clearHttpListener.AcceptTcpClientAsync(clearHttpCts.Token);
+                        Interlocked.Increment(ref clearHttpAccepted);
+                        using var s=c.GetStream();
+                        await ReadHttpHeadersAsync(s,clearHttpCts.Token);
+                        await s.WriteAsync("HTTP/1.1 200 Connection Established\r\n\r\n"u8.ToArray(),clearHttpCts.Token);
+                        var p=new byte[4];await s.ReadExactlyAsync(p,clearHttpCts.Token);
+                        await s.WriteAsync(p,clearHttpCts.Token);
+                        clearHttpProbeDone.TrySetResult();
+                    }
+                }
+                catch(OperationCanceledException){}
+                catch(ObjectDisposedException){}
+                catch(SocketException){}
+            },clearHttpCts.Token);
             await using(var egressClearHttpProbe=PublicEgressProxy.Start((host,_)=>Task.FromResult<IPAddress[]>([IPAddress.Parse("8.8.8.8")]),null,new WebProxy($"http://127.0.0.1:{clearHttpPort}")))
             {
                 var creds=new Uri(egressClearHttpProbe.ProxyUrl).UserInfo;
@@ -340,7 +352,7 @@ internal static class DownloadChecks
                 check((await ReadHttpHeadersAsync(s,ct)).StartsWith("HTTP/1.1 200",StringComparison.Ordinal),"Uncredentialed HTTP proxy control failed");
                 await s.WriteAsync("PING"u8.ToArray(),ct);var p=new byte[4];await s.ReadExactlyAsync(p,ct);
             }
-            await clearHttpTask.WaitAsync(TimeSpan.FromSeconds(5),ct);
+            await clearHttpProbeDone.Task.WaitAsync(TimeSpan.FromSeconds(5),ct);
             await using(var egressClearHttp=PublicEgressProxy.Start((host,_)=>Task.FromResult<IPAddress[]>([IPAddress.Parse("8.8.8.8")]),null,new WebProxy($"http://user:secret@127.0.0.1:{clearHttpPort}")))
             {
                 var creds=new Uri(egressClearHttp.ProxyUrl).UserInfo;
@@ -350,7 +362,10 @@ internal static class DownloadChecks
                 var resp=await ReadHttpHeadersAsync(s,ct);
                 check(resp.StartsWith("HTTP/1.1 502",StringComparison.Ordinal),"Egress proxy transmitted credentials over unencrypted HTTP proxy");
             }
-            check(clearHttpAccepted==1,"Credentialed cleartext HTTP proxy opened an upstream connection");
+            clearHttpCts.Cancel();
+            clearHttpListener.Stop();
+            await clearHttpTask.WaitAsync(TimeSpan.FromSeconds(5),ct);
+            check(Volatile.Read(ref clearHttpAccepted)==1,"Credentialed cleartext HTTP proxy opened an upstream connection");
         }
         finally{clearHttpListener.Stop();}
         var clearSocksListener=new TcpListener(IPAddress.Loopback,0);clearSocksListener.Start();
@@ -358,18 +373,30 @@ internal static class DownloadChecks
         {
             var clearSocksPort=((IPEndPoint)clearSocksListener.LocalEndpoint).Port;
             var clearSocksAccepted=0;
+            using var clearSocksCts=CancellationTokenSource.CreateLinkedTokenSource(ct);
+            var clearSocksProbeDone=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var clearSocksTask=Task.Run(async()=>
             {
-                using var c=await clearSocksListener.AcceptTcpClientAsync(ct);
-                Interlocked.Increment(ref clearSocksAccepted);
-                using var s=c.GetStream();
-                var greet=new byte[3];await s.ReadExactlyAsync(greet,ct);
-                await s.WriteAsync(new byte[]{0x05,0x00},ct);
-                var req=new byte[10];await s.ReadExactlyAsync(req,ct);
-                await s.WriteAsync(new byte[]{0x05,0x00,0x00,0x01,0,0,0,0,0,0},ct);
-                var p=new byte[4];await s.ReadExactlyAsync(p,ct);
-                await s.WriteAsync(p,ct);
-            },ct);
+                try
+                {
+                    while(!clearSocksCts.IsCancellationRequested)
+                    {
+                        using var c=await clearSocksListener.AcceptTcpClientAsync(clearSocksCts.Token);
+                        Interlocked.Increment(ref clearSocksAccepted);
+                        using var s=c.GetStream();
+                        var greet=new byte[3];await s.ReadExactlyAsync(greet,clearSocksCts.Token);
+                        await s.WriteAsync(new byte[]{0x05,0x00},clearSocksCts.Token);
+                        var req=new byte[10];await s.ReadExactlyAsync(req,clearSocksCts.Token);
+                        await s.WriteAsync(new byte[]{0x05,0x00,0x00,0x01,0,0,0,0,0,0},clearSocksCts.Token);
+                        var p=new byte[4];await s.ReadExactlyAsync(p,clearSocksCts.Token);
+                        await s.WriteAsync(p,clearSocksCts.Token);
+                        clearSocksProbeDone.TrySetResult();
+                    }
+                }
+                catch(OperationCanceledException){}
+                catch(ObjectDisposedException){}
+                catch(SocketException){}
+            },clearSocksCts.Token);
             await using(var egressClearSocksProbe=PublicEgressProxy.Start((host,_)=>Task.FromResult<IPAddress[]>([IPAddress.Parse("8.8.8.8")]),null,new WebProxy($"socks5://127.0.0.1:{clearSocksPort}")))
             {
                 var creds=new Uri(egressClearSocksProbe.ProxyUrl).UserInfo;
@@ -379,7 +406,7 @@ internal static class DownloadChecks
                 check((await ReadHttpHeadersAsync(s,ct)).StartsWith("HTTP/1.1 200",StringComparison.Ordinal),"Uncredentialed SOCKS5 proxy control failed");
                 await s.WriteAsync("PING"u8.ToArray(),ct);var p=new byte[4];await s.ReadExactlyAsync(p,ct);
             }
-            await clearSocksTask.WaitAsync(TimeSpan.FromSeconds(5),ct);
+            await clearSocksProbeDone.Task.WaitAsync(TimeSpan.FromSeconds(5),ct);
             await using(var egressClearSocks=PublicEgressProxy.Start((host,_)=>Task.FromResult<IPAddress[]>([IPAddress.Parse("8.8.8.8")]),null,new WebProxy($"socks5://user:secret@127.0.0.1:{clearSocksPort}")))
             {
                 var creds=new Uri(egressClearSocks.ProxyUrl).UserInfo;
@@ -389,7 +416,10 @@ internal static class DownloadChecks
                 var resp=await ReadHttpHeadersAsync(s,ct);
                 check(resp.StartsWith("HTTP/1.1 502",StringComparison.Ordinal),"Egress proxy transmitted credentials over unencrypted SOCKS5 proxy");
             }
-            check(clearSocksAccepted==1,"Credentialed cleartext SOCKS5 proxy opened an upstream connection");
+            clearSocksCts.Cancel();
+            clearSocksListener.Stop();
+            await clearSocksTask.WaitAsync(TimeSpan.FromSeconds(5),ct);
+            check(Volatile.Read(ref clearSocksAccepted)==1,"Credentialed cleartext SOCKS5 proxy opened an upstream connection");
         }
         finally{clearSocksListener.Stop();}
         var cookieDirectListener=new TcpListener(IPAddress.Loopback,0);cookieDirectListener.Start();

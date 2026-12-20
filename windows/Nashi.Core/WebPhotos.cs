@@ -48,10 +48,11 @@ public static class WebPhotos
     internal static HttpClient CreateImageClient(IWebProxy? localEgressProxy,CookieContainer cookies,Func<string,CancellationToken,Task<IPAddress[]>>? resolveOverride=null)
     {
         var handler=localEgressProxy is not null
-            ?new SocketsHttpHandler{AllowAutoRedirect=false,UseCookies=true,CookieContainer=cookies,UseProxy=true,Proxy=localEgressProxy}
+            ?new SocketsHttpHandler{AllowAutoRedirect=false,ConnectTimeout=TimeSpan.FromSeconds(30),UseCookies=true,CookieContainer=cookies,UseProxy=true,Proxy=localEgressProxy}
             :new SocketsHttpHandler
             {
                 AllowAutoRedirect=false,
+                ConnectTimeout=TimeSpan.FromSeconds(30),
                 UseCookies=true,
                 CookieContainer=cookies,
                 UseProxy=false,
@@ -110,8 +111,8 @@ public static class WebPhotos
                 break;
             }
             if(response is null)throw new IOException("Too many image redirects.");
-            if((int)response.StatusCode==403&&response.Headers.Contains("X-Nashi-Proxy-Error"))
-                throw TunnelPolicyException(uri.Scheme,uri.Port);
+            if((int)response.StatusCode==403&&egress?.TunnelPolicyBlockedPort is int rejectedPort)
+                throw TunnelPolicyException(uri.Scheme,rejectedPort);
             response.EnsureSuccessStatusCode();var mime=response.Content.Headers.ContentType?.MediaType??"";var extension=ImageExtension(mime)??throw new InvalidDataException("This link did not return a downloadable image.");
             var length=response.Content.Headers.ContentLength;if(length>200_000_000)throw new InvalidDataException("Image exceeds 200 MB.");var file=SafePaths.Unique(directory,name+"."+extension);await using(var source=await response.Content.ReadAsStreamAsync(token))await using(var target=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None,81920,true)){var buffer=new byte[81920];long total=0;int count;while((count=await source.ReadAsync(buffer,token))>0){total+=count;if(total>200_000_000)throw new InvalidDataException("Image exceeds 200 MB.");await target.WriteAsync(buffer.AsMemory(0,count),token);progress?.Report(new(length is >0?(double)total/length.Value*.98:null,"Downloading image…"));}if(total==0||length is {} expected&&total!=expected)throw new IOException("The image download ended early.");}return file;
         }
