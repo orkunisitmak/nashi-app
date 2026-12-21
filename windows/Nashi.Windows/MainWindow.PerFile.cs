@@ -14,10 +14,12 @@ public sealed partial class MainWindow
         var holding=Path.Combine(Path.GetTempPath(),"Nashi-batch-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(holding);
         try
         {
+            // Results go beside the first image even if the file list changes while the editors are open.
             var results=new List<string>();var encoder=tools.Ready?tools.Executable("ffmpeg"):null;
             for(var n=0;n<selected.Length;n++)
             {
-                var file=selected[n];var editor=new ToolEditor(this,choice.Id,choice.Title,file,null,ImageEngine.Load(file),[file],null);
+                // Busy while the image loads off the UI thread, so no other operation can start meanwhile.
+                var file=selected[n];System.Windows.Media.Imaging.BitmapSource image;SetBusy(true);try{image=await Task.Run(()=>ImageEngine.Load(file));}finally{SetBusy(false);}var editor=new ToolEditor(this,choice.Id,choice.Title,file,null,image,[file],null);
                 editor.ConfigureProfiles(preferences,null);editor.ConfigureMediaRuntime(tools);
                 editor.Title=L10n.Text(choice.Title)+" "+(n+1)+"/"+selected.Length+" · Nashi";
                 if(editor.ShowDialog()!=true)return;
@@ -32,7 +34,7 @@ public sealed partial class MainWindow
                 // Copy, not move: the files then take the permissions of the destination folder, not of the temp folder.
                 var staged=results.Select(path=>{t.ThrowIfCancellationRequested();var target=SafePaths.Unique(tx.StagingDirectory,Path.GetFileName(path));File.Copy(path,target);return target;}).ToList();
                 return tx.Publish(staged,t);
-            },t),choice.Title);
+            },t),choice.Title,selected[0]);
         }
         finally{await DeleteFolderAsync(holding);}
     }
