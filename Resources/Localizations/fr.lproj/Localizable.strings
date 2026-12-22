@@ -209,6 +209,7 @@
 "ALL" = "TOUT";
 "ALL METADATA" = "TOUTES LES MÉTADONNÉES";
 "ALL SET. YOU’RE READY TO GO." = "TOUT EST EN PLACE. VOUS ÊTES PRÊT.";
+"ALL SUPPORTED FILE CONVERSIONS AND TOOLS, RUNNING LOCALLY ON WINDOWS." = "TOUTES LES CONVERSIONS ET TOUS LES OUTILS PRIS EN CHARGE, EXÉCUTÉS LOCALEMENT SUR WINDOWS.";
 "ALLOW ACCESS" = "AUTORISER L’ACCÈS";
 "ALLOW FOLDER ACCESS" = "AUTORISER L’ACCÈS AU DOSSIER";
 "ALLOW FOLDER…" = "AUTORISER UN DOSSIER…";
@@ -298,6 +299,7 @@
 "All" = "Tout";
 "All metadata" = "Toutes les métadonnées";
 "All set. You’re ready to go." = "Tout est en place. Vous êtes prêt.";
+"All supported file conversions and tools, running locally on Windows." = "Toutes les conversions et tous les outils pris en charge, exécutés localement sur Windows.";
 "Allow %@ once to move and resize other apps’ windows." = "Autorisez %@ une fois pour déplacer et redimensionner les fenêtres d’autres apps.";
 "Allow %lld once to move and resize other apps’ windows." = "Autorisez %lld une fois pour déplacer et redimensionner les fenêtres d’autres apps.";
 "Allow Access" = "Autoriser l’accès";
@@ -2270,6 +2272,7 @@
 "SET UP OFFICE TOOLS IN NASHI TO PREVIEW THIS DOCUMENT HERE, OR USE OPEN." = "CONFIGUREZ LES OUTILS BUREAUTIQUES DANS NASHI POUR PRÉVISUALISER CE DOCUMENT ICI, OU UTILISEZ OUVRIR.";
 "SET UP TOOLS" = "CONFIGURER LES OUTILS";
 "SETTINGS" = "RÉGLAGES";
+"SETTINGS ARE STILL IN USE BY ANOTHER PROGRAM. TRY AGAIN IN A MOMENT." = "SETTINGS ARE STILL IN USE BY ANOTHER PROGRAM. TRY AGAIN IN A MOMENT.";
 "SETTINGS COULD NOT BE SAVED" = "IMPOSSIBLE D’ENREGISTRER LES RÉGLAGES";
 "SETTINGS…" = "RÉGLAGES…";
 "SETUP CANCELLED." = "CONFIGURATION ANNULÉE.";
@@ -2451,6 +2454,7 @@
 "Set up office tools in Nashi to preview this document here, or use Open." = "Configurez les outils bureautiques dans Nashi pour prévisualiser ce document ici, ou utilisez Ouvrir.";
 "Set up tools" = "Configurer les outils";
 "Settings" = "Réglages";
+"Settings are still in use by another program. Try again in a moment." = "Settings are still in use by another program. Try again in a moment.";
 "Settings could not be saved" = "Impossible d’enregistrer les réglages";
 "Settings…" = "Réglages…";
 "Setup cancelled." = "Configuration annulée.";

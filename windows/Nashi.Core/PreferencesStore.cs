@@ -33,6 +33,9 @@ public static class WheelDrop
 public sealed class PreferencesStore
 {
     private readonly string file;public Preferences Value{get;private set;}=new();public string? RecoveryNotice{get;private set;}
+    // Set when the settings file exists but could not be read (often a brief antivirus or OneDrive lock at startup).
+    // The first save then keeps a copy of that file instead of silently replacing the user's settings with defaults.
+    private bool keepUnreadFile;
     public PreferencesStore(string directory)
     {
         file=Path.Combine(directory,"preferences.json");AtomicFile.RecoverOrphan(file,ValidateRecovered,1_000_000);
@@ -56,7 +59,7 @@ public sealed class PreferencesStore
             }
             RecoveryNotice="Settings could not be loaded. Defaults are in use; a recovery copy was kept.";Value=new();
         }
-        catch(Exception error)when(error is IOException or UnauthorizedAccessException){RecoveryNotice="Settings are unavailable. Check access to your Nashi data folder.";Value=new();}
+        catch(Exception error)when(error is IOException or UnauthorizedAccessException){RecoveryNotice="Settings are unavailable. Check access to your Nashi data folder.";Value=new();keepUnreadFile=true;}
     }
     private static bool ValidateRecovered(string contents)
     {
@@ -74,7 +77,15 @@ public sealed class PreferencesStore
     }
     public void Save(Preferences value)
     {
-        Validate(value);AtomicFile.WriteAllText(file,JsonSerializer.Serialize(value));Value=value;
+        Validate(value);
+        if(keepUnreadFile)
+        {
+            // Without a copy the save would replace settings that were never read, so it waits until the file is free.
+            try{if(File.Exists(file))File.Copy(file,file+".recovered-"+Guid.NewGuid().ToString("N"));}
+            catch(Exception error)when(error is IOException or UnauthorizedAccessException){throw new IOException("Settings are still in use by another program. Try again in a moment.",error);}
+            keepUnreadFile=false;
+        }
+        AtomicFile.WriteAllText(file,JsonSerializer.Serialize(value));Value=value;
     }
     public OutputProfile Profile(string format)=>Value.Formats.GetValueOrDefault(format,new());
     public void SetProfile(string format,OutputProfile profile){var formats=new Dictionary<string,OutputProfile>(Value.Formats){[format]=profile};Save(Value with{Formats=formats});}

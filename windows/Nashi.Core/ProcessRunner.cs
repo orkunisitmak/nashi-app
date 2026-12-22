@@ -57,8 +57,9 @@ public static class ProcessRunner
         if (!process.Start()) throw new IOException("The processing tool could not start.");
         JobObjectTracker.Track(process);
         using var cancellation = token.Register(() => { try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } });
-        var stdout = DrainAsync(process.StandardOutput, outputLine);
-        var stderr = DrainAsync(process.StandardError, null);
+        var stdoutText = new StringBuilder(); var stderrText = new StringBuilder();
+        var stdout = DrainAsync(process.StandardOutput, outputLine, stdoutText);
+        var stderr = DrainAsync(process.StandardError, null, stderrText);
         Exception? stdinException = null;
         try
         {
@@ -88,7 +89,21 @@ public static class ProcessRunner
             try { await drains.WaitAsync(grace.Token).ConfigureAwait(false); } catch (OperationCanceledException) { } catch (IOException) { } catch (ObjectDisposedException) { }
             throw new OperationCanceledException(token);
         }
-        var results = await Task.WhenAll(stdout, stderr).ConfigureAwait(false);
+        string[] results;
+        var drained = Task.WhenAll(stdout, stderr);
+        try { results = await drained.WaitAsync(TimeSpan.FromSeconds(15), token).ConfigureAwait(false); }
+        catch (Exception error) when (error is TimeoutException || error is OperationCanceledException && token.IsCancellationRequested)
+        {
+            // The tool has exited, but a helper it started (a browser renderer, soffice.bin, ffmpeg under yt-dlp) can still hold
+            // the output pipes open. Return with the output that already arrived. Closing our ends releases the pipes once the
+            // pending reads end; a read blocked on a helper that never exits keeps its pool thread until that helper exits.
+            try { process.StandardOutput.Close(); } catch (Exception closeError) when (closeError is IOException or ObjectDisposedException or InvalidOperationException) { }
+            try { process.StandardError.Close(); } catch (Exception closeError) when (closeError is IOException or ObjectDisposedException or InvalidOperationException) { }
+            try { await drained.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false); } catch (Exception) { }
+            _ = drained.ContinueWith(task => _ = task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            token.ThrowIfCancellationRequested();
+            lock (stdoutText) lock (stderrText) results = [stdoutText.ToString(), stderrText.ToString()];
+        }
         token.ThrowIfCancellationRequested();
         if (process.ExitCode != 0) throw new IOException(string.IsNullOrWhiteSpace(results[1]) ? "The processing tool failed." : ErrorTail(results[1]));
         if (stdinException is not null) throw stdinException;
@@ -104,25 +119,32 @@ public static class ProcessRunner
         return error[cut..].Trim();
     }
 
-    private static async Task<string> DrainAsync(StreamReader stream, Action<string>? onLine)
+    private static async Task<string> DrainAsync(StreamReader stream, Action<string>? onLine, StringBuilder capture)
     {
-        var capture = new StringBuilder(); var line = new StringBuilder(); var buffer = new char[4096];
+        var line = new StringBuilder(); var buffer = new char[4096];
         while (true)
         {
-            var count = await stream.ReadAsync(buffer).ConfigureAwait(false);
+            int count;
+            // Closing the reader after a timeout ends the read with one of these; the output so far is kept.
+            try { count = await stream.ReadAsync(buffer).ConfigureAwait(false); }
+            catch (Exception error) when (error is IOException or ObjectDisposedException or OperationCanceledException or InvalidOperationException) { break; }
             if (count == 0) break;
-            capture.Append(buffer, 0, count);
-            if (capture.Length > 2_000_000) capture.Remove(0, capture.Length - 2_000_000);
+            lock (capture)
+            {
+                capture.Append(buffer, 0, count);
+                if (capture.Length > 2_000_000) capture.Remove(0, capture.Length - 2_000_000);
+            }
             if (onLine is null) continue;
             for (var index = 0; index < count; index++)
             {
                 var character = buffer[index];
-                if (character == '\n') { onLine(line.ToString().TrimEnd('\r')); line.Clear(); }
+                // A failing progress callback must not stop this reader: the tool would then block on a full pipe and hang.
+                if (character == '\n') { try { onLine(line.ToString().TrimEnd('\r')); } catch (Exception) { } line.Clear(); }
                 else if (line.Length < 16_384) line.Append(character);
             }
         }
-        if (onLine is not null && line.Length > 0) onLine(line.ToString());
-        return capture.ToString();
+        if (onLine is not null && line.Length > 0) { try { onLine(line.ToString()); } catch (Exception) { } }
+        lock (capture) return capture.ToString();
     }
 }
 

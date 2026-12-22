@@ -11,10 +11,39 @@ internal static class EditorReliabilityChecks
     {
         for(var i=0;i<VisualTreeHelper.GetChildrenCount(root);i++){var child=VisualTreeHelper.GetChild(root,i);yield return child;foreach(var nested in Children(child))yield return nested;}
     }
+    private static Button PlaybackToggle(ToolEditor editor)=>Children(editor).OfType<Button>().Single(b=>System.Windows.Automation.AutomationProperties.GetAutomationId(b)=="media.playback.toggle");
+    private static bool ShowsState(ToolEditor editor)=>PlaybackToggle(editor) is var button&&button.Content as string==(editor.Playing?"Ⅱ":"▶")&&System.Windows.Automation.AutomationProperties.GetName(button)==L10n.Text(editor.Playing?"Pause":"Play");
+    // Raises the thumb's own drag events, so the result does not depend on hitting a moving thumb with the pointer.
+    internal static void Scrubber(ToolEditor editor,Action<bool,string> check)
+    {
+        Button Find(string label)=>Children(editor).OfType<Button>().Single(b=>b.Content as string==label);
+        var scrub=Children(editor).OfType<Slider>().Single(s=>s.ToolTip as string=="Preview position");var player=Children(editor).OfType<MediaElement>().Single();
+        var toggle=PlaybackToggle(editor);var range=Find("Play selected range");var reset=Find("↶ Reset");
+        void Click(Button button)=>button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        void Hold()=>scrub.RaiseEvent(new System.Windows.Controls.Primitives.DragStartedEventArgs(0,0));
+        void Release()=>scrub.RaiseEvent(new System.Windows.Controls.Primitives.DragCompletedEventArgs(0,0,false));
+        void PlayFrom(double seconds){if(editor.Playing)Click(toggle);editor.SeekForTest(seconds);Click(toggle);}
+        if(editor.Playing)Click(toggle);editor.FieldForTest("Start").Text="0";editor.FieldForTest("End").Text="2";Click(range);Hold();
+        check(!editor.Playing,"Holding the scrubber did not pause playback");Release();
+        check(editor.Playing&&editor.PlayingRangeForTest,"Clicking the scrubber thumb dropped the range limit during range playback");
+        PlayFrom(1);Hold();scrub.Value=scrub.Maximum;Release();
+        check(!editor.Playing,"Releasing the scrubber at the end still counted as playing");
+        Click(toggle);DesktopInput.Pump();check(editor.Playing&&editor.PreviewSeconds<1.5,"One press did not restart playback after scrubbing to the end");
+        PlayFrom(4.9);player.RaiseEvent(new RoutedEventArgs(MediaElement.MediaEndedEvent));Click(toggle);DesktopInput.Pump();
+        check(editor.Playing&&editor.PreviewSeconds<1.5,"One press did not restart a file that ended before its reported duration");
+        PlayFrom(1);Hold();Click(toggle);Click(toggle);Release();DesktopInput.Pump();
+        check(!editor.Playing,"Pausing while the scrubber was held was undone on release");
+        PlayFrom(1);Hold();scrub.Value=3;Click(reset);Release();DesktopInput.Pump();
+        check(!editor.Playing&&editor.PreviewSeconds<.05,"Reset while the scrubber was held did not stay stopped at the start");
+    }
     internal static void Run(string root,Action<bool,string> check)
     {
         void Trace(string phase)=>File.AppendAllText(Path.Combine(root,"editor-progress.log"),$"{DateTimeOffset.UtcNow:O} {phase}{Environment.NewLine}");
         using var editorWatchdog=new System.Threading.Timer(_=>{File.WriteAllText(Path.Combine(root,"editor-timeout.txt"),"Editor reliability checks exceeded 180 seconds. See editor-progress.log.");DesktopInput.HoldMouse(false);Environment.Exit(1);},null,TimeSpan.FromSeconds(180),System.Threading.Timeout.InfiniteTimeSpan);
+        // A large photo is scaled down for OCR and its size rounded to whole pixels, so regions found at the scaled
+        // edge must still map back inside the photo, or saving refuses the redaction.
+        var mapped=NativePdf.ScaleRegions([new Rect(0,860,100,7),new Rect(2590,0,20,10),new Rect(2700,900,10,10)],10001,3334,2600,867);
+        check(mapped.Length==2&&mapped.All(r=>r.X>=0&&r.Y>=0&&r.Right<=10001&&r.Bottom<=3334)&&Math.Abs(mapped[0].Bottom-3334)<0.001&&Math.Abs(mapped[1].Right-10001)<0.001,"OCR regions on a scaled photo stay inside the photo");
         Trace("START audio editor");
         var audio=Path.Combine(root,"Reliability.wav");
         using(var writer=new BinaryWriter(File.Create(audio)))
@@ -33,11 +62,14 @@ internal static class EditorReliabilityChecks
                 Exception? failure=null;try{play.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));}catch(Exception error){failure=error;}
                 check(failure is null&&!editor.Playing,"Invalid range playback escaped the editor: "+end+" "+failure?.Message);
             }
-            var playToggle=Children(editor).OfType<Button>().Single(b=>b.Content as string=="▶ / Ⅱ");
+            var playToggle=PlaybackToggle(editor);var toggleWidth=playToggle.ActualWidth;check(!editor.Playing&&ShowsState(editor),"The playback button did not start as Play");
             editor.SeekForTest(0);editor.FieldForTest("End").Focus();editor.FieldForTest("End").Text="00:02.500";playToggle.Focus();DesktopInput.Pump();
             check(Math.Abs(editor.PreviewSeconds-2.5)<.05,"Focusing Play after editing an endpoint did not seek to the edited time");
             playToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));check(editor.Playing,"Play did not start after editing an endpoint");
-            playToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));check(!editor.Playing,"Play/Pause did not pause after the edited endpoint was previewed");
+            DesktopInput.Pump();check(ShowsState(editor)&&playToggle.ActualWidth==toggleWidth,"The playback button did not change to Pause at the same width");
+            Children(editor).OfType<MediaElement>().Single().RaiseEvent(new RoutedEventArgs(MediaElement.MediaEndedEvent));check(!editor.Playing&&ShowsState(editor),"The playback button did not return to Play when the media ended");
+            playToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));check(editor.Playing&&ShowsState(editor),"Play did not restart after the media ended");
+            playToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));check(!editor.Playing&&ShowsState(editor),"Play/Pause did not pause after the edited endpoint was previewed");
             editor.FieldForTest("Start").Text="00:01.250";editor.FieldForTest("End").Text="00:04.500";
             check(editor.AcceptForTest()&&Math.Abs(editor.MediaOptions.Start-1.25)<.001&&Math.Abs(editor.MediaOptions.End!.Value-4.5)<.001,"Trim fields did not accept mm:ss.fff");
             editor.FieldForTest("End").Focus();editor.FieldForTest("End").Text="00:03.750";editor.Timeline.Focus();DesktopInput.Pump();
@@ -48,7 +80,7 @@ internal static class EditorReliabilityChecks
             editor.SeekForTest(4.25);var setEnd=Children(editor).OfType<Button>().Single(b=>b.Content as string=="Set End Here");setEnd.Focus();DesktopInput.Pump();setEnd.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             check(editor.FieldForTest("End").Text=="00:04.250"&&Math.Abs(editor.PreviewSeconds-4.25)<.05,"Set End Here did not preserve the playhead frame");
             editor.FieldForTest("Start").Text="0";editor.FieldForTest("End").Text="2";editor.SeekForTest(0);DesktopInput.Pump(300);play.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            check(editor.Playing,"Valid range playback did not start after correcting invalid input");
+            check(editor.Playing&&ShowsState(editor),"Valid range playback did not start after correcting invalid input");
             editor.FieldForTest("End").Focus();editor.Timeline.Focus();DesktopInput.Pump();
             check(editor.Playing&&editor.PlayingRangeForTest,"Leaving an unchanged End field dropped the range limit during range playback");
             editor.FieldForTest("End").Focus();editor.FieldForTest("End").Text="00:01.500";editor.Timeline.Focus();DesktopInput.Pump();
@@ -65,6 +97,7 @@ internal static class EditorReliabilityChecks
             var scrub=Children(editor).OfType<Slider>().Single(s=>s.ToolTip as string=="Preview position");scrub.Focus();var value=scrub.Value;
             DesktopInput.Key(editor,Key.Right);
             check(scrub.Value>value&&scrub.Value-value<1&&Math.Abs(editor.PreviewSeconds-scrub.Value)<.05,"Focused scrubber did not seek using its own keyboard increment");
+            Scrubber(editor,check);
             var silence=Children(editor).OfType<CheckBox>().Single(c=>c.Content as string=="Remove silence at the beginning and end");silence.IsChecked=true;
             Children(editor).OfType<Button>().Single(b=>b.Content as string=="↶ Reset").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             check(silence.IsChecked==false&&!editor.Playing&&editor.FieldForTest("Start").Text=="00:00.000"&&editor.FieldForTest("End").Text=="00:05.000","Reset retained media options or playback state");

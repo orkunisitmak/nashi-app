@@ -209,6 +209,7 @@
 "ALL" = "TÜMÜ";
 "ALL METADATA" = "TÜM META VERİLER";
 "ALL SET. YOU’RE READY TO GO." = "HER ŞEY HAZIR.";
+"ALL SUPPORTED FILE CONVERSIONS AND TOOLS, RUNNING LOCALLY ON WINDOWS." = "DESTEKLENEN TÜM DOSYA DÖNÜŞTÜRME İŞLEMLERİ VE ARAÇLAR, WINDOWS'TA YEREL OLARAK ÇALIŞIR.";
 "ALLOW ACCESS" = "ERİŞİM İZNİ VER";
 "ALLOW FOLDER ACCESS" = "KLASÖRE ERİŞİM İZNİ VER";
 "ALLOW FOLDER…" = "KLASÖRE İZİN VER…";
@@ -298,6 +299,7 @@
 "All" = "Tümü";
 "All metadata" = "Tüm meta veriler";
 "All set. You’re ready to go." = "Her şey hazır.";
+"All supported file conversions and tools, running locally on Windows." = "Desteklenen tüm dosya dönüştürme işlemleri ve araçlar, Windows'ta yerel olarak çalışır.";
 "Allow %@ once to move and resize other apps’ windows." = "Diğer uygulamaların pencerelerini taşımak ve boyutlandırmak için bir kez %@ izni ver.";
 "Allow %lld once to move and resize other apps’ windows." = "Diğer uygulamaların pencerelerini taşımak ve boyutlandırmak için bir kez %lld izni ver.";
 "Allow Access" = "Erişim İzni Ver";
@@ -2270,6 +2272,7 @@
 "SET UP OFFICE TOOLS IN NASHI TO PREVIEW THIS DOCUMENT HERE, OR USE OPEN." = "BU BELGEYİ BURADA ÖNİZLEMEK İÇİN NASHI'DE OFİS ARAÇLARINI KUR YA DA AÇ'I KULLAN.";
 "SET UP TOOLS" = "ARAÇLARI KUR";
 "SETTINGS" = "AYARLAR";
+"SETTINGS ARE STILL IN USE BY ANOTHER PROGRAM. TRY AGAIN IN A MOMENT." = "AYARLAR HÂLÂ BAŞKA BİR PROGRAM TARAFINDAN KULLANILIYOR. BİRAZ SONRA YENİDEN DENEYİN.";
 "SETTINGS COULD NOT BE SAVED" = "AYARLAR KAYDEDİLEMEDİ";
 "SETTINGS…" = "AYARLAR…";
 "SETUP CANCELLED." = "KURULUM İPTAL EDİLDİ.";
@@ -2451,6 +2454,7 @@
 "Set up office tools in Nashi to preview this document here, or use Open." = "Bu belgeyi burada önizlemek için Nashi'de ofis araçlarını kur ya da Aç'ı kullan.";
 "Set up tools" = "Araçları kur";
 "Settings" = "Ayarlar";
+"Settings are still in use by another program. Try again in a moment." = "Ayarlar hâlâ başka bir program tarafından kullanılıyor. Biraz sonra yeniden deneyin.";
 "Settings could not be saved" = "Ayarlar kaydedilemedi";
 "Settings…" = "Ayarlar…";
 "Setup cancelled." = "Kurulum iptal edildi.";

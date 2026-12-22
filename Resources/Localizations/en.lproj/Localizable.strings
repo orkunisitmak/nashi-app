@@ -209,6 +209,7 @@
 "ALL" = "ALL";
 "ALL METADATA" = "ALL METADATA";
 "ALL SET. YOU’RE READY TO GO." = "ALL SET. YOU’RE READY TO GO.";
+"ALL SUPPORTED FILE CONVERSIONS AND TOOLS, RUNNING LOCALLY ON WINDOWS." = "ALL SUPPORTED FILE CONVERSIONS AND TOOLS, RUNNING LOCALLY ON WINDOWS.";
 "ALLOW ACCESS" = "ALLOW ACCESS";
 "ALLOW FOLDER ACCESS" = "ALLOW FOLDER ACCESS";
 "ALLOW FOLDER…" = "ALLOW FOLDER…";
@@ -298,6 +299,7 @@
 "All" = "All";
 "All metadata" = "All metadata";
 "All set. You’re ready to go." = "All set. You’re ready to go.";
+"All supported file conversions and tools, running locally on Windows." = "All supported file conversions and tools, running locally on Windows.";
 "Allow %@ once to move and resize other apps’ windows." = "Allow %@ once to move and resize other apps’ windows.";
 "Allow %lld once to move and resize other apps’ windows." = "Allow %lld once to move and resize other apps’ windows.";
 "Allow Access" = "Allow Access";
@@ -2270,6 +2272,7 @@
 "SET UP OFFICE TOOLS IN NASHI TO PREVIEW THIS DOCUMENT HERE, OR USE OPEN." = "SET UP OFFICE TOOLS IN NASHI TO PREVIEW THIS DOCUMENT HERE, OR USE OPEN.";
 "SET UP TOOLS" = "SET UP TOOLS";
 "SETTINGS" = "SETTINGS";
+"SETTINGS ARE STILL IN USE BY ANOTHER PROGRAM. TRY AGAIN IN A MOMENT." = "SETTINGS ARE STILL IN USE BY ANOTHER PROGRAM. TRY AGAIN IN A MOMENT.";
 "SETTINGS COULD NOT BE SAVED" = "SETTINGS COULD NOT BE SAVED";
 "SETTINGS…" = "SETTINGS…";
 "SETUP CANCELLED." = "SETUP CANCELLED.";
@@ -2451,6 +2454,7 @@
 "Set up office tools in Nashi to preview this document here, or use Open." = "Set up office tools in Nashi to preview this document here, or use Open.";
 "Set up tools" = "Set up tools";
 "Settings" = "Settings";
+"Settings are still in use by another program. Try again in a moment." = "Settings are still in use by another program. Try again in a moment.";
 "Settings could not be saved" = "Settings could not be saved";
 "Settings…" = "Settings…";
 "Setup cancelled." = "Setup cancelled.";
