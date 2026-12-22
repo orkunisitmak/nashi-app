@@ -49,11 +49,25 @@ public enum ExternalToolSetup {
                 ("ffprobe","https://www.osxexperts.net/ffprobe91arm.zip","a663dbfafcd144f441834bc4af50077ccb969b635775612e5eddb6574f2caed0","binary"),
                 ("deno","https://github.com/denoland/deno/releases/download/v2.9.7/deno-aarch64-apple-darwin.zip","5cd46d6268f6f78f5d88bdc7159d20bd44cdaa4b3303474839f87ec6fe7ae25c","archive")
             ]
+            var usedHomebrewFFmpeg=false
             for (index,package) in packages.enumerated() {
                 try token.check();try Task.checkCancellation()
+                if usedHomebrewFFmpeg && index < 2 {
+                    progress((Double(index))/steps,"Using Homebrew \(package.0)…")
+                    continue
+                }
                 let archive=stage.appendingPathComponent("download-\(index)")
-                try await CheckedToolDownload.fetch(URL(string:package.1)!,to:archive,maximum:400*1024*1024,token:token) { fraction in
-                    progress(fraction.map{(Double(index)+$0)/steps},"Downloading \(package.0)…")
+                do {
+                    try await CheckedToolDownload.fetch(URL(string:package.1)!,to:archive,maximum:400*1024*1024,token:token) { fraction in
+                        progress(fraction.map{(Double(index)+$0)/steps},"Downloading \(package.0)…")
+                    }
+                } catch {
+                    guard index < 2 else { throw error }
+                    try Self.installFFmpegWithHomebrew(stage:stage,token:token) { fraction,message in
+                        progress(fraction.map{(Double(index)+$0)/steps},message)
+                    }
+                    usedHomebrewFFmpeg=true
+                    continue
                 }
                 if package.3 != "binary" { try verify(archive,digest:package.2) }
                 let output=stage.appendingPathComponent(package.0)
@@ -95,6 +109,31 @@ public enum ExternalToolSetup {
         }
         try token.check();try Task.checkCancellation()
         progress(1,"Media tools are ready.")
+    }
+    static func installFFmpegWithHomebrew(stage:URL,token:CancellationToken,progress:(@Sendable (Double?,String)->Void)?=nil) throws {
+        let candidates=["/opt/homebrew/bin/brew","/usr/local/bin/brew"].map { URL(fileURLWithPath:$0) }.filter {
+            FileManager.default.isExecutableFile(atPath:$0.path)
+        }
+        guard let brew=candidates.first else {
+            throw NashiError.failed("The media download host is unavailable and Homebrew is not installed. Install Homebrew, run `brew install ffmpeg`, then retry setup.")
+        }
+        progress?(nil,"Installing FFmpeg and FFprobe with Homebrew…")
+        _=try ProcessRunner.run(brew,["install","ffmpeg"],token:token)
+        progress?(0.75,"Locating Homebrew FFmpeg and FFprobe…")
+        let prefix=try ProcessRunner.run(brew,["--prefix"],token:token).text.trimmingCharacters(in:.whitespacesAndNewlines)
+        guard !prefix.isEmpty else { throw NashiError.failed("Homebrew did not report an installation prefix.") }
+        try linkHomebrewFFmpeg(stage:stage,bin:URL(fileURLWithPath:prefix).appendingPathComponent("bin",isDirectory:true))
+        progress?(1,"Homebrew FFmpeg and FFprobe are ready.")
+    }
+    static func linkHomebrewFFmpeg(stage:URL,bin:URL) throws {
+        let fm=FileManager.default
+        for name in ["ffmpeg","ffprobe"] {
+            let source=bin.appendingPathComponent(name)
+            guard usable(source) else { throw NashiError.failed("Homebrew did not install \(name).") }
+            let target=stage.appendingPathComponent(name)
+            try? fm.removeItem(at:target)
+            try fm.createSymbolicLink(at:target,withDestinationURL:source)
+        }
     }
     /// Extracts a folder-style tool archive and checks its entry point is a real executable file.
     static func unpackFolderTool(_ archive:URL,into folder:URL,executable:String,token:CancellationToken) throws {

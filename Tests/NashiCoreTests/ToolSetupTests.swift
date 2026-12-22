@@ -178,6 +178,25 @@ final class ToolSetupTests:XCTestCase {
         XCTAssertEqual(AppLocalization.text(message,language:"tr"),"Kaynak sunucu www.osxexperts.net, HTTP 404 döndürdü.")
         XCTAssertEqual(AppLocalization.text(message,language:"fr"),"Le serveur amont www.osxexperts.net a renvoyé HTTP 404.")
     }
+    func testHomebrewFFmpegLinksArePublishable() throws {
+        let root=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let bin=root.appendingPathComponent("bin",isDirectory:true)
+        let stage=root.appendingPathComponent("stage",isDirectory:true)
+        try FileManager.default.createDirectory(at:bin,withIntermediateDirectories:true)
+        try FileManager.default.createDirectory(at:stage,withIntermediateDirectories:true)
+        defer { try? FileManager.default.removeItem(at:root) }
+        for name in ["ffmpeg","ffprobe"] {
+            let executable=bin.appendingPathComponent(name)
+            try Data("#!/bin/sh\nexit 0\n".utf8).write(to:executable)
+            try FileManager.default.setAttributes([.posixPermissions:0o755],ofItemAtPath:executable.path)
+        }
+        try ExternalToolSetup.linkHomebrewFFmpeg(stage:stage,bin:bin)
+        for name in ["ffmpeg","ffprobe"] {
+            let link=stage.appendingPathComponent(name)
+            XCTAssertTrue(FileManager.default.isExecutableFile(atPath:link.path),name)
+            XCTAssertEqual(try link.resourceValues(forKeys:[.isSymbolicLinkKey]).isSymbolicLink,true,name)
+        }
+    }
     private func isComplete(_ directory:URL)->Bool { FileManager.default.fileExists(atPath:directory.appendingPathComponent("ready").path) }
     private func completeStage(_ path:URL,_ content:String)throws {
         try FileManager.default.createDirectory(at:path,withIntermediateDirectories:false)
