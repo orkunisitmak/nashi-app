@@ -59,7 +59,7 @@ public sealed partial class ToolEditor:Window
             if(tool is "trimVideo" or "trimAudio" or "redactAudio")
             {
                 // The strip moves the preview slider, so both seek, pause, mute and resume the same way.
-                timeline.ScrubStarted+=BeginScrub;timeline.Scrubbed+=seconds=>scrubber.Value=seconds;timeline.ScrubCompleted+=EndScrub;
+                timeline.ScrubStarted+=BeginScrub;timeline.Scrubbed+=ScrubTo;timeline.ScrubCompleted+=EndScrub;
                 timeline.Set(duration,0,duration);previewStack.Children.Add(timeline);timeline.Changed+=(a,b)=>
                 {
                     var valid=true;var previousStart=0d;var previousEnd=0d;try{previousStart=Value("Start");previousEnd=Value("End",duration);}catch(ArgumentException){valid=false;}
@@ -249,6 +249,8 @@ public sealed partial class ToolEditor:Window
     // The player can end slightly before the duration FFprobe reports, so its position alone does not show that playback finished.
     private void Seek(double seconds){scrubHoldUntil=0;playingRange=false;atEnd=seconds>=duration-.001;player.Position=TimeSpan.FromSeconds(Math.Clamp(seconds,0,duration));time.Text=$"{player.Position:mm\\:ss\\.fff} / {TimeSpan.FromSeconds(duration):mm\\:ss\\.fff}";}
     private void BeginScrub(){scrubbing=true;scrubMoved=false;resumeAfterScrub=playing;if(playing){player.Pause();playing=false;}player.IsMuted=true;}
+    // The slider raises no change when it already has this value, but the preview may have moved on, so the first press always seeks.
+    private void ScrubTo(double seconds){scrubber.Value=seconds;if(!scrubMoved){scrubMoved=true;Seek(scrubber.Value);}}
     // A click that never moves the thumb must not seek: Seek clears the range limit, and "Play selected range" would run past its end.
     // Released at the very end there is nothing left to play, so stay paused and let the next Space start over.
     private void EndScrub()

@@ -65,6 +65,14 @@ internal static class EditorReliabilityChecks
         changes=seeks=0;DesktopInput.Drag(timeline,At(4,lane),At(3.5,strip));check(seeks==0&&changes>0&&RangeIs(2,3.5),"Dragging the end handle seeked through the strip"+State());
         changes=seeks=0;DesktopInput.Drag(timeline,At(2.75,lane),At(3.25,strip));check(seeks==0&&changes>0&&RangeIs(2.5,4),"Dragging the whole range seeked through the strip"+State());
 
+        // For a moment after a seek the slider keeps its value while the preview moves on. A press at that value must still seek.
+        var scrub=Children(editor).OfType<Slider>().Single(s=>s.ToolTip as string=="Preview position");
+        DesktopInput.MovePointer(timeline.PointToScreen(new Point(4,strip)));DesktopInput.Pump(50);
+        scrub.Value=1;scrub.Value=0;player.Position=TimeSpan.FromSeconds(2);
+        check(scrub.Value==0&&Near(editor.PreviewSeconds,2),"The preview did not move ahead of the slider"+State());
+        try{DesktopInput.HoldMouse(true);DesktopInput.Pump(80);}finally{DesktopInput.HoldMouse(false);DesktopInput.Pump();}
+        check(editor.PreviewSeconds<.1,"Pressing the strip where the slider already was did not seek"+State());
+
         editor.SeekForTest(0);Toggle();check(editor.Playing,"Playback did not start before the strip was held");
         DesktopInput.MovePointer(timeline.PointToScreen(At(1,strip)));DesktopInput.Pump(50);
         try{DesktopInput.HoldMouse(true);DesktopInput.Pump();check(timeline.Scrubbing&&!editor.Playing&&player.IsMuted,"Holding the strip did not pause and mute playback"+State());}
