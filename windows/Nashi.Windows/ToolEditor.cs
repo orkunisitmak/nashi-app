@@ -58,6 +58,8 @@ public sealed partial class ToolEditor:Window
             player.ScrubbingEnabled=true;player.Loaded+=(_,_)=>{player.Play();player.Pause();};player.MediaFailed+=async(_,_)=>await CreatePreviewProxy();
             if(tool is "trimVideo" or "trimAudio" or "redactAudio")
             {
+                // The strip moves the preview slider, so both seek, pause, mute and resume the same way.
+                timeline.ScrubStarted+=BeginScrub;timeline.Scrubbed+=seconds=>scrubber.Value=seconds;timeline.ScrubCompleted+=EndScrub;
                 timeline.Set(duration,0,duration);previewStack.Children.Add(timeline);timeline.Changed+=(a,b)=>
                 {
                     var valid=true;var previousStart=0d;var previousEnd=0d;try{previousStart=Value("Start");previousEnd=Value("End",duration);}catch(ArgumentException){valid=false;}
@@ -69,7 +71,7 @@ public sealed partial class ToolEditor:Window
             {
                 var comparison=new StackPanel{Orientation=Orientation.Horizontal};comparison.Children.Add(MainWindow.Button("Original",PlayOriginalPreview));processedButton=MainWindow.Button(tool=="splitVideo"?"Play Result":tool=="audioToVideo"?"Preview Visualization":"Preview Processed",async()=>await PreviewProcessed());comparison.Children.Add(processedButton);previewStack.Children.Add(comparison);
             }
-            syncingScrubber=true;scrubber.Maximum=duration;syncingScrubber=false;scrubber.ValueChanged+=(_,_)=>{if(!syncingScrubber){scrubMoved=true;Seek(scrubber.Value);scrubHoldUntil=Environment.TickCount64+700;}};scrubber.AddHandler(System.Windows.Controls.Primitives.Thumb.DragStartedEvent,new System.Windows.Controls.Primitives.DragStartedEventHandler((_,_)=>{scrubbing=true;scrubMoved=false;resumeAfterScrub=playing;if(playing){player.Pause();playing=false;}player.IsMuted=true;}),true);scrubber.AddHandler(System.Windows.Controls.Primitives.Thumb.DragCompletedEvent,new System.Windows.Controls.Primitives.DragCompletedEventHandler((_,_)=>EndScrub()),true);previewStack.Children.Add(scrubber);
+            syncingScrubber=true;scrubber.Maximum=duration;syncingScrubber=false;scrubber.ValueChanged+=(_,_)=>{timeline.Playhead=scrubber.Value;if(!syncingScrubber){scrubMoved=true;Seek(scrubber.Value);scrubHoldUntil=Environment.TickCount64+700;}};scrubber.AddHandler(System.Windows.Controls.Primitives.Thumb.DragStartedEvent,new System.Windows.Controls.Primitives.DragStartedEventHandler((_,_)=>BeginScrub()),true);scrubber.AddHandler(System.Windows.Controls.Primitives.Thumb.DragCompletedEvent,new System.Windows.Controls.Primitives.DragCompletedEventHandler((_,_)=>EndScrub()),true);previewStack.Children.Add(scrubber);
             if(tool is "trimAudio" or "trimVideo" or "redactAudio")previewStack.Children.Add(MainWindow.Button("Play selected range",PlayRange));
             previewStack.Children.Add(L10n.Label(new TextBlock{Text=MediaShortcutHint,TextWrapping=TextWrapping.Wrap,Foreground=Theme.Brush("Muted")}));
         }
@@ -109,7 +111,7 @@ public sealed partial class ToolEditor:Window
         if(media is not null)
         {
             clock=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(100)};
-            clock.Tick+=(_,_)=>{if(!scrubber.IsMouseCaptureWithin&&Environment.TickCount64>=scrubHoldUntil){syncingScrubber=true;scrubber.Value=Math.Clamp(player.Position.TotalSeconds,0,duration);syncingScrubber=false;}if(playing){time.Text=$"{player.Position:mm\\:ss\\.fff} / {TimeSpan.FromSeconds(duration):mm\\:ss\\.fff}";if(playingRange&&player.Position.TotalSeconds>=rangePlaybackEnd){player.Pause();playing=false;playingRange=false;}}};
+            clock.Tick+=(_,_)=>{if(!scrubber.IsMouseCaptureWithin&&!timeline.Scrubbing&&Environment.TickCount64>=scrubHoldUntil){syncingScrubber=true;scrubber.Value=Math.Clamp(player.Position.TotalSeconds,0,duration);syncingScrubber=false;}if(playing){time.Text=$"{player.Position:mm\\:ss\\.fff} / {TimeSpan.FromSeconds(duration):mm\\:ss\\.fff}";if(playingRange&&player.Position.TotalSeconds>=rangePlaybackEnd){player.Pause();playing=false;playingRange=false;}}};
             player.MediaEnded+=(_,_)=>{atEnd=true;playing=false;player.Pause();};clock.Start();
         }
         PreviewKeyDown+=OnKey;Closed+=(_,_)=>{clock?.Stop();resumeAfterScrub=false;player.Close();previewLifetime.Cancel();previewLifetime.Dispose();DeletePreviewFiles();};
@@ -246,6 +248,7 @@ public sealed partial class ToolEditor:Window
     }
     // The player can end slightly before the duration FFprobe reports, so its position alone does not show that playback finished.
     private void Seek(double seconds){scrubHoldUntil=0;playingRange=false;atEnd=seconds>=duration-.001;player.Position=TimeSpan.FromSeconds(Math.Clamp(seconds,0,duration));time.Text=$"{player.Position:mm\\:ss\\.fff} / {TimeSpan.FromSeconds(duration):mm\\:ss\\.fff}";}
+    private void BeginScrub(){scrubbing=true;scrubMoved=false;resumeAfterScrub=playing;if(playing){player.Pause();playing=false;}player.IsMuted=true;}
     // A click that never moves the thumb must not seek: Seek clears the range limit, and "Play selected range" would run past its end.
     // Released at the very end there is nothing left to play, so stay paused and let the next Space start over.
     private void EndScrub()
