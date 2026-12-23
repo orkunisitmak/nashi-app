@@ -254,7 +254,7 @@ internal static class DownloadChecks
             var capturedTunneledRequests=new List<string>();
             var httpServerTask=Task.Run(async()=>
             {
-                for(var i=0;i<7;i++)
+                for(var i=0;i<8;i++)
                 {
                     using var c=await upstreamHttpListener.AcceptTcpClientAsync(ct);
                     using var s=c.GetStream();
@@ -297,6 +297,11 @@ internal static class DownloadChecks
                 using(var c=new TcpClient()){await c.ConnectAsync(IPAddress.Loopback,egressHttp.Port,ct);using var s=c.GetStream();await s.WriteAsync(Encoding.ASCII.GetBytes($"GET http://fallback.example/media HTTP/1.1\r\nHost: fallback.example\r\nProxy-Authorization: {auth}\r\n\r\n"),ct);var ms=new MemoryStream();await s.CopyToAsync(ms,ct);var text=Encoding.Latin1.GetString(ms.ToArray());var sep=text.IndexOf("\r\n\r\n",StringComparison.Ordinal);check(sep>0&&text.StartsWith("HTTP/1.1 200",StringComparison.Ordinal)&&ms.ToArray()[(sep+4)..].SequenceEqual(png),"Upstream HTTP GET did not fall back to second resolved IP");}
                 var imgFile=await WebPhotos.DownloadImageCoreAsync("http://example.com/photo.png",root,null,ct,"ProxyImg",httpSysProxy,(_, _)=>Task.FromResult<IPAddress[]>([IPAddress.Parse("93.184.216.34")]));
                 check(File.Exists(imgFile)&&File.ReadAllBytes(imgFile).SequenceEqual(png),"WebPhotos did not save expected PNG via upstream HTTP proxy");File.Delete(imgFile);
+                var queryCount=0;
+                var oneShotProxy=new FixedProxy(false,dest=>Interlocked.Increment(ref queryCount)==1?new Uri($"http://127.0.0.1:{upstreamHttpPort}"):null);
+                var pinnedImg=await WebPhotos.DownloadImageCoreAsync("http://example.com/photo.png",root,null,ct,"PinnedProxyImg",oneShotProxy,(_, _)=>Task.FromResult<IPAddress[]>([IPAddress.Parse("93.184.216.34")]));
+                check(File.Exists(pinnedImg)&&File.ReadAllBytes(pinnedImg).SequenceEqual(png)&&queryCount==1,"WebPhotos re-queried system proxy instead of pinning selected upstream route");File.Delete(pinnedImg);
+                check(PublicEgressProxy.UpstreamConnectTimeout==TimeSpan.FromSeconds(30),"Upstream proxy connect timeout must remain 30 seconds");
                 var policyDenied=false;
                 try{await WebPhotos.DownloadImageCoreAsync("http://blocked-port.example/photo.png",root,null,ct,"BlockedPort",httpSysProxy,(_, _)=>Task.FromResult<IPAddress[]>([IPAddress.Parse("93.184.216.36")]));}
                 catch(InvalidDataException error){policyDenied=error.Message.Contains("HTTPS",StringComparison.Ordinal);}
@@ -307,8 +312,8 @@ internal static class DownloadChecks
                 check(httpsPolicyDenied,"HTTPS CONNECT denial did not surface blocked port number");
             }
             try{await httpServerTask.WaitAsync(TimeSpan.FromSeconds(10),ct);}
-            catch(TimeoutException){throw new Exception($"Timed out waiting for upstream CONNECT requests: expected 7, received {capturedConnectRequests.Count}.");}
-            check(capturedConnectRequests.Count==7,$"Expected 7 upstream CONNECT requests, received {capturedConnectRequests.Count}");
+            catch(TimeoutException){throw new Exception($"Timed out waiting for upstream CONNECT requests: expected 8, received {capturedConnectRequests.Count}.");}
+            check(capturedConnectRequests.Count==8,$"Expected 8 upstream CONNECT requests, received {capturedConnectRequests.Count}");
             check(capturedConnectRequests[0].StartsWith("CONNECT 93.184.216.34:443 ",StringComparison.Ordinal),"Upstream CONNECT leaked hostname instead of pinned IP");
             check(capturedConnectRequests[1].StartsWith("CONNECT 93.184.216.34:80 ",StringComparison.Ordinal),"Upstream HTTP request did not establish pinned CONNECT tunnel");
             check(capturedConnectRequests[2].StartsWith("CONNECT 93.184.216.35:80 ",StringComparison.Ordinal)&&capturedConnectRequests[3].StartsWith("CONNECT 93.184.216.34:80 ",StringComparison.Ordinal),"Multi-IP fallback order mismatch");
@@ -362,10 +367,10 @@ internal static class DownloadChecks
                 var resp=await ReadHttpHeadersAsync(s,ct);
                 check(resp.StartsWith("HTTP/1.1 502",StringComparison.Ordinal),"Egress proxy transmitted credentials over unencrypted HTTP proxy");
             }
+            check(Volatile.Read(ref clearHttpAccepted)==1,"Credentialed cleartext HTTP proxy opened an upstream connection");
             clearHttpCts.Cancel();
             clearHttpListener.Stop();
             await clearHttpTask.WaitAsync(TimeSpan.FromSeconds(5),ct);
-            check(Volatile.Read(ref clearHttpAccepted)==1,"Credentialed cleartext HTTP proxy opened an upstream connection");
         }
         finally{clearHttpListener.Stop();}
         var clearSocksListener=new TcpListener(IPAddress.Loopback,0);clearSocksListener.Start();
@@ -416,10 +421,10 @@ internal static class DownloadChecks
                 var resp=await ReadHttpHeadersAsync(s,ct);
                 check(resp.StartsWith("HTTP/1.1 502",StringComparison.Ordinal),"Egress proxy transmitted credentials over unencrypted SOCKS5 proxy");
             }
+            check(Volatile.Read(ref clearSocksAccepted)==1,"Credentialed cleartext SOCKS5 proxy opened an upstream connection");
             clearSocksCts.Cancel();
             clearSocksListener.Stop();
             await clearSocksTask.WaitAsync(TimeSpan.FromSeconds(5),ct);
-            check(Volatile.Read(ref clearSocksAccepted)==1,"Credentialed cleartext SOCKS5 proxy opened an upstream connection");
         }
         finally{clearSocksListener.Stop();}
         var cookieDirectListener=new TcpListener(IPAddress.Loopback,0);cookieDirectListener.Start();

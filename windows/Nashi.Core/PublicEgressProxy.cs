@@ -15,6 +15,7 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
     private readonly Task acceptTask;
     private readonly string secret;
     private int lastTunnelPolicyBlockedPort;
+    private UpstreamProxy? pinnedUpstreamProxy;
 
     private PublicEgressProxy(
         TcpListener listener,
@@ -37,6 +38,7 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
     internal int Port{get;}
     internal string ProxyUrl{get;}
     internal int? TunnelPolicyBlockedPort=>Volatile.Read(ref lastTunnelPolicyBlockedPort) is >0 and var p?p:null;
+    internal void PinUpstreamProxy(UpstreamProxy? proxy)=>Volatile.Write(ref pinnedUpstreamProxy,proxy);
     internal IWebProxy AsWebProxy()=>new WebProxy(new Uri($"http://127.0.0.1:{Port}"),BypassOnLocal:false,BypassList:null,new NetworkCredential("nashi",secret));
 
     internal static PublicEgressProxy Start(
@@ -133,8 +135,8 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
             await SendStatusAsync(clientStream,"403 Forbidden",token);
             return;
         }
-        var upstreamProxy=ResolveSystemProxy(targetUri,systemProxy);
-        if(upstreamProxy is not null&&connectOverride is null)
+        var upstreamProxy=connectOverride is null?(Volatile.Read(ref pinnedUpstreamProxy)??ResolveSystemProxy(targetUri,systemProxy)):null;
+        if(upstreamProxy is not null)
         {
             Volatile.Write(ref lastTunnelPolicyBlockedPort,0);
             var outcome=await TryOpenUpstreamConnectAsync(addresses,port,upstreamProxy,token);
@@ -168,7 +170,7 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
             await SendStatusAsync(clientStream,"403 Forbidden",token);
             return;
         }
-        var upstreamProxy=connectOverride is null?ResolveSystemProxy(targetUri,systemProxy):null;
+        var upstreamProxy=connectOverride is null?(Volatile.Read(ref pinnedUpstreamProxy)??ResolveSystemProxy(targetUri,systemProxy)):null;
         Stream upstream;
         ReadOnlyMemory<byte> upstreamRemainder=ReadOnlyMemory<byte>.Empty;
         if(upstreamProxy is not null)
@@ -229,19 +231,23 @@ internal sealed class PublicEgressProxy:IAsyncDisposable
         catch{socket.Dispose();throw;}
     }
 
+    internal static readonly TimeSpan UpstreamConnectTimeout=TimeSpan.FromSeconds(30);
+
     private static async Task<Stream> ConnectUpstreamHostAsync(string host,int port,bool useTls,CancellationToken token)
     {
+        using var connectCts=CancellationTokenSource.CreateLinkedTokenSource(token);
+        connectCts.CancelAfter(UpstreamConnectTimeout);
         var socket=new Socket(SocketType.Stream,ProtocolType.Tcp){NoDelay=true};
         Stream stream;
         try
         {
-            await socket.ConnectAsync(host,port,token);
+            await socket.ConnectAsync(host,port,connectCts.Token);
             stream=new NetworkStream(socket,ownsSocket:true);
         }
         catch{socket.Dispose();throw;}
         if(!useTls)return stream;
         var ssl=new System.Net.Security.SslStream(stream,leaveInnerStreamOpen:false);
-        try{await ssl.AuthenticateAsClientAsync(new System.Net.Security.SslClientAuthenticationOptions{TargetHost=host},token);return ssl;}
+        try{await ssl.AuthenticateAsClientAsync(new System.Net.Security.SslClientAuthenticationOptions{TargetHost=host},connectCts.Token);return ssl;}
         catch{await ssl.DisposeAsync();throw;}
     }
 

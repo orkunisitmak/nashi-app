@@ -82,9 +82,10 @@ public static class WebPhotos
             for(var n=0;n<6;n++)
             {
                 HttpClient client;
-                if(PublicEgressProxy.ResolveSystemProxy(uri,systemProxy) is not null)
+                if(PublicEgressProxy.ResolveSystemProxy(uri,systemProxy) is { } selectedProxy)
                 {
                     egress??=PublicEgressProxy.Start(resolveOverride,systemProxyOverride:systemProxy);
+                    egress.PinUpstreamProxy(selectedProxy);
                     proxiedClient??=CreateImageClient(egress.AsWebProxy(),cookies);
                     client=proxiedClient;
                 }
