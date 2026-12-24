@@ -75,6 +75,7 @@ public static class WebPhotos
         var cookies=new CookieContainer();
         HttpClient? directClient=null;
         HttpClient? proxiedClient=null;
+        (string Scheme,string Host,int Port,string? User,string? Pass)? activeUpstream=null;
         PublicEgressProxy? egress=null;
         HttpResponseMessage? response=null;
         try
@@ -84,9 +85,16 @@ public static class WebPhotos
                 HttpClient client;
                 if(PublicEgressProxy.ResolveSystemProxy(uri,systemProxy) is { } selectedProxy)
                 {
+                    var nextUpstream=(selectedProxy.Scheme,selectedProxy.Uri.DnsSafeHost.ToLowerInvariant(),selectedProxy.Port,selectedProxy.Credentials?.UserName,selectedProxy.Credentials?.Password);
+                    if(activeUpstream is not null&&activeUpstream!=nextUpstream)
+                    {
+                        proxiedClient?.Dispose();
+                        proxiedClient=null;
+                    }
                     egress??=PublicEgressProxy.Start(resolveOverride,systemProxyOverride:systemProxy);
                     egress.PinUpstreamProxy(selectedProxy);
                     proxiedClient??=CreateImageClient(egress.AsWebProxy(),cookies);
+                    activeUpstream=nextUpstream;
                     client=proxiedClient;
                 }
                 else
