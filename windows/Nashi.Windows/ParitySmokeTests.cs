@@ -93,6 +93,8 @@ internal static class ParitySmokeTests
         if(problems.Count>0)throw new Exception(string.Join("\n",problems));
         File.WriteAllText(Path.Combine(root,"parity.json"),JsonSerializer.Serialize(new{passed=checks,scope="Real Explorer OLE drag and global shortcuts, singleton file forwarding, native photo/annotation/crop/QR/PDF/Float input and export, private Office extraction, Pages/PDF/EPUB/spreadsheet conversions, lossless metadata edits"}));return checks;
     }
+    // Runs an action at once when progress is reported, which for a move is right after the copy and before removal.
+    private sealed class AfterCopy(Action action):IProgress<OperationProgress>{public void Report(OperationProgress value)=>action();}
     internal static int RunMoveChecks(string outputs,Action<bool,string> check)
     {
         var checks=0;void LocalCheck(bool value,string message){check(value,message);checks++;}
@@ -114,6 +116,10 @@ internal static class ParitySmokeTests
             using var proc=Process.Start(mklink);proc?.WaitForExit(5000);
             if(!Directory.Exists(juncDir)){var err=proc?.StandardError.ReadToEnd()??"";throw new PlatformNotSupportedException($"Directory junction creation failed (exit code {proc?.ExitCode}): {err}");}
             var fileViaJunction=Path.Combine(juncDir,"JunctionDoc.txt");
+            // A junction is a link, its target folder is not, and moving the junction itself is refused untouched.
+            LocalCheck(SafePaths.IsLink(juncDir)&&!SafePaths.IsLink(juncRealDir)&&!SafePaths.IsLink(juncFile),"A junction was not told apart from a real folder");
+            var linkMoveRefused=false;try{Wait(FileActions.MoveAsync([juncDir],outputs,null,CancellationToken.None));}catch(InvalidDataException){linkMoveRefused=true;}
+            LocalCheck(linkMoveRefused&&Directory.Exists(juncDir)&&File.Exists(juncFile),"Moving a junction was not refused, or its target lost a file");
             var juncMoved=Wait(FileActions.MoveAsync([fileViaJunction],juncRealDir,null,CancellationToken.None));
             LocalCheck(File.Exists(juncFile),"Original file in real dir was deleted");
             LocalCheck(File.ReadAllText(juncFile)=="Junction content","File content was corrupted");
@@ -130,6 +136,25 @@ internal static class ParitySmokeTests
             try{if(Directory.Exists(juncDir))Directory.Delete(juncDir,false);}catch{}
             try{if(Directory.Exists(junctionRoot))Directory.Delete(junctionRoot,true);}catch{}
         }
+        // A file that another program adds to a folder while the folder is being moved stays in the source with its
+        // folder, and the move reports the kept original instead of deleting the file.
+        var raceSource=Path.Combine(outputs,"Race source");Directory.CreateDirectory(raceSource);File.WriteAllText(Path.Combine(raceSource,"Copied.txt"),"Copied");
+        var raceDestination=Path.Combine(outputs,"Race destination");Directory.CreateDirectory(raceDestination);var lateFile=Path.Combine(raceSource,"Late.txt");
+        var raceReported=false;try{Wait(FileActions.MoveAsync([raceSource],raceDestination,new AfterCopy(()=>File.WriteAllText(lateFile,"Late")),CancellationToken.None));}catch(IOException){raceReported=true;}
+        LocalCheck(raceReported&&File.Exists(lateFile)&&!File.Exists(Path.Combine(raceSource,"Copied.txt"))&&File.ReadAllText(Path.Combine(raceDestination,"Race source","Copied.txt"))=="Copied","A file added during a move was deleted, or the kept original was not reported");
+        // A read-only file is copied, kept in the source with its folder, and reported, without waiting on retries.
+        var readOnlySource=Path.Combine(outputs,"Read-only source");Directory.CreateDirectory(readOnlySource);var readOnlyFile=Path.Combine(readOnlySource,"Read-only.txt");File.WriteAllText(readOnlyFile,"Read-only");File.SetAttributes(readOnlyFile,FileAttributes.ReadOnly);
+        var readOnlyDestination=Path.Combine(outputs,"Read-only destination");Directory.CreateDirectory(readOnlyDestination);var readOnlyReported=false;
+        try{Wait(FileActions.MoveAsync([readOnlySource],readOnlyDestination,null,CancellationToken.None));}catch(IOException){readOnlyReported=true;}
+        LocalCheck(readOnlyReported&&File.Exists(readOnlyFile)&&File.ReadAllText(Path.Combine(readOnlyDestination,"Read-only source","Read-only.txt"))=="Read-only","A read-only file was lost during a move, or the kept original was not reported");
+        File.SetAttributes(readOnlyFile,FileAttributes.Normal);
+        // A file that another program holds open when its delete is first tried, and changes before the retry, stays in
+        // the source: every attempt checks the file again, so the changed original is kept and reported.
+        var heldSource=Path.Combine(outputs,"Held source");Directory.CreateDirectory(heldSource);var heldFile=Path.Combine(heldSource,"Held.txt");File.WriteAllText(heldFile,"Copied");
+        var heldDestination=Path.Combine(outputs,"Held destination");Directory.CreateDirectory(heldDestination);Task? writer=null;
+        var heldReported=false;try{Wait(FileActions.MoveAsync([heldSource],heldDestination,new AfterCopy(()=>{var handle=new FileStream(heldFile,FileMode.Open,FileAccess.Write,FileShare.ReadWrite);writer=Task.Run(async()=>{await Task.Delay(60);handle.Seek(0,SeekOrigin.End);handle.Write("d"u8);handle.Dispose();});}),CancellationToken.None));}catch(IOException){heldReported=true;}
+        if(writer is not null)Wait(writer);
+        LocalCheck(heldReported&&File.Exists(heldFile)&&File.ReadAllText(heldFile)=="Copiedd"&&File.ReadAllText(Path.Combine(heldDestination,"Held source","Held.txt"))=="Copied","A file changed during a failed delete was removed on retry, or the kept original was not reported");
         var zeroA=new FileActions.BY_HANDLE_FILE_INFORMATION{dwVolumeSerialNumber=100,nFileIndexHigh=0,nFileIndexLow=0};
         var zeroB=new FileActions.BY_HANDLE_FILE_INFORMATION{dwVolumeSerialNumber=100,nFileIndexHigh=0,nFileIndexLow=0};
         LocalCheck(FileActions.CompareDirectoryIdentity(true,in zeroA,true,in zeroB,()=>@"C:\Dir",()=>@"C:\Dir"),"Zero index fallback should return true when canonical paths match");
