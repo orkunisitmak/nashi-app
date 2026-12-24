@@ -179,7 +179,7 @@ public static partial class DocumentEngine
         {
             void Add(string input,string name,int depth)
             {
-                token.ThrowIfCancellationRequested();if(depth>64||++entries>10000||(File.GetAttributes(input)&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException("Zip regular files and folders without links (10,000 item limit).");
+                token.ThrowIfCancellationRequested();if(depth>64||++entries>10000||SafePaths.IsLink(input))throw new InvalidDataException("Zip regular files and folders without links (10,000 item limit).");
                 if(Directory.Exists(input)){zip.CreateEntry(name.TrimEnd('/')+"/");foreach(var child in Directory.EnumerateFileSystemEntries(input))Add(child,name+"/"+Path.GetFileName(child),depth+1);}
                 else{total=checked(total+new FileInfo(input).Length);if(total>4L*1024*1024*1024)throw new InvalidDataException("Choose up to 4 GB of files.");using var source=File.OpenRead(input);using var target=zip.CreateEntry(name,CompressionLevel.Optimal).Open();var bytes=new byte[81920];int read;while((read=source.Read(bytes))>0){token.ThrowIfCancellationRequested();target.Write(bytes,0,read);}}
             }
