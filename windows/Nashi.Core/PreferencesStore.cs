@@ -7,6 +7,8 @@ public sealed record Preferences
     public bool AutomaticUpdateChecks{get;init;}=true;
     public bool Enabled{get;init;}=true;public string ShortcutExcludedApps{get;init;}="";public bool Feedback{get;init;}=true;public bool Animations{get;init;}=true;public bool KeepInTray{get;init;}=true;public bool RevealFinished{get;init;}
     public bool ToolsPromptSeen{get;init;}
+    /// H.264 video exports use NVENC or Quick Sync when FFmpeg can open one, and libx264 when not.
+    public bool HardwareVideoEncoding{get;init;}=true;
     public double WheelScale{get;init;}=1;public string WheelFinish{get;init;}="glass";public string FloatBehavior{get;init;}="createNew";
     public string ToolsModifier{get;init;}="Ctrl";public string ConvertModifier{get;init;}="Shift";public string ActionsModifier{get;init;}="Alt";
     public string OutputMode{get;init;}="beside";public string OutputFolder{get;init;}="";public string DownloadFolder{get;init;}=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads");

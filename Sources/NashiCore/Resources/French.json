@@ -69,6 +69,8 @@
   "Enable Nashi drag shortcuts": "Activer les raccourcis de glisser-déposer de Nashi",
   "Reveal finished files in Finder": "Afficher les fichiers terminés dans le Finder",
   "Reveal finished files in Explorer": "Afficher les fichiers terminés dans l’Explorateur",
+  "Use hardware video encoding when available": "Utiliser l’encodage vidéo matériel si possible",
+  "Encoding without the graphics card…": "Encodage sans la carte graphique…",
   "Keep running in the system tray": "Garder Nashi actif dans la zone de notification",
   "Wheel size": "Taille de la roue",
   "Local by design": "Local par conception",
