@@ -121,6 +121,7 @@
 "32-BIT INTEGER" = "32 BİT TAM SAYI";
 "32-bit float" = "32 bit kayan nokta";
 "32-bit integer" = "32 bit tam sayı";
+"A COLLAGE PREVIEW IMAGE COULD NOT BE LOADED." = "KOLAJ ÖNİZLEMESİ İÇİN BİR GÖRSEL YÜKLENEMEDİ.";
 "A DISCARDED CLIP IS OUTSIDE THE RANGE." = "ÇIKARILAN BİR KLİP ARALIĞIN DIŞINDA.";
 "A FEW SMALL PREFERENCES. A SMOOTHER EVERYDAY." = "BİRKAÇ KÜÇÜK TERCİH. DAHA AKICI BİR GÜN.";
 "A FEW TOOLS. MORE POSSIBILITIES." = "BİRKAÇ ARAÇ. DAHA FAZLA OLANAK.";
@@ -155,6 +156,7 @@
 "A SUBTITLE CUE ENDS BEFORE IT STARTS." = "BİR ALTYAZI SATIRI BAŞLAMADAN BİTİYOR.";
 "A TABLE CELL SPAN IS INVALID OR EXCEEDS 1,024 COLUMNS." = "BİR TABLO HÜCRESİNİN GENİŞLİĞİ GEÇERSİZ VEYA 1.024 SÜTUNU AŞIYOR.";
 "A WAVEFORM REQUIRES A FINITE MEDIA DURATION." = "DALGA BİÇİMİ İÇİN MEDYANIN SÜRESİ BELLİ OLMALI.";
+"A collage preview image could not be loaded." = "Kolaj önizlemesi için bir görsel yüklenemedi.";
 "A discarded clip is outside the range." = "Çıkarılan bir klip aralığın dışında.";
 "A few small preferences. A smoother everyday." = "Birkaç küçük tercih. Daha akıcı bir gün.";
 "A few tools. More possibilities." = "Birkaç araç. Daha fazla olanak.";
@@ -1382,6 +1384,8 @@
 "Image scale" = "Görsel ölçeği";
 "Image size" = "Görsel boyutu";
 "Images" = "Görseller";
+"Images must be no larger than %@ megapixels or 32,000 pixels on either side." = "Görseller %@ megapikseli aşmamalı ve hiçbir kenarı 32.000 pikselden uzun olmamalı.";
+"Images must be no larger than %lld megapixels or 32,000 pixels on either side." = "Görseller %lld megapikseli aşmamalı ve hiçbir kenarı 32.000 pikselden uzun olmamalı.";
 "Images, videos, documents, and all the little things in between." = "Görseller, videolar, belgeler ve diğer tüm dosyaların.";
 "In progress" = "Devam ediyor";
 "Ink color" = "Kalem rengi";
@@ -2577,6 +2581,7 @@
 "THE FILE HAS NO AUDIO TRACK." = "DOSYADA SES İZİ YOK.";
 "THE FILE HAS NO PLAYABLE AUDIO OR VIDEO TRACK." = "DOSYADA OYNATILABİLİR BİR SES VEYA VİDEO İZİ YOK.";
 "THE FILE HAS NO VIDEO TRACK." = "DOSYADA VİDEO İZİ YOK.";
+"THE IMAGE DIMENSIONS COULD NOT BE READ." = "GÖRSEL BOYUTLARI OKUNAMADI.";
 "THE IMAGE DOWNLOAD ENDED EARLY." = "GÖRSEL İNDİRMESİ ERKEN SONA ERDİ.";
 "THE IMAGE ORDER MUST INCLUDE EVERY IMAGE ONCE." = "GÖRSEL SIRASINDA HER GÖRSEL BİR KEZ YER ALMALI.";
 "THE LINK NO LONGER RETURNS A MEDIA FILE. COPY ITS CURRENT MEDIA OR SHARE LINK AND TRY AGAIN." = "BAĞLANTI ARTIK BİR MEDYA DOSYASI DÖNDÜRMÜYOR. GÜNCEL MEDYA VEYA PAYLAŞIM BAĞLANTISINI KOPYALAYIP YENİDEN DENE.";
@@ -2669,6 +2674,7 @@
 "THIS WORD DOCUMENT CONTAINS AN INVALID OR OVERSIZED TABLE CELL SPAN. IT COULD NOT BE CONVERTED TO PAGES." = "BU WORD BELGESİNDE GEÇERSİZ VEYA ÇOK GENİŞ BİR TABLO HÜCRESİ BİRLEŞTİRMESİ VAR. PAGES BİÇİMİNE DÖNÜŞTÜRÜLEMEDİ.";
 "THIS WORD DOCUMENT CONTAINS DUPLICATE RELATIONSHIP IDENTIFIERS. IT COULD NOT BE CONVERTED TO PAGES." = "BU WORD BELGESİNDE YİNELENEN İLİŞKİ KİMLİKLERİ VAR. PAGES BİÇİMİNE DÖNÜŞTÜRÜLEMEDİ.";
 "THIS WORD DOCUMENT CONTAINS DUPLICATE STYLE IDENTIFIERS. IT COULD NOT BE CONVERTED TO PAGES." = "BU WORD BELGESİNDE YİNELENEN STİL KİMLİKLERİ VAR. PAGES BİÇİMİNE DÖNÜŞTÜRÜLEMEDİ.";
+"THIS WORD DOCUMENT CONTAINS TOO MUCH EMBEDDED IMAGE DATA TO CONVERT SAFELY." = "BU WORD BELGESİ GÜVENLİ DÖNÜŞTÜRME İÇİN ÇOK FAZLA GÖMÜLÜ GÖRSEL VERİSİ İÇERİYOR.";
 "THIS WORD DOCUMENT HAS NO EDITABLE BODY." = "BU WORD BELGESİNDE DÜZENLENEBİLİR BİR İÇERİK YOK.";
 "THOSE FILES ARE NO LONGER AVAILABLE." = "BU DOSYALARA ARTIK ULAŞILAMIYOR.";
 "THUMBNAIL" = "KÜÇÜK RESİM";
@@ -2760,6 +2766,7 @@
 "The file has no audio track." = "Dosyada ses izi yok.";
 "The file has no playable audio or video track." = "Dosyada oynatılabilir bir ses veya video izi yok.";
 "The file has no video track." = "Dosyada video izi yok.";
+"The image dimensions could not be read." = "Görsel boyutları okunamadı.";
 "The image download ended early." = "Görsel indirmesi erken sona erdi.";
 "The image order must include every image once." = "Görsel sırasında her görsel bir kez yer almalı.";
 "The link no longer returns a media file. Copy its current media or share link and try again." = "Bağlantı artık bir medya dosyası döndürmüyor. Güncel medya veya paylaşım bağlantısını kopyalayıp yeniden dene.";
@@ -2832,6 +2839,7 @@
 "This Word document contains an invalid or oversized table cell span. It could not be converted to Pages." = "Bu Word belgesinde geçersiz veya çok geniş bir tablo hücresi birleştirmesi var. Pages biçimine dönüştürülemedi.";
 "This Word document contains duplicate relationship identifiers. It could not be converted to Pages." = "Bu Word belgesinde yinelenen ilişki kimlikleri var. Pages biçimine dönüştürülemedi.";
 "This Word document contains duplicate style identifiers. It could not be converted to Pages." = "Bu Word belgesinde yinelenen stil kimlikleri var. Pages biçimine dönüştürülemedi.";
+"This Word document contains too much embedded image data to convert safely." = "Bu Word belgesi güvenli dönüştürme için çok fazla gömülü görsel verisi içeriyor.";
 "This Word document has no editable body." = "Bu Word belgesinde düzenlenebilir bir içerik yok.";
 "This archive is protected. Enter its password." = "Bu arşiv parola korumalı. Parolasını gir.";
 "This archive nests a GZIP stream inside another compression layer, which cannot be checked for damage." = "Bu arşivde başka bir sıkıştırma katmanının içinde GZIP verisi var; bu veri bozukluk açısından denetlenemiyor.";

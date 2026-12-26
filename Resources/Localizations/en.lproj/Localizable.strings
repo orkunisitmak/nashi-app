@@ -121,6 +121,7 @@
 "32-BIT INTEGER" = "32-BIT INTEGER";
 "32-bit float" = "32-bit float";
 "32-bit integer" = "32-bit integer";
+"A COLLAGE PREVIEW IMAGE COULD NOT BE LOADED." = "A COLLAGE PREVIEW IMAGE COULD NOT BE LOADED.";
 "A DISCARDED CLIP IS OUTSIDE THE RANGE." = "A DISCARDED CLIP IS OUTSIDE THE RANGE.";
 "A FEW SMALL PREFERENCES. A SMOOTHER EVERYDAY." = "A FEW SMALL PREFERENCES. A SMOOTHER EVERYDAY.";
 "A FEW TOOLS. MORE POSSIBILITIES." = "A FEW TOOLS. MORE POSSIBILITIES.";
@@ -155,6 +156,7 @@
 "A SUBTITLE CUE ENDS BEFORE IT STARTS." = "A SUBTITLE CUE ENDS BEFORE IT STARTS.";
 "A TABLE CELL SPAN IS INVALID OR EXCEEDS 1,024 COLUMNS." = "A TABLE CELL SPAN IS INVALID OR EXCEEDS 1,024 COLUMNS.";
 "A WAVEFORM REQUIRES A FINITE MEDIA DURATION." = "A WAVEFORM REQUIRES A FINITE MEDIA DURATION.";
+"A collage preview image could not be loaded." = "A collage preview image could not be loaded.";
 "A discarded clip is outside the range." = "A discarded clip is outside the range.";
 "A few small preferences. A smoother everyday." = "A few small preferences. A smoother everyday.";
 "A few tools. More possibilities." = "A few tools. More possibilities.";
@@ -1382,6 +1384,8 @@
 "Image scale" = "Image scale";
 "Image size" = "Image size";
 "Images" = "Images";
+"Images must be no larger than %@ megapixels or 32,000 pixels on either side." = "Images must be no larger than %@ megapixels or 32,000 pixels on either side.";
+"Images must be no larger than %lld megapixels or 32,000 pixels on either side." = "Images must be no larger than %lld megapixels or 32,000 pixels on either side.";
 "Images, videos, documents, and all the little things in between." = "Images, videos, documents, and all the little things in between.";
 "In progress" = "In progress";
 "Ink color" = "Ink color";
@@ -2577,6 +2581,7 @@
 "THE FILE HAS NO AUDIO TRACK." = "THE FILE HAS NO AUDIO TRACK.";
 "THE FILE HAS NO PLAYABLE AUDIO OR VIDEO TRACK." = "THE FILE HAS NO PLAYABLE AUDIO OR VIDEO TRACK.";
 "THE FILE HAS NO VIDEO TRACK." = "THE FILE HAS NO VIDEO TRACK.";
+"THE IMAGE DIMENSIONS COULD NOT BE READ." = "THE IMAGE DIMENSIONS COULD NOT BE READ.";
 "THE IMAGE DOWNLOAD ENDED EARLY." = "THE IMAGE DOWNLOAD ENDED EARLY.";
 "THE IMAGE ORDER MUST INCLUDE EVERY IMAGE ONCE." = "THE IMAGE ORDER MUST INCLUDE EVERY IMAGE ONCE.";
 "THE LINK NO LONGER RETURNS A MEDIA FILE. COPY ITS CURRENT MEDIA OR SHARE LINK AND TRY AGAIN." = "THE LINK NO LONGER RETURNS A MEDIA FILE. COPY ITS CURRENT MEDIA OR SHARE LINK AND TRY AGAIN.";
@@ -2669,6 +2674,7 @@
 "THIS WORD DOCUMENT CONTAINS AN INVALID OR OVERSIZED TABLE CELL SPAN. IT COULD NOT BE CONVERTED TO PAGES." = "THIS WORD DOCUMENT CONTAINS AN INVALID OR OVERSIZED TABLE CELL SPAN. IT COULD NOT BE CONVERTED TO PAGES.";
 "THIS WORD DOCUMENT CONTAINS DUPLICATE RELATIONSHIP IDENTIFIERS. IT COULD NOT BE CONVERTED TO PAGES." = "THIS WORD DOCUMENT CONTAINS DUPLICATE RELATIONSHIP IDENTIFIERS. IT COULD NOT BE CONVERTED TO PAGES.";
 "THIS WORD DOCUMENT CONTAINS DUPLICATE STYLE IDENTIFIERS. IT COULD NOT BE CONVERTED TO PAGES." = "THIS WORD DOCUMENT CONTAINS DUPLICATE STYLE IDENTIFIERS. IT COULD NOT BE CONVERTED TO PAGES.";
+"THIS WORD DOCUMENT CONTAINS TOO MUCH EMBEDDED IMAGE DATA TO CONVERT SAFELY." = "THIS WORD DOCUMENT CONTAINS TOO MUCH EMBEDDED IMAGE DATA TO CONVERT SAFELY.";
 "THIS WORD DOCUMENT HAS NO EDITABLE BODY." = "THIS WORD DOCUMENT HAS NO EDITABLE BODY.";
 "THOSE FILES ARE NO LONGER AVAILABLE." = "THOSE FILES ARE NO LONGER AVAILABLE.";
 "THUMBNAIL" = "THUMBNAIL";
@@ -2760,6 +2766,7 @@
 "The file has no audio track." = "The file has no audio track.";
 "The file has no playable audio or video track." = "The file has no playable audio or video track.";
 "The file has no video track." = "The file has no video track.";
+"The image dimensions could not be read." = "The image dimensions could not be read.";
 "The image download ended early." = "The image download ended early.";
 "The image order must include every image once." = "The image order must include every image once.";
 "The link no longer returns a media file. Copy its current media or share link and try again." = "The link no longer returns a media file. Copy its current media or share link and try again.";
@@ -2832,6 +2839,7 @@
 "This Word document contains an invalid or oversized table cell span. It could not be converted to Pages." = "This Word document contains an invalid or oversized table cell span. It could not be converted to Pages.";
 "This Word document contains duplicate relationship identifiers. It could not be converted to Pages." = "This Word document contains duplicate relationship identifiers. It could not be converted to Pages.";
 "This Word document contains duplicate style identifiers. It could not be converted to Pages." = "This Word document contains duplicate style identifiers. It could not be converted to Pages.";
+"This Word document contains too much embedded image data to convert safely." = "This Word document contains too much embedded image data to convert safely.";
 "This Word document has no editable body." = "This Word document has no editable body.";
 "This archive is protected. Enter its password." = "This archive is protected. Enter its password.";
 "This archive nests a GZIP stream inside another compression layer, which cannot be checked for damage." = "This archive nests a GZIP stream inside another compression layer, which cannot be checked for damage.";
