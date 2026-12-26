@@ -36,6 +36,50 @@ internal static class EditorReliabilityChecks
         PlayFrom(1);Hold();scrub.Value=3;Click(reset);Release();DesktopInput.Pump();
         check(!editor.Playing&&editor.PreviewSeconds<.05,"Reset while the scrubber was held did not stay stopped at the start");
     }
+    // Uses the real pointer, because the strip and the range handles are told apart by where the press lands.
+    internal static void PlayheadStrip(ToolEditor editor,Action<bool,string> check)
+    {
+        const double lane=27,strip=60;var timeline=editor.Timeline;var player=Children(editor).OfType<MediaElement>().Single();var toggle=PlaybackToggle(editor);
+        var changes=0;var seeks=0;timeline.Changed+=(_,_)=>changes++;timeline.Scrubbed+=_=>seeks++;
+        void Toggle()=>toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Point At(double seconds,double y)=>new(12+(timeline.ActualWidth-24)*seconds/timeline.Duration,y);
+        bool Near(double a,double b)=>Math.Abs(a-b)<.1;
+        bool RangeIs(double start,double end)=>Near(timeline.Start,start)&&Near(timeline.End,end);
+        string State()=>$"; range={timeline.Start:0.###}-{timeline.End:0.###}; playhead={timeline.Playhead:0.###}; preview={editor.PreviewSeconds:0.###}; changes={changes}; seeks={seeks}";
+        if(editor.Playing)Toggle();editor.Activate();editor.FieldForTest("Start").Focus();editor.FieldForTest("Start").Text="1";editor.FieldForTest("End").Text="4";
+        timeline.Focus();timeline.BringIntoView();DesktopInput.Pump();check(RangeIs(1,4),"The strip checks did not start from the typed range"+State());
+
+        // Press exactly under each handle, where a mix-up would grab it.
+        foreach(var under in new[]{1d,4d})
+        {
+            changes=seeks=0;DesktopInput.Drag(timeline,At(under,strip),At(under,strip));
+            check(changes==0&&timeline.Start==1&&timeline.End==4&&seeks>0&&Near(editor.PreviewSeconds,under)&&Near(timeline.Playhead,under),$"Clicking the strip under {under} s moved a handle or did not seek"+State());
+        }
+        changes=seeks=0;DesktopInput.Drag(timeline,At(1,strip),At(4,strip));
+        check(changes==0&&timeline.Start==1&&timeline.End==4&&Near(editor.PreviewSeconds,4)&&Near(timeline.Playhead,4),"Dragging along the strip moved a handle or did not seek"+State());
+        changes=seeks=0;DesktopInput.Drag(timeline,At(4,strip),At(2,lane));
+        check(changes==0&&timeline.Start==1&&timeline.End==4&&Near(editor.PreviewSeconds,2),"A strip drag that ended over the range moved a handle"+State());
+
+        // Release each range drag over the strip, where a mix-up would seek.
+        changes=seeks=0;DesktopInput.Drag(timeline,At(1,lane),At(2,strip));check(seeks==0&&changes>0&&RangeIs(2,4),"Dragging the start handle seeked through the strip"+State());
+        changes=seeks=0;DesktopInput.Drag(timeline,At(4,lane),At(3.5,strip));check(seeks==0&&changes>0&&RangeIs(2,3.5),"Dragging the end handle seeked through the strip"+State());
+        changes=seeks=0;DesktopInput.Drag(timeline,At(2.75,lane),At(3.25,strip));check(seeks==0&&changes>0&&RangeIs(2.5,4),"Dragging the whole range seeked through the strip"+State());
+
+        // For a moment after a seek the slider keeps its value while the preview moves on. A press at that value must still seek.
+        var scrub=Children(editor).OfType<Slider>().Single(s=>s.ToolTip as string=="Preview position");
+        DesktopInput.MovePointer(timeline.PointToScreen(new Point(4,strip)));DesktopInput.Pump(50);
+        scrub.Value=1;scrub.Value=0;player.Position=TimeSpan.FromSeconds(2);
+        check(scrub.Value==0&&Near(editor.PreviewSeconds,2),"The preview did not move ahead of the slider"+State());
+        try{DesktopInput.HoldMouse(true);DesktopInput.Pump(80);}finally{DesktopInput.HoldMouse(false);DesktopInput.Pump();}
+        check(editor.PreviewSeconds<.1,"Pressing the strip where the slider already was did not seek"+State());
+
+        editor.SeekForTest(0);Toggle();check(editor.Playing,"Playback did not start before the strip was held");
+        DesktopInput.MovePointer(timeline.PointToScreen(At(1,strip)));DesktopInput.Pump(50);
+        try{DesktopInput.HoldMouse(true);DesktopInput.Pump();check(timeline.Scrubbing&&!editor.Playing&&player.IsMuted,"Holding the strip did not pause and mute playback"+State());}
+        finally{DesktopInput.HoldMouse(false);DesktopInput.Pump();}
+        check(!timeline.Scrubbing&&editor.Playing&&!player.IsMuted,"Releasing the strip did not resume playback with sound"+State());
+        Toggle();check(!editor.Playing,"Playback did not pause after the strip was released");
+    }
     internal static void Run(string root,Action<bool,string> check)
     {
         void Trace(string phase)=>File.AppendAllText(Path.Combine(root,"editor-progress.log"),$"{DateTimeOffset.UtcNow:O} {phase}{Environment.NewLine}");
@@ -97,7 +141,7 @@ internal static class EditorReliabilityChecks
             var scrub=Children(editor).OfType<Slider>().Single(s=>s.ToolTip as string=="Preview position");scrub.Focus();var value=scrub.Value;
             DesktopInput.Key(editor,Key.Right);
             check(scrub.Value>value&&scrub.Value-value<1&&Math.Abs(editor.PreviewSeconds-scrub.Value)<.05,"Focused scrubber did not seek using its own keyboard increment");
-            Scrubber(editor,check);
+            Scrubber(editor,check);PlayheadStrip(editor,check);
             var silence=Children(editor).OfType<CheckBox>().Single(c=>c.Content as string=="Remove silence at the beginning and end");silence.IsChecked=true;
             Children(editor).OfType<Button>().Single(b=>b.Content as string=="↶ Reset").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             check(silence.IsChecked==false&&!editor.Playing&&editor.FieldForTest("Start").Text=="00:00.000"&&editor.FieldForTest("End").Text=="00:05.000","Reset retained media options or playback state");
