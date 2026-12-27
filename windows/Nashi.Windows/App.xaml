@@ -51,6 +51,72 @@
  </Style>
  <Style x:Key="WheelLabelButton" TargetType="Button"><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Grid Background="Transparent"><Border x:Name="FocusRing" CornerRadius="8" Margin="-5,-3" BorderThickness="2" BorderBrush="Transparent" IsHitTestVisible="False"/><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid><ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource Gold}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
  <Style TargetType="CheckBox"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Style>
+ <Style x:Key="PlaybackSlider" TargetType="Slider">
+  <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+  <Setter Property="VerticalAlignment" Value="Center"/>
+  <Setter Property="MinHeight" Value="24"/>
+  <Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="Template">
+   <Setter.Value>
+    <ControlTemplate TargetType="Slider">
+     <Grid Background="Transparent">
+      <Border x:Name="FocusRing" CornerRadius="12" BorderBrush="Transparent" BorderThickness="2" IsHitTestVisible="False"/>
+      <Track x:Name="PART_Track" Margin="4,0">
+       <Track.DecreaseRepeatButton>
+        <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
+         <RepeatButton.Template>
+          <ControlTemplate TargetType="RepeatButton">
+           <Grid Background="Transparent" Height="24">
+            <Border Height="4" CornerRadius="2,0,0,2" Background="{DynamicResource Gold}" VerticalAlignment="Center"/>
+           </Grid>
+          </ControlTemplate>
+         </RepeatButton.Template>
+        </RepeatButton>
+       </Track.DecreaseRepeatButton>
+       <Track.Thumb>
+        <Thumb x:Name="Thumb">
+         <Thumb.Template>
+          <ControlTemplate TargetType="Thumb">
+           <Grid Width="16" Height="16" Background="Transparent">
+            <Ellipse x:Name="Chrome" Width="16" Height="16" Fill="{DynamicResource Gold}" Stroke="{DynamicResource Paper}" StrokeThickness="2"/>
+           </Grid>
+           <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+             <Setter TargetName="Chrome" Property="Stroke" Value="{DynamicResource Ink}"/>
+            </Trigger>
+            <Trigger Property="IsDragging" Value="True">
+             <Setter TargetName="Chrome" Property="Opacity" Value="0.8"/>
+            </Trigger>
+           </ControlTemplate.Triggers>
+          </ControlTemplate>
+         </Thumb.Template>
+        </Thumb>
+       </Track.Thumb>
+       <Track.IncreaseRepeatButton>
+        <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
+         <RepeatButton.Template>
+          <ControlTemplate TargetType="RepeatButton">
+           <Grid Background="Transparent" Height="24">
+            <Border Height="4" CornerRadius="0,2,2,0" Background="{DynamicResource Line}" VerticalAlignment="Center"/>
+           </Grid>
+          </ControlTemplate>
+         </RepeatButton.Template>
+        </RepeatButton>
+       </Track.IncreaseRepeatButton>
+      </Track>
+     </Grid>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsKeyboardFocused" Value="True">
+       <Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource Gold}"/>
+      </Trigger>
+      <Trigger Property="IsEnabled" Value="False">
+       <Setter Property="Opacity" Value="0.4"/>
+      </Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value>
+  </Setter>
+ </Style>
  <Style TargetType="Expander">
   <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
   <Setter Property="Background" Value="Transparent"/>
