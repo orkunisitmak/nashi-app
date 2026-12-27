@@ -48,6 +48,7 @@ public static class AppLocalization
     private static bool WordBound(string key,string token)=>
         key.StartsWith(token,StringComparison.Ordinal)&&Regex.IsMatch(key[token.Length..],@"^ \p{L}")||
         key.EndsWith(token,StringComparison.Ordinal)&&Regex.IsMatch(key[..^token.Length],@"\p{L} $");
+    private static readonly Regex multiFile=new(@"^(File [0-9]+ of [0-9]+) · (.+)$",RegexOptions.Singleline|RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(50));
     public static string Text(string source,string language)
     {
         if(Normalize(language)!="tr")return source;
@@ -55,6 +56,8 @@ public static class AppLocalization
         if(source.Length>=16_384)return source;
         // Window titles: translate the title, keep the app suffix ("Convert to JPG · Nashi").
         const string suffix=" · Nashi";if(source.Length>suffix.Length&&source.EndsWith(suffix,StringComparison.Ordinal))return Text(source[..^suffix.Length],language)+suffix;
+        // Multi-file progress: translate the "File 1 of 2" prefix and the step label separately ("File 1 of 2 · Processing media…").
+        var file=multiFile.Match(source);if(file.Success)return Text(file.Groups[1].Value,language)+" · "+Text(file.Groups[2].Value,language);
         foreach(var (pattern,target) in templates)
         {
             var match=pattern.Match(source);if(!match.Success)continue;

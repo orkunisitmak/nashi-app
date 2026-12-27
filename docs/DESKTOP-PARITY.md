@@ -8,7 +8,7 @@ Both implementations use the same 46 input-format / 27-tool catalog. `scripts/ch
 | Library | 50 persistent jobs/imports, search by file or action, missing-file status, preview, reuse and reveal; searching/previewing never deletes originals |
 | Clipboard | Files **and folders**, Unicode text with line breaks, full-size PNG images, HTTP(S) links into the download flow; editable fields retain ordinary paste |
 | Preview | Library and Float batch navigation, images, paged PDFs/documents, selectable text, audio/video; media Space play/pause and one-second seeking; Escape closes |
-| File wheels | Convert/tools/actions while dragging, centered complete captions, 320-point/DIP default diameter, adjustable size, sound feedback, subtle animation and keyboard selection |
+| File wheels | Convert/tools/actions while dragging, centered complete captions, 320-point/DIP default diameter, adjustable size, sound feedback, subtle animation and keyboard selection; Settings › Wheels hides unused convert targets, tools and file actions (the Actions wheel always keeps one) with a live preview drawn by the real wheel |
 | Images | Format conversion, resize/rotate, crop, adjustments/effects, annotation, backgrounds, collages, redaction, image PDFs and metadata |
 | Crop | Drag a new region; Shift makes a square in Free mode, or preserves an existing selection's ratio when resizing; presets, moving, resizing and Enter to save |
 | Media | Conversion, trim, crop, speed, mute, joins/splits, snapshots, normalization, channels, visualization and timed redaction; timeline/waveform, selected-range playback and processed audio/redaction preview |
@@ -18,7 +18,7 @@ Both implementations use the same 46 input-format / 27-tool catalog. `scripts/ch
 | Float/actions | Compact paperclip stack; hover/click opens a slim thumbnail shelf; stack carries all files, clip moves the shelf; multi-selection, preview, copy/path, reveal/share, icon/list modes and edge attachment; removal never deletes originals |
 | Window management | Eight layouts: thirds, halves, two-thirds and Maximize; actual title-bar/resize drag, target preview, release placement and Escape cancellation; usable display work area; app minimum widths keep the selected left/center/right anchor |
 | Progress/results | Borderless progress/success notices, cancellable work, real progress where measurable and indeterminate state otherwise; success fades after three seconds |
-| Settings/updates | Appearance, feedback, motion, drag chords, format profiles, output/download locations, login launch, automatic-check preference, visible update banner and verified public GitHub updates; Library/imports live outside the app bundle |
+| Settings/updates | Appearance, feedback, motion, drag chords, wheel item visibility, format profiles, output/download locations, login launch, automatic-check preference, visible update banner and verified public GitHub updates; Library/imports live outside the app bundle |
 
 ## Shortcut mapping
 
@@ -42,9 +42,10 @@ Drag chords are configurable. Text entry keeps normal editing shortcuts; tool sh
 
 - AirDrop is an Apple service. Windows uses the native Windows Share dialog; available destinations depend on the computer's installed share providers. File sharing is available on both platforms.
 - Mac uses Quick Look/AVFoundation and Sparkle; Windows uses WPF, a pinned CPU PDFium renderer, Windows media APIs, local conversion previews and an Ed25519-verified update helper. PDF form appearances remain visible in read-only previews; previews do not execute document scripts or open link actions. Unsupported Windows media codecs use a local FFmpeg preview proxy. Office previews require the same optional private office runtime as Windows document conversion; originals stay unchanged.
+- Windows pauses the drag wheels and Ctrl+Shift+D while a borderless fullscreen app, such as a game, is in front. A registered hotkey would swallow the game's own key, and a wheel above the game makes Windows compose its frames.
 - macOS window control needs the user's system permission. Windows normally uses WinEvent/window APIs, but elevated/protected applications can reject resizing. Both platforms report refused placements.
 - Native fonts, title-bar controls, file pickers and system sharing dialogs follow the operating system. App page structure, palette, actions and keyboard behavior are shared.
-- HTML to PDF: Mac prints the page with the system WebKit engine and needs no office runtime. Page scripts run, so script-drawn content such as e-invoice QR codes prints, but without WebRTC, camera, microphone or location access. Only regular files inside the page's folder load, and every remote resource is blocked. Windows converts sanitized HTML with the optional office runtime, which first removes scripts, linked files and remote resources, so script-drawn QR codes are missing there.
+- HTML to PDF: both platforms print the page with a browser engine, so page scripts run and script-drawn content such as e-invoice QR codes prints. Mac uses the system WebKit engine. Windows prints with the installed Microsoft Edge (or Chrome) in headless mode with a throw-away profile; a loopback server bound to that one job serves only regular files inside the page's folder, every remote resource and other connection is blocked, and no camera, microphone or location is granted. Without such a browser, Windows falls back to the sanitized office-runtime conversion, which removes scripts.
 - Authenticated/protected web media and upstream service availability are not guaranteed by either version.
 
 ## Reproducible verification

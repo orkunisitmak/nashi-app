@@ -7,6 +7,10 @@ import CryptoKit
 public enum ImageMetadataEngine {
     private static let formats:Set<String>=["jpg","jpeg","png","heic","heif","tif","tiff","webp","gif","avif"]
     private static let appearanceTags:Set<String>=["Orientation","ImageWidth","ImageHeight","ExifImageWidth","ExifImageHeight","ColorSpace","Gamma","WhitePoint","PrimaryChromaticities","YCbCrCoefficients","YCbCrPositioning","BitsPerSample","SamplesPerPixel","Compression","PhotometricInterpretation","PlanarConfiguration","StripOffsets","StripByteCounts","RowsPerStrip","TileOffsets","TileByteCounts","YCbCrSubSampling","AnimationIterations","LoopCount","FrameCount","Duration"]
+    // ImageIO reports these from the encoded image itself, so they reappear after
+    // every metadata write: {Exif}.PixelXDimension is its name for ExifImageWidth,
+    // and HEIC lists its tile grid as {TIFF}.TileWidth/TileLength.
+    private static let imageIODerivedTags:Set<String>=["PixelXDimension","PixelYDimension","TileWidth","TileLength"]
 
     public static func fields(_ input:URL,token:CancellationToken = .init()) throws -> [String:String] {
         let raw=try read(input,token:token)
@@ -28,7 +32,7 @@ public enum ImageMetadataEngine {
         // ExifTool matches group and tag names case-insensitively and accepts several group prefixes.
         let groups=tag[..<colon].split(separator:":").map{$0.lowercased()},name=tag[tag.index(after:colon)...].lowercased()
         let blocked=["File","System","ExifTool","Composite","ICC_Profile","JFIF","PNG","GIF","RIFF","VP8","VP8L"].map{$0.lowercased()}
-        guard !groups.contains(where:blocked.contains),!appearanceTags.contains(where:{$0.lowercased()==name}) else { return false }
+        guard !groups.contains(where:blocked.contains),!appearanceTags.union(imageIODerivedTags).contains(where:{$0.lowercased()==name}) else { return false }
         return true
     }
 
@@ -66,6 +70,8 @@ public enum ImageMetadataEngine {
         var arguments=["-P","-overwrite_original"]
         var containerChanges=changes.removeAll
         var xmpUpdates:[String:String]=[:],xmpRemovals:[String]=[]
+        // Remove All keeps derived size rows, so a caller that also lists them is not an error.
+        let removals=changes.removals.filter{!(changes.removeAll && isImageIODerived($0))}
         if changes.removeAll {
             // Color interpretation and display orientation are part of appearance.
             // ExifTool edits container metadata without decoding encoded samples.
@@ -76,12 +82,14 @@ public enum ImageMetadataEngine {
                 for name in ["DocumentName","HostComputer","ImageID"] where raw["IFD0:"+name] != nil { arguments.append("-IFD0:\(name)=") }
             }
         }
-        for key in changes.removals.sorted() {
+        for key in removals.sorted() {
             guard isWritable(key) else { throw NashiError.invalidInput("\(key) is structural or read-only metadata.") }
             if XMPPacketEditor.isXMP(key) { xmpRemovals.append(key);continue }
             containerChanges=true
             arguments.append("-\(try tagName(key))=")
         }
+        let updatedTags=try changes.updates.keys.map{try tagName($0).lowercased()}
+        var source:[String:Any]?
         for (key,value) in changes.updates.sorted(by:{$0.key<$1.key}) {
             guard isWritable(key) else { throw NashiError.invalidInput("\(key) is structural or read-only metadata.") }
             if XMPPacketEditor.isXMP(key) { xmpUpdates[key]=value;continue }
@@ -89,7 +97,18 @@ public enum ImageMetadataEngine {
             let tag=try tagName(key)
             if ["GPS:GPSLatitude","GPS:GPSLongitude"].contains(tag),let coordinate=Double(value) {
                 arguments.append("-\(tag)=\(abs(coordinate))")
-                arguments.append("-\(tag)Ref=\(tag.hasSuffix("Latitude") ? (coordinate<0 ? "S":"N"):(coordinate<0 ? "W":"E"))")
+                // A reference row edited alongside is the user's choice and is written as-is.
+                guard !updatedTags.contains((tag+"Ref").lowercased()) else { continue }
+                let hemispheres=tag.hasSuffix("Latitude") ? ["N","S"]:["E","W"]
+                var reference=hemispheres[coordinate<0 ? 1:0]
+                // The latitude/longitude aliases are signed. The listed GPS fields are
+                // unsigned next to their own reference row, so keep the source's
+                // reference, and write it out because "Remove all" deletes it first.
+                if coordinate>=0,!["latitude","longitude"].contains(key.lowercased()) {
+                    if source==nil { source=try read(input,token:token) }
+                    if let existing=(source?[tag+"Ref"] as? String)?.uppercased(),hemispheres.contains(existing) { reference=existing }
+                }
+                arguments.append("-\(tag)Ref=\(reference)")
             } else { arguments.append("-\(tag)=\(value)") }
         }
         if containerChanges {
@@ -104,6 +123,15 @@ public enum ImageMetadataEngine {
         }
         let after=try fingerprint(staged,token:token)
         guard original==after else { throw NashiError.failed("Metadata changes would alter encoded image data or its appearance. No output was saved.") }
+        // ExifTool can exit 0 yet leave a group it could not delete. A clean copy
+        // must not keep location beyond the fields the user explicitly added back.
+        if changes.removeAll {
+            let explicit=try changes.updates.keys.map{try tagName($0).lowercased()}.filter(isLocationTag)
+            let allowed=impliedLocationTags(explicit)
+            let remaining=try read(staged,token:token).keys.filter{isLocationTag($0) && !allowed.contains($0.lowercased())}
+            // ImageIO cannot tell an added GPS field from a leftover one; ExifTool's read above can.
+            guard remaining.isEmpty,explicit.contains(where:isGPSTag) || !imageIOReportsGPS(staged) else { throw NashiError.failed("Location metadata could not be removed. No output was saved.") }
+        }
         let written=try fields(staged,token:token)
         for (key,value) in changes.updates {
             let expectedKey=displayKey(try tagName(key))
@@ -113,8 +141,8 @@ public enum ImageMetadataEngine {
         }
         // The editor also lists ImageIO names (for example {Exif}.CameraOwnerName for
         // ExifTool's OwnerName). Check removals against that same combined view.
-        let displayed=changes.removals.isEmpty ? written:try ImageEngine.readMetadata(staged,token:token)
-        for key in changes.removals {
+        let displayed=removals.isEmpty ? written:try ImageEngine.readMetadata(staged,token:token)
+        for key in removals {
             let expectedKey=displayKey(try tagName(key))
             guard !displayed.keys.contains(where:{$0.caseInsensitiveCompare(expectedKey) == .orderedSame}) else { throw NashiError.failed("The metadata field \(key) could not be removed.") }
         }
@@ -190,6 +218,38 @@ public enum ImageMetadataEngine {
         return Fingerprint(imageHash:hash,profile:profile,frames:frames)
     }
 
+    private static func isImageIODerived(_ displayKey:String)->Bool {
+        guard let name=(try? tagName(displayKey))?.split(separator:":").last?.lowercased() else { return false }
+        return imageIODerivedTags.contains{$0.lowercased()==name}
+    }
+    private static func isGPSTag(_ tag:String)->Bool {
+        let parts=tag.split(separator:":").map{$0.lowercased()}
+        return parts.dropLast().contains("gps") || parts.last?.hasPrefix("gps")==true
+    }
+    private static func isLocationTag(_ tag:String)->Bool {
+        guard let name=tag.split(separator:":").last?.lowercased() else { return false }
+        return isGPSTag(tag) || ["city","country","countrycode","country-primarylocationname","country-primarylocationcode","province-state","state","sub-location","location","locationcreated","locationshown"].contains(name)
+    }
+    /// Lowercased tags that explicitly written location tags account for: the
+    /// tags themselves, their GPS*Ref, the version tag ExifTool adds to a new
+    /// GPS IFD, and the Composite values ExifTool derives from them.
+    private static func impliedLocationTags(_ explicit:[String])->Set<String> {
+        var allowed=Set(explicit),names:Set<String>=[]
+        for tag in explicit where isGPSTag(tag) {
+            guard let colon=tag.lastIndex(of:":") else { continue }
+            let name=String(tag[tag.index(after:colon)...])
+            names.insert(name)
+            allowed.formUnion([tag+"ref","composite:"+name])
+            if tag.hasPrefix("gps:") { allowed.insert("gps:gpsversionid") }
+        }
+        if names.isSuperset(of:["gpslatitude","gpslongitude"]) { allowed.insert("composite:gpsposition") }
+        if names.isSuperset(of:["gpsdatestamp","gpstimestamp"]) { allowed.insert("composite:gpsdatetime") }
+        return allowed
+    }
+    private static func imageIOReportsGPS(_ input:URL)->Bool {
+        guard let source=CGImageSourceCreateWithURL(input as CFURL,nil) else { return true }
+        return (0..<CGImageSourceGetCount(source)).contains { (CGImageSourceCopyPropertiesAtIndex(source,$0,nil) as? [String:Any])?[kCGImagePropertyGPSDictionary as String] != nil }
+    }
     private static func read(_ input:URL,token:CancellationToken) throws -> [String:Any] {
         let result=try run(["-j","-G1","-s","-n","-a",input.path],token:token)
         guard let rows=try JSONSerialization.jsonObject(with:result.output) as? [[String:Any]],let first=rows.first else { throw NashiError.failed("Could not inspect image metadata.") }

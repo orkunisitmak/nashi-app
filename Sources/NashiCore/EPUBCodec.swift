@@ -92,8 +92,18 @@ enum EPUBCodec {
                 guard isInside(target, root: root) else { throw NashiError.invalidInput("An EPUB image points outside its package.") }
                 image.stringValue = target.absoluteString
             }
-            let body = try chapter.nodes(forXPath: "//*[local-name()='body']").first
-            if let body { chapters.append((body.children ?? []).map(\.xmlString).joined()) }
+            guard let body = try chapter.nodes(forXPath: "//*[local-name()='body']").first as? XMLElement else { continue }
+            let content = (body.children ?? []).map(\.xmlString).joined()
+            let sources = [body, chapter.rootElement()].compactMap { $0 }
+            let language = sources.lazy.compactMap {
+                $0.attribute(forName: "xml:lang")?.stringValue ?? $0.attribute(forName: "lang")?.stringValue
+            }.first
+            let direction = sources.lazy.compactMap { $0.attribute(forName: "dir")?.stringValue?.lowercased() }
+                .first { ["ltr", "rtl", "auto"].contains($0) }
+            let attributes = (language.map { " lang=\"\(DocumentText.escapeXML($0))\"" } ?? "")
+                + (direction.map { " dir=\"\($0)\"" } ?? "")
+            // Writer inherits lang and dir from a div, but ignores them on an HTML5 section.
+            chapters.append(attributes.isEmpty ? content : "<div\(attributes)>\(content)</div>")
         }
         guard !chapters.isEmpty else { throw NashiError.invalidInput("The EPUB contains no readable chapters.") }
         let title = try package.nodes(forXPath: "//*[local-name()='metadata']/*[local-name()='title']").first?.stringValue ?? input.deletingPathExtension().lastPathComponent
@@ -114,7 +124,17 @@ enum EPUBCodec {
         try fm.createDirectory(at: oebps, withIntermediateDirectories: true)
         try "application/epub+zip".write(to: work.appendingPathComponent("mimetype"), atomically: true, encoding: .utf8)
         try "<?xml version=\"1.0\"?><container version=\"1.0\" xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\"><rootfiles><rootfile full-path=\"OEBPS/content.opf\" media-type=\"application/oebps-package+xml\"/></rootfiles></container>".write(to: meta.appendingPathComponent("container.xml"), atomically: true, encoding: .utf8)
-        let html = try XMLDocument(contentsOf: input, options: [.documentTidyHTML, .nodePreserveWhitespace, .nodeLoadExternalEntitiesNever])
+        // Decode text before handing it to libxml2's HTML parser; XMLDocument(contentsOf:)
+        // otherwise drops non-ASCII characters when no UTF-8 meta charset is present.
+        let htmlOptions: XMLNode.Options = [.documentTidyHTML, .nodePreserveWhitespace, .nodeLoadExternalEntitiesNever]
+        let rawHTML = try Data(contentsOf: input)
+        let html: XMLDocument
+        if let utf8 = String(data: rawHTML, encoding: .utf8) {
+            let text = utf8.hasPrefix("\u{FEFF}") ? String(utf8.dropFirst()) : utf8
+            html = try XMLDocument(xmlString: text, options: htmlOptions)
+        } else {
+            html = try XMLDocument(contentsOf: input, options: htmlOptions)
+        }
         let htmlRoot=input.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath()
         let htmlRootPrefix=htmlRoot.path.hasSuffix("/") ? htmlRoot.path:htmlRoot.path+"/"
         var imageManifestParts:[String]=[],imageIndex = 0
@@ -127,8 +147,10 @@ enum EPUBCodec {
             if source.hasPrefix("data:") {
                 guard let comma=source.firstIndex(of:",") else { node.stringValue="";continue }
                 let encoded=String(source[source.index(after:comma)...])
-                guard encoded.utf8.count<=67_000_000,
-                      let decoded=Data(base64Encoded:encoded),
+                guard encoded.utf8.count<=67_000_000 else { node.stringValue="";continue }
+                let unescaped=encoded.removingPercentEncoding ?? encoded
+                let compact=String(String.UnicodeScalarView(unescaped.unicodeScalars.filter{ $0 != " " && $0 != "\t" && $0 != "\r" && $0 != "\n" }))
+                guard let decoded=Data(base64Encoded:compact),
                       decoded.count<=50_000_000 else { node.stringValue="";continue }
                 data = decoded
                 mime = String(source.dropFirst(5).prefix(while: { $0 != ";" && $0 != "," }))

@@ -19,6 +19,7 @@ internal static class LocalizationChecks
         check(AppLocalization.Text("Add or change files","tr")!="Add or change dosya","Template turned prose into half-translated copy");
         check(AppLocalization.Text("3 files","tr")=="3 dosya"&&AppLocalization.Text("Convert to JPG","tr")=="JPG biçimine dönüştür","Word-bound templates stopped translating single values");
         check(AppLocalization.Text("Convert to JPG · Nashi","tr")=="JPG biçimine dönüştür · Nashi"&&AppLocalization.Text("Make it yours · Nashi","tr")==AppLocalization.Text("Make it yours","tr")+" · Nashi","Window titles were not translated before the app suffix");
+        check(AppLocalization.Text("File 1 of 2 · Processing media…","tr")=="Dosya 1/2 · Medya işleniyor…"&&AppLocalization.Text("File 2 of 3 · Preparing Home.png…","tr")=="Dosya 2/3 · Home.png hazırlanıyor…"&&AppLocalization.Text("File 1 of 2","tr")=="Dosya 1/2","Multi-file progress labels stayed in English");
         foreach(var value in new[]{"Home.png","MP4","Ctrl+Shift","⌘S","00:01.250"})check(AppLocalization.Text(value,"tr")==value,"Translation changed a format, path or shortcut");
         foreach(var (source,target) in AppLocalization.Turkish)check(Regex.Matches(source,@"\{[0-9]\}").Select(m=>m.Value).Order().SequenceEqual(Regex.Matches(target,@"\{[0-9]\}").Select(m=>m.Value).Order()),"Translation placeholders differ: "+source);
         var directory=Path.Combine(root,"Localization preferences");var store=new PreferencesStore(directory);check(store.Value.Language=="en","Existing users changed language without choosing");
@@ -30,6 +31,9 @@ internal static class LocalizationChecks
         check(DragChord.Wheel("",chords) is null&&DragChord.Wheel("Ctrl+Shift",chords) is null&&DragChord.Wheel("Ctrl+Alt",chords) is null&&DragChord.Wheel("Ctrl+Shift+Alt",chords) is null,"An unassigned drag chord opened a wheel");
         var custom=chords with{ToolsModifier="Ctrl+Shift",ConvertModifier="Ctrl+Alt",ActionsModifier="Shift+Alt"};
         check(DragChord.Wheel("Ctrl+Shift",custom)=="tools"&&DragChord.Wheel("Ctrl+Alt",custom)=="convert"&&DragChord.Wheel("Shift+Alt",custom)=="actions"&&DragChord.Wheel("Ctrl",custom) is null,"Custom drag chords open the wrong wheel");
+        check(WheelDrop.Accepted(["download:image"],["download:image"],"download:image")=="download:image"&&WheelDrop.Accepted(["copy","move"],["copy","move"],"move")=="move","A drop on an unchanged wheel did not run its tool");
+        check(WheelDrop.Accepted(["download:image"],["download:video","download:audio"],"download:video") is null&&WheelDrop.Accepted([],["download:video","download:audio"],"download:video") is null,"A drop ran a tool the link hint added after the wheel was shown");
+        check(WheelDrop.Accepted(["copy","move"],["copy","move"],"") is null,"A drop outside the wheel's segments ran a tool");
         var old=Path.Combine(root,"Legacy language preferences");Directory.CreateDirectory(old);File.WriteAllText(Path.Combine(old,"preferences.json"),"{\"Feedback\":false}");var legacy=new PreferencesStore(old);
         check(legacy.Value.Language=="en"&&!legacy.Value.Feedback,"Legacy preference migration changed other values");
         check(AppLocalization.Normalize("fr")=="en"&&AppLocalization.Text("Home","en")=="Home","Unsupported language or English fallback failed");

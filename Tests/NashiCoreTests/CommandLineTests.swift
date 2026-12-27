@@ -162,6 +162,31 @@ final class CommandLineTests:XCTestCase {
         let usage=try String(contentsOf:err,encoding:.utf8)
         for word in ["convert FORMAT","tool TOOL_ID","inspect FILE","catalog","capabilities FORMAT","dependencies","--options JSON","--json"] { XCTAssertTrue(usage.contains(word),word) }
     }
+    func testMisspelledCommandOrToolWithFilesIsAUsageError() throws {
+        let root=try OutputFiles.temporaryDirectory();defer{try? FileManager.default.removeItem(at:root)}
+        let input=root.appendingPathComponent("clip.srt"),err=root.appendingPathComponent("err")
+        try "1\n00:00:00,000 --> 00:00:01,000\nHi\n".write(to:input,atomically:true,encoding:.utf8)
+        let cases:[([String],String)]=[
+            (["covnert","vtt",input.path],"Unknown command: covnert\n"),
+            (["tool","removeMetdata",input.path],"Unknown tool: removeMetdata\n"),
+            // The command is wrong whatever the options say, so that is what gets reported.
+            (["covnert","vtt",input.path,"--options","{"],"Unknown command: covnert\n"),
+            // Listed commands with the wrong arguments get the usage alone, not "Unknown command".
+            (["inspect",input.path,"--json"],"Usage: "),
+            (["catalog","a","b"],"Usage: "),
+            (["dependencies","a","b"],"Usage: "),
+        ]
+        for (arguments,named) in cases {
+            fflush(stderr);let savedErr=dup(2),e=open(err.path,O_CREAT|O_WRONLY|O_TRUNC,0o600);dup2(e,2);close(e)
+            let code=NashiCommandLine.run(arguments:["nashi-cli"]+arguments)
+            fflush(stderr);dup2(savedErr,2);close(savedErr)
+            XCTAssertEqual(code,64,arguments.joined(separator:" "))
+            let message=try String(contentsOf:err,encoding:.utf8)
+            XCTAssertTrue(message.hasPrefix(named),message);XCTAssertTrue(message.contains("tool TOOL_ID"),message)
+            XCTAssertFalse(named=="Usage: " && message.contains("Unknown"),message)
+        }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath:root.path).sorted(),["clip.srt","err"])
+    }
     func testResultsThatCannotBeWrittenToStandardOutputFailTheRun() throws {
         let root=try OutputFiles.temporaryDirectory();defer{try? FileManager.default.removeItem(at:root)}
         let err=root.appendingPathComponent("err")

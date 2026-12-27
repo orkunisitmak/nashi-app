@@ -18,12 +18,12 @@ public sealed partial class OfficeDocuments
         "black"=>"000000","blue"=>"0000FF","cyan"=>"00FFFF","green"=>"00FF00","magenta"=>"FF00FF","red"=>"FF0000","yellow"=>"FFFF00","white"=>"FFFFFF",
         "darkBlue"=>"000080","darkCyan"=>"008080","darkGreen"=>"008000","darkMagenta"=>"800080","darkRed"=>"800000","darkYellow"=>"808000","darkGray"=>"808080","lightGray"=>"C0C0C0",_=>value
     });
-    private static Dictionary<string,object?> Character(XElement? e)
+    private static Dictionary<string,object?> Character(XElement? e,Dictionary<string,object?>? inherited=null)
     {
         var d=new Dictionary<string,object?>();if(e is null)return d;foreach(var (name,key) in new[]{("b","bold"),("i","italic")})if(Child(e,name) is {} p)d[key]=Attr(p,"val") is not ("0" or "false" or "off");
         if(Num(Child(e,"sz"),"val") is {} size)d["fontSize"]=size/2;if((Attr(Child(e,"rFonts"),"ascii")??Attr(Child(e,"rFonts"),"hAnsi")) is {} font)d["fontName"]=font;
         if(FontColor(Attr(Child(e,"color"),"val")) is {} color)d["fontColor"]=color;if(Child(e,"highlight") is {} highlight)d["backgroundColor"]=HighlightColor(Attr(highlight,"val"));
-        if(Child(e,"u") is {} u)d["underline"]=Attr(u,"val") switch{"none"=>0,"double"=>2,_=>1};if(Child(e,"strike") is {} strike)d["strikethru"]=Attr(strike,"val")=="0"?0:1;
+        if(Child(e,"u") is {} u)d["underline"]=Attr(u,"val") switch{"none"=>0,"double"=>2,_=>1};if(Child(e,"strike") is {} strike){var enabled=Attr(strike,"val") is not ("0" or "false" or "off");if(inherited is null)d["strikethru"]=enabled?1:0;else if(enabled)d["strikethru"]=inherited.GetValueOrDefault("strikethru") is 1?0:1;}
         if(Attr(Child(e,"vertAlign"),"val") is {} align)d["superscript"]=align=="superscript"?1:align=="subscript"?-1:0;if(Attr(Child(e,"lang"),"val") is {} lang)d["language"]=lang;return d;
     }
     private static Dictionary<string,object?> ParagraphStyle(XElement? e)
@@ -42,7 +42,7 @@ public sealed partial class OfficeDocuments
         {
             switch(item.Name.LocalName)
             {
-                case "t":output.Append(item.Value);break;case "tab":output.Append('\t');break;case "noBreakHyphen":output.Append('\u2011');break;case "br" or "cr":output.Append('\n');break;case "pPr" or "rPr":break;
+                case "t":output.Append(item.Value);break;case "tab":output.Append('\t');break;case "softHyphen":output.Append('\u00AD');break;case "noBreakHyphen":output.Append('\u2011');break;case "br" or "cr":output.Append('\n');break;case "pPr" or "rPr":break;
                 default:if(item.Name.LocalName=="p"&&output.Length>0)output.Append('\n');foreach(var child in item.Elements())Visit(child);break;
             }
         }
@@ -58,24 +58,30 @@ public sealed partial class OfficeDocuments
         var defaultStyle=styleMap.Values.LastOrDefault(e=>(Attr(e,"type")??"paragraph")=="paragraph"&&Attr(e,"default") is "1" or "true" or "on");
         var rels=zip.GetEntry("word/_rels/document.xml.rels") is not null?Xml(zip,"word/_rels/document.xml.rels").Root!.Elements().ToDictionary(e=>Attr(e,"Id")??"",e=>Attr(e,"Target")??""):[];
         string? Local(string relative){if(Uri.TryCreate(relative,UriKind.Absolute,out _))return null;var stack=new List<string>{"word"};foreach(var p in relative.Replace('\\','/').Split('/')){if(p is "" or ".")continue;if(p==".."){if(stack.Count==0)return null;stack.RemoveAt(stack.Count-1);}else stack.Add(p);}return string.Join('/',stack);}
-        (Dictionary<string,object?> C,Dictionary<string,object?> P) Resolve(string? id,int depth=0,bool includeDefaults=true){if(depth>=16||id is null||!styleMap.TryGetValue(id,out var style))return includeDefaults?(dc,dp):(new(),new());var parent=Resolve(Attr(Child(style,"basedOn"),"val"),depth+1,includeDefaults);return(Merge(parent.C,Character(Child(style,"rPr"))),Merge(parent.P,ParagraphStyle(Child(style,"pPr"))));}
+        (Dictionary<string,object?> C,Dictionary<string,object?> P) Resolve(string? id,int depth=0,bool includeDefaults=true,Dictionary<string,object?>? characterBase=null){if(depth>=16||id is null||!styleMap.TryGetValue(id,out var style))return(characterBase??(includeDefaults?dc:new()),includeDefaults?dp:new());var parent=Resolve(Attr(Child(style,"basedOn"),"val"),depth+1,includeDefaults,characterBase);return(Merge(parent.C,Character(Child(style,"rPr"),parent.C)),Merge(parent.P,ParagraphStyle(Child(style,"pPr"))));}
         object? Block(XElement element)
         {
             if(element.Name.LocalName=="p")
             {
                 var props=Child(element,"pPr");var baseStyle=Resolve(Attr(Child(props,"pStyle"),"val")??Attr(defaultStyle,"styleId"));var runs=new List<object>();
+                // Open complex fields (fldChar begin … end), as on the Mac: a HYPERLINK field links its result once, at its first separate,
+                // and each entry keeps the innermost link in effect, so a run reads it in constant time however deeply fields nest.
+                var fields=new List<(System.Text.StringBuilder Instruction,string? Link,bool Result)>();
                 void Visit(XElement item,string? link=null)
                 {
                     if(item.Name.LocalName=="r")
                     {
-                        var rp=Child(item,"rPr");var runBase=Attr(Child(rp,"rStyle"),"val") is {} sid?Resolve(sid,includeDefaults:false).C:new();var formatting=Merge(baseStyle.C,runBase,Character(rp));
+                        var rp=Child(item,"rPr");var runBase=Attr(Child(rp,"rStyle"),"val") is {} sid?Resolve(sid,includeDefaults:false,characterBase:baseStyle.C).C:new();var formatting=Merge(baseStyle.C,runBase,Character(rp));
                         foreach(var child in item.Elements())
                         {
-                            if(child.Name.LocalName=="br"&&Attr(child,"type")=="page")runs.Add(PageBreak);else if(child.Name.LocalName is "t" or "tab" or "br" or "cr")runs.Add(new{text=child.Name.LocalName=="t"?child.Value:child.Name.LocalName=="tab"?"\t":"\n",character=formatting,link});
+                            if(child.Name.LocalName=="fldChar")switch(Attr(child,"fldCharType")){case "begin":fields.Add((new(),fields.Count>0?fields[^1].Link:null,false));break;case "separate" when fields.Count>0&&!fields[^1].Result:fields[^1]=fields[^1] with{Link=HyperlinkField(fields[^1].Instruction.ToString())??fields[^1].Link,Result=true};break;case "end" when fields.Count>0:fields.RemoveAt(fields.Count-1);break;}
+                            else if(child.Name.LocalName=="instrText"&&fields.Count>0&&!fields[^1].Result)fields[^1].Instruction.Append(child.Value);
+                            if(child.Name.LocalName=="br"&&Attr(child,"type")=="page")runs.Add(PageBreak);else if(child.Name.LocalName is "t" or "tab" or "br" or "cr")runs.Add(new{text=child.Name.LocalName=="t"?child.Value:child.Name.LocalName=="tab"?"\t":"\n",character=formatting,link=link??(fields.Count>0?fields[^1].Link:null)});
                             if(child.Name.LocalName is "drawing" or "pict")
                             {
                                 var id=child.Descendants().Select(e=>Attr(e,"embed")??(e.Name.LocalName=="imagedata"?Attr(e,"id"):null)).FirstOrDefault(v=>v is not null);if(id is null||!rels.TryGetValue(id,out var target)||Local(target) is not {} local)continue;var entry=zip.GetEntry(local);if(entry is null||entry.Length>20_000_000)throw new InvalidDataException("An embedded image is missing or too large.");using var source=entry.Open();using var bytes=new MemoryStream();source.CopyTo(bytes);var extent=child.Descendants().FirstOrDefault(e=>e.Name.LocalName=="extent");runs.Add(new{type="image",data=Convert.ToBase64String(bytes.ToArray()),fileName=Path.GetFileName(local),width=Num(extent,"cx")/12700,height=Num(extent,"cy")/12700,alt=Attr(child.Descendants().FirstOrDefault(e=>e.Name.LocalName=="docPr"),"descr")??""});
                             }
+                            if(child.Name.LocalName=="softHyphen")runs.Add(new{text="\u00AD",character=formatting,link});
                             if(child.Name.LocalName=="noBreakHyphen")runs.Add(new{text="\u2011",character=formatting,link});
                         }
                     }
@@ -121,4 +127,23 @@ public sealed partial class OfficeDocuments
     }
     // Stands for a w:br w:type="page" in a paragraph's runs until the paragraph is split there.
     private static readonly object PageBreak=new();
+    /// The external target of a `HYPERLINK "url" [\o "tip"] [\l "bookmark"]` field instruction, as the Mac reads it;
+    /// bookmark-only links have no URL in the Pages model.
+    private static string? HyperlinkField(string instruction)
+    {
+        var tokens=new List<(string Value,bool Quoted)>();
+        for(var i=0;i<instruction.Length;)
+        {
+            if(char.IsWhiteSpace(instruction[i])){i++;continue;}
+            if(instruction[i]=='"'){var close=instruction.IndexOf('"',i+1);if(close<0)close=instruction.Length;tokens.Add((instruction[(i+1)..close],true));i=close+1;}
+            else{var end=i;while(end<instruction.Length&&!char.IsWhiteSpace(instruction[end]))end++;tokens.Add((instruction[i..end],false));i=end;}
+        }
+        if(tokens.Count==0||tokens[0].Quoted||!tokens[0].Value.Equals("HYPERLINK",StringComparison.OrdinalIgnoreCase))return null;
+        for(var n=1;n<tokens.Count;)
+        {
+            if(!tokens[n].Quoted&&tokens[n].Value.StartsWith('\\')){n+=tokens[n].Value.ToLowerInvariant() is "\\l" or "\\o" or "\\t"?2:1;continue;}
+            return tokens[n].Value.Length==0?null:tokens[n].Value;
+        }
+        return null;
+    }
 }

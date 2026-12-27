@@ -48,9 +48,9 @@ for component in ffmpeg ffprobe yt-dlp deno; do
   # Same pins as scripts/setup-tools.sh and scripts/setup-web-download-tools.py. Deno is
   # pinned there only by its release archive digest, so its binary cannot be rechecked here.
   case "$component" in
-    ffmpeg) expected=591260c945d0eef150e3bf82b0ef988bd36a9cecc18ff05d6679617159f0a95e ;;
-    ffprobe) expected=e11c17e8200b3ee4c4c186d245e2b4053f01d56957336c1817fca0b997469106 ;;
-    yt-dlp) expected=0f192b7ec147ab6288885d6351d9ab67367640029b4377576ef46dd79cf7b202 ;;
+    ffmpeg) expected=f3cc9de031a39020b7285a62667b951949a0377483b7cbf708c7126234fda34f ;;
+    ffprobe) expected=a663dbfafcd144f441834bc4af50077ccb969b635775612e5eddb6574f2caed0 ;;
+    yt-dlp) expected=0f922c15ccc0b83eefa1c8bc9104e434318c4bf16e408e1ee93b7745a6efe0aa ;;
     *) expected="" ;;
   esac
   if [[ -n "$expected" && "$(shasum -a 256 "Tools/$component" | awk '{print $1}')" != "$expected" ]]; then

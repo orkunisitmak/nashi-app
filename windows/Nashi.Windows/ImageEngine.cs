@@ -9,9 +9,11 @@ namespace Nashi.Windows;
 public sealed record ImageOptions(int? Width=null,int? Height=null,int Rotation=0,Int32Rect? Crop=null,int Quality=85,bool Horizontal=true,BitmapSource? Annotated=null)
 {
     public PhotoAdjustments Adjustments{get;init;}=new();public FrameOptions Frame{get;init;}=new();public CollageOptions Collage{get;init;}=new();
-    public string RedactionStyle{get;init;}="solid";public Rect[] Redactions{get;init;}=[];
+    public string? OutputName{get;init;}public string RedactionStyle{get;init;}="solid";public Rect[] Redactions{get;init;}=[];
     public long? TargetBytes{get;init;}public double? ReductionPercent{get;init;}
     public bool FlipHorizontal{get;init;}public bool FlipVertical{get;init;}
+    // Compress: keep the dimensions; a target that needs a smaller image fails instead of resizing.
+    public bool PreferQuality{get;init;}
     // Size presets apply to each image's own dimensions rather than the first image's.
     public double? Scale{get;init;}public int? LongestEdge{get;init;}
     public string? EncoderPath{get;init;}
@@ -22,8 +24,11 @@ public static partial class ImageEngine
     public static BitmapSource Load(string file)
     {
         if(FeatureCatalog.Extension(file) is "webp" or "heic" or "avif" or "svg")return FromPng(PhotoCodec.Png(file));
-        using var stream=File.OpenRead(file);var decoder=BitmapDecoder.Create(stream,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);var frame=decoder.Frames[0];BitmapSource image=frame;
-        if((long)image.PixelWidth*image.PixelHeight>100_000_000)throw new InvalidDataException("This image is too large (100 MP limit).");
+        using var stream=File.OpenRead(file);
+        // Read the size from the header first: OnLoad decodes every pixel, so a huge image would exhaust memory before the limit is checked.
+        var header=BitmapDecoder.Create(stream,BitmapCreateOptions.PreservePixelFormat|BitmapCreateOptions.DelayCreation,BitmapCacheOption.None).Frames[0];
+        if((long)header.PixelWidth*header.PixelHeight>100_000_000)throw new InvalidDataException("This image is too large (100 MP limit).");stream.Position=0;
+        var decoder=BitmapDecoder.Create(stream,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);var frame=decoder.Frames[0];BitmapSource image=frame;
         ushort orientation=1;
         if(frame.Metadata is BitmapMetadata metadata)
         {
@@ -51,7 +56,7 @@ public static partial class ImageEngine
         }
         if(tool=="createPDF")
         {
-            var file=Path.Combine(tx.StagingDirectory,"Images.pdf");using var pdf=new PdfDocument();
+            var file=Path.Combine(tx.StagingDirectory,SafePaths.FileStem(options.OutputName,"Images",".pdf")+".pdf");using var pdf=new PdfDocument();
             foreach(var input in inputs){token.ThrowIfCancellationRequested();var source=Load(input);var f=source.Format;var gray=f==PixelFormats.BlackWhite||f==PixelFormats.Gray2||f==PixelFormats.Gray4||f==PixelFormats.Gray16||f==PixelFormats.Gray32Float;using var png=new MemoryStream(PngBytes(gray||f==PixelFormats.Indexed2||f.BitsPerPixel>32?new FormatConvertedBitmap(source,gray?PixelFormats.Gray8:PixelFormats.Bgra32,null,0):source));using var image=XImage.FromStream(png);var page=pdf.AddPage();page.Width=XUnit.FromPoint(source.PixelWidth*72/96d);page.Height=XUnit.FromPoint(source.PixelHeight*72/96d);using var g=XGraphics.FromPdfPage(page);g.DrawImage(image,0,0,page.Width.Point,page.Height.Point);progress?.Report(new(++completed/(double)inputs.Count*.98,"Adding pages…"));}
             pdf.Save(file);return tx.Publish([file],token);
         }
@@ -126,6 +131,7 @@ public static partial class ImageEngine
         if(format=="jpg")for(var n=0;n<pixels.Length;n+=4){var alpha=pixels[n+3];if(alpha==255)continue;for(var c=0;c<3;c++)pixels[n+c]=(byte)((pixels[n+c]*alpha+255*(255-alpha)+127)/255);pixels[n+3]=255;}
         image=BitmapSource.Create(converted.PixelWidth,converted.PixelHeight,96,96,PixelFormats.Bgra32,null,pixels,stride);image.Freeze();
         // Hand the raw pixels to Magick: an intermediate WPF PNG of a 48 MP photo took 15-19 s alone.
+        if(format=="png"){PhotoCodec.OptimizePngPixels(pixels,image.PixelWidth,image.PixelHeight,output);return;}
         if(format is "webp" or "heic" or "avif"){PhotoCodec.EncodePixels(pixels,image.PixelWidth,image.PixelHeight,output,format,quality,encoderPath,token);return;}
         if(format=="pdf")
         {

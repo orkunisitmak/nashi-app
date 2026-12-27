@@ -5,9 +5,9 @@ mkdir -p Tools Downloads
 staging=$(mktemp -d)
 trap 'rm -rf -- "$staging"' EXIT
 for component in ffmpeg ffprobe; do
-  if [[ "$component" == ffmpeg ]]; then expected=591260c945d0eef150e3bf82b0ef988bd36a9cecc18ff05d6679617159f0a95e; else expected=e11c17e8200b3ee4c4c186d245e2b4053f01d56957336c1817fca0b997469106; fi
+  if [[ "$component" == ffmpeg ]]; then expected=f3cc9de031a39020b7285a62667b951949a0377483b7cbf708c7126234fda34f; else expected=a663dbfafcd144f441834bc4af50077ccb969b635775612e5eddb6574f2caed0; fi
   if [[ ! -x "Tools/$component" ]]; then
-    curl --fail --location "https://www.osxexperts.net/${component}9arm.zip" --output "Downloads/$component.zip"
+    curl --fail --location "https://www.osxexperts.net/${component}91arm.zip" --output "Downloads/$component.zip"
     # Unpack outside Tools/ and install only the named binary once its checksum matches.
     ditto -xk "Downloads/$component.zip" "$staging/$component"
     actual=$(shasum -a 256 "$staging/$component/$component" | awk '{print $1}')

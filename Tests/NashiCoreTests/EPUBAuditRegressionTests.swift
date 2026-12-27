@@ -26,6 +26,18 @@ final class EPUBAuditRegressionTests: XCTestCase {
         XCTAssertEqual(try xml.nodes(forXPath: "//*[local-name()='drawing']").count, 2)
     }
 
+    func testUnpackedChaptersKeepTheirOwnLanguageAndDirection() throws {
+        let epub = try fixture(name: "Bilingual", encoding: .utf8, declaration: "", meta: "", tolerantHTML: false,
+                               htmlAttributes: " xml:lang=\"he-IL\" dir=\"rtl\"", secondBodyAttributes: " lang=\"en-GB\" dir=\"ltr\"")
+        let html = try EPUBCodec.unpackToHTML(epub, in: root, token: .init())
+        let document = try XMLDocument(contentsOf: html, options: [.documentTidyHTML, .nodeLoadExternalEntitiesNever])
+        for (chapter, language, direction) in [("first", "he-IL", "rtl"), ("second", "en-GB", "ltr")] {
+            let paragraph = try XCTUnwrap(document.nodes(forXPath: "//*[local-name()='p' and normalize-space(.)='Body marker \(chapter)']").first)
+            XCTAssertEqual(try paragraph.nodes(forXPath: "ancestor::*[@lang][1]/@lang").first?.stringValue, language)
+            XCTAssertEqual(try paragraph.nodes(forXPath: "ancestor::*[@dir][1]/@dir").first?.stringValue, direction)
+        }
+    }
+
     func testHTML5CharsetUTF8KeepsAccentsWithoutXMLDeclaration() throws {
         let epub = try fixture(name: "HTML5 book", encoding: .utf8, declaration: "", meta: "<meta charset=\"UTF-8\"/>", tolerantHTML: false)
         XCTAssertTrue(try convertedText(epub).contains("First chapter Şişli café"))
@@ -44,6 +56,30 @@ final class EPUBAuditRegressionTests: XCTestCase {
     func testXMLDeclarationHonorsNonUTF8ChapterEncoding() throws {
         let epub = try fixture(name: "Declared encoding", encoding: .windowsCP1252, declaration: "<?xml version=\"1.0\" encoding=\"windows-1252\"?>", meta: "", tolerantHTML: false, marker: "Café déjà vu — résumé")
         XCTAssertTrue(try convertedText(epub).contains("Second chapter Café déjà vu — résumé"))
+    }
+
+    func testCreatedBookKeepsUTF8TextWithoutMetaCharset() throws {
+        let html = root.appendingPathComponent("Plain UTF8.html")
+        try "<!DOCTYPE html><html><head><title>Türkçe</title></head><body><p>Şişli café — Türkçe</p></body></html>".write(to: html, atomically: true, encoding: .utf8)
+        let epub = root.appendingPathComponent("Plain UTF8.epub")
+        try EPUBCodec.create(fromHTML: html, title: "Book", at: epub, token: .init())
+        let package = root.appendingPathComponent("Created UTF8", isDirectory: true)
+        try ArchiveCodec.extract(epub, into: package, token: .init())
+        let xml = try XMLDocument(contentsOf: package.appendingPathComponent("OEBPS/book.xhtml"), options: .nodeLoadExternalEntitiesNever)
+        XCTAssertEqual(try xml.nodes(forXPath: "//*[local-name()='p']").first?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines), "Şişli café — Türkçe")
+    }
+
+    func testCreatedBookKeepsDeclaredLegacyCharset() throws {
+        let html = root.appendingPathComponent("Legacy Windows1254.html")
+        let source = "<html><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=windows-1254\"></head><body><p>Şişli İğne</p></body></html>"
+        let encoding = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.windowsLatin5.rawValue)))
+        try XCTUnwrap(source.data(using: encoding)).write(to: html)
+        let epub = root.appendingPathComponent("Legacy Windows1254.epub")
+        try EPUBCodec.create(fromHTML: html, title: "Book", at: epub, token: .init())
+        let package = root.appendingPathComponent("Created Windows1254", isDirectory: true)
+        try ArchiveCodec.extract(epub, into: package, token: .init())
+        let xml = try XMLDocument(contentsOf: package.appendingPathComponent("OEBPS/book.xhtml"), options: .nodeLoadExternalEntitiesNever)
+        XCTAssertEqual(try xml.nodes(forXPath: "//*[local-name()='p']").first?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines), "Şişli İğne")
     }
 
     func testCreatedBookStaysWellFormedWithForbiddenCharacterReferences() throws {
@@ -79,7 +115,8 @@ final class EPUBAuditRegressionTests: XCTestCase {
         return try DocumentText.read(output)
     }
 
-    private func fixture(name: String, encoding: String.Encoding, declaration: String, meta: String, tolerantHTML: Bool, marker: String = "Şişli café") throws -> URL {
+    private func fixture(name: String, encoding: String.Encoding, declaration: String, meta: String, tolerantHTML: Bool, marker: String = "Şişli café",
+                         htmlAttributes: String = "", secondBodyAttributes: String = "") throws -> URL {
         let package = root.appendingPathComponent(name, isDirectory: true)
         let metadata = package.appendingPathComponent("META-INF", isDirectory: true)
         let chapters = package.appendingPathComponent("OEBPS/chapters", isDirectory: true)
@@ -98,7 +135,8 @@ final class EPUBAuditRegressionTests: XCTestCase {
         try XCTUnwrap(bitmap.representation(using: .png, properties: [:])).write(to: images.appendingPathComponent("orange.png"))
         for (file, title) in [("first", "First"), ("second", "Second")] {
             let image = "<img src=\"../images/orange.png\" alt=\"Orange\"\(tolerantHTML ? ">" : "/>")"
-            let html = "\(declaration)<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>\(title)</title>\(meta)</head><body><h1>\(title) chapter \(marker)</h1><p>Body marker \(file)</p>\(image)</body></html>"
+            let bodyAttributes = file == "second" ? secondBodyAttributes : ""
+            let html = "\(declaration)<html xmlns=\"http://www.w3.org/1999/xhtml\"\(htmlAttributes)><head><title>\(title)</title>\(meta)</head><body\(bodyAttributes)><h1>\(title) chapter \(marker)</h1><p>Body marker \(file)</p>\(image)</body></html>"
             try XCTUnwrap(html.data(using: encoding)).write(to: chapters.appendingPathComponent(file + ".xhtml"))
         }
         let epub = root.appendingPathComponent(name).appendingPathExtension("epub")

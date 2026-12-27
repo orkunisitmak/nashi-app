@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 
 /// Shared vector artwork: the app, menu bar, installer icon and brand exports
 /// all draw the same round Asian pear, stem and leaf.
@@ -43,12 +44,18 @@ enum NashiArtwork {
     static func mark(size:CGFloat,happy:Bool=false)->NSImage {
         NSImage(size:NSSize(width:size,height:size),flipped:false) { rect in draw(in:rect,happy:happy);return true }
     }
+    /// The menu bar pear is a template image that follows the menu bar's colour; when an update is waiting
+    /// it is drawn in system blue instead, so the update stands out without opening the menu.
     static func menuIcon(updateAvailable:Bool=false)->NSImage {
         let image=NSImage(size:NSSize(width:20,height:20),flipped:false) { rect in
             draw(in:rect.insetBy(dx:0.5,dy:0.5),monochrome:true)
-            if updateAvailable { NSColor.black.setFill();NSBezierPath(ovalIn:NSRect(x:15,y:15,width:4,height:4)).fill() }
+            if updateAvailable { NSColor.systemBlue.setFill();rect.fill(using:.sourceAtop) }
             return true
         }
-        image.isTemplate=true;image.accessibilityDescription=updateAvailable ? "Nashi update available":"Nashi";return image
+        image.isTemplate = !updateAvailable;image.accessibilityDescription=updateAvailable ? L10n.text("Nashi update available"):"Nashi";return image
+    }
+    /// VoiceOver reads the description baked into the image, so redraw the icon in the new language.
+    static func keepMenuIconTranslated(_ button:NSButton?,updateAvailable:@escaping ()->Bool)->AnyCancellable {
+        NotificationCenter.default.publisher(for:.nashiLanguageChanged).sink { [weak button] _ in button?.image=menuIcon(updateAvailable:updateAvailable()) }
     }
 }

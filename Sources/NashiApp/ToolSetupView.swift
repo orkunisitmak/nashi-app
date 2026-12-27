@@ -26,6 +26,12 @@ import NashiCore
             VStack(alignment: .leading, spacing: 12) {
                 LText(model.message).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("SetupStatus")
+                ForEach(model.failures, id: \.group) { failure in
+                    VStack(alignment: .leading, spacing: 2) {
+                        LText(failure.group == .media ? "Media tools" : "Office tools").font(.callout.weight(.semibold))
+                        LText(failure.message).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }.accessibilityElement(children: .combine).accessibilityIdentifier("SetupFailure")
+                }
                 if model.working {
                     if let value = model.fraction { ProgressView(value: value) }
                     else { ProgressView().controlSize(.small) }

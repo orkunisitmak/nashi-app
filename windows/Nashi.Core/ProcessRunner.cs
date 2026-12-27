@@ -23,35 +23,87 @@ public static class ProcessRunner
             StandardInputEncoding = new UTF8Encoding(false)
         };
         var values = arguments.ToList();
-        if (Path.GetFileNameWithoutExtension(executable).ToLowerInvariant() is "ffmpeg" or "ffprobe" && !values.Contains("-protocol_whitelist"))
-        { start.ArgumentList.Add("-protocol_whitelist"); start.ArgumentList.Add("file,pipe,crypto,data"); }
-        foreach (var value in values) start.ArgumentList.Add(value);
+        var toolName = Path.GetFileNameWithoutExtension(executable).ToLowerInvariant();
+        if (toolName == "ffprobe")
+        {
+            if (!values.Contains("-protocol_whitelist"))
+            { start.ArgumentList.Add("-protocol_whitelist"); start.ArgumentList.Add("file,pipe,crypto,data"); }
+            foreach (var value in values) start.ArgumentList.Add(value);
+        }
+        else if (toolName == "ffmpeg")
+        {
+            var whitelisted = false;
+            for (var index = 0; index < values.Count; index++)
+            {
+                var value = values[index];
+                if (value == "-protocol_whitelist" && index + 1 < values.Count)
+                {
+                    start.ArgumentList.Add(value);
+                    start.ArgumentList.Add(values[++index]);
+                    whitelisted = true;
+                }
+                else if (value == "-i" && index + 1 < values.Count)
+                {
+                    if (!whitelisted) { start.ArgumentList.Add("-protocol_whitelist"); start.ArgumentList.Add("file,pipe,crypto,data"); }
+                    start.ArgumentList.Add(value);
+                    start.ArgumentList.Add(values[++index]);
+                    whitelisted = false;
+                }
+                else start.ArgumentList.Add(value);
+            }
+        }
+        else foreach (var value in values) start.ArgumentList.Add(value);
         using var process = new Process { StartInfo = start };
         if (!process.Start()) throw new IOException("The processing tool could not start.");
         JobObjectTracker.Track(process);
-        using var cancellation = token.Register(() => { try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } });
-        var stdout = DrainAsync(process.StandardOutput, outputLine);
-        var stderr = DrainAsync(process.StandardError, null);
+        using var cancellation = token.Register(() => { try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } });
+        var stdoutText = new StringBuilder(); var stderrText = new StringBuilder();
+        var stdout = DrainAsync(process.StandardOutput, outputLine, stdoutText);
+        var stderr = DrainAsync(process.StandardError, null, stderrText);
         Exception? stdinException = null;
-        if (standardInput is not null)
+        try
         {
-            try
+            if (standardInput is not null)
             {
-                await process.StandardInput.WriteAsync(standardInput.AsMemory(), token).ConfigureAwait(false);
-                await process.StandardInput.FlushAsync(token).ConfigureAwait(false);
+                try
+                {
+                    await process.StandardInput.WriteAsync(standardInput.AsMemory(), token).ConfigureAwait(false);
+                    await process.StandardInput.FlushAsync(token).ConfigureAwait(false);
+                }
+                catch (IOException ex)
+                {
+                    stdinException = ex;
+                }
             }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (IOException ex)
-            {
-                stdinException = ex;
-            }
+            try { process.StandardInput.Close(); } catch { }
+            await process.WaitForExitAsync(token).ConfigureAwait(false);
         }
-        try { process.StandardInput.Close(); } catch { }
-        await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
-        var results = await Task.WhenAll(stdout, stderr).ConfigureAwait(false);
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // Kill can fail (access denied, already exiting); never wait unbounded for a cancelled tool. The output
+            // readers get the same grace and are observed either way, so disposing the process never leaves a faulted read behind.
+            using var grace = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            try { await process.WaitForExitAsync(grace.Token).ConfigureAwait(false); } catch (OperationCanceledException) { }
+            var drains = Task.WhenAll(stdout, stderr);
+            _ = drains.ContinueWith(task => _ = task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            try { await drains.WaitAsync(grace.Token).ConfigureAwait(false); } catch (OperationCanceledException) { } catch (IOException) { } catch (ObjectDisposedException) { }
+            throw new OperationCanceledException(token);
+        }
+        string[] results;
+        var drained = Task.WhenAll(stdout, stderr);
+        try { results = await drained.WaitAsync(TimeSpan.FromSeconds(15), token).ConfigureAwait(false); }
+        catch (Exception error) when (error is TimeoutException || error is OperationCanceledException && token.IsCancellationRequested)
+        {
+            // The tool has exited, but a helper it started (a browser renderer, soffice.bin, ffmpeg under yt-dlp) can still hold
+            // the output pipes open. Return with the output that already arrived. Closing our ends releases the pipes once the
+            // pending reads end; a read blocked on a helper that never exits keeps its pool thread until that helper exits.
+            try { process.StandardOutput.Close(); } catch (Exception closeError) when (closeError is IOException or ObjectDisposedException or InvalidOperationException) { }
+            try { process.StandardError.Close(); } catch (Exception closeError) when (closeError is IOException or ObjectDisposedException or InvalidOperationException) { }
+            try { await drained.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false); } catch (Exception) { }
+            _ = drained.ContinueWith(task => _ = task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            token.ThrowIfCancellationRequested();
+            lock (stdoutText) lock (stderrText) results = [stdoutText.ToString(), stderrText.ToString()];
+        }
         token.ThrowIfCancellationRequested();
         if (process.ExitCode != 0) throw new IOException(string.IsNullOrWhiteSpace(results[1]) ? "The processing tool failed." : ErrorTail(results[1]));
         if (stdinException is not null) throw stdinException;
@@ -67,25 +119,32 @@ public static class ProcessRunner
         return error[cut..].Trim();
     }
 
-    private static async Task<string> DrainAsync(StreamReader stream, Action<string>? onLine)
+    private static async Task<string> DrainAsync(StreamReader stream, Action<string>? onLine, StringBuilder capture)
     {
-        var capture = new StringBuilder(); var line = new StringBuilder(); var buffer = new char[4096];
+        var line = new StringBuilder(); var buffer = new char[4096];
         while (true)
         {
-            var count = await stream.ReadAsync(buffer).ConfigureAwait(false);
+            int count;
+            // Closing the reader after a timeout ends the read with one of these; the output so far is kept.
+            try { count = await stream.ReadAsync(buffer).ConfigureAwait(false); }
+            catch (Exception error) when (error is IOException or ObjectDisposedException or OperationCanceledException or InvalidOperationException) { break; }
             if (count == 0) break;
-            capture.Append(buffer, 0, count);
-            if (capture.Length > 2_000_000) capture.Remove(0, capture.Length - 2_000_000);
+            lock (capture)
+            {
+                capture.Append(buffer, 0, count);
+                if (capture.Length > 2_000_000) capture.Remove(0, capture.Length - 2_000_000);
+            }
             if (onLine is null) continue;
             for (var index = 0; index < count; index++)
             {
                 var character = buffer[index];
-                if (character == '\n') { onLine(line.ToString().TrimEnd('\r')); line.Clear(); }
+                // A failing progress callback must not stop this reader: the tool would then block on a full pipe and hang.
+                if (character == '\n') { try { onLine(line.ToString().TrimEnd('\r')); } catch (Exception) { } line.Clear(); }
                 else if (line.Length < 16_384) line.Append(character);
             }
         }
-        if (onLine is not null && line.Length > 0) onLine(line.ToString());
-        return capture.ToString();
+        if (onLine is not null && line.Length > 0) { try { onLine(line.ToString()); } catch (Exception) { } }
+        lock (capture) return capture.ToString();
     }
 }
 

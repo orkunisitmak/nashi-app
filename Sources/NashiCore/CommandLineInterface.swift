@@ -115,7 +115,15 @@ do {
         if jsonOutput { print(String(decoding:try JSONSerialization.data(withJSONObject:["algorithm":algorithm.rawValue,"files":files],options:[.sortedKeys]),as:UTF8.self)) }
         return flushResults()
     }
-    guard args.count>=4 else { fputs("Usage: nashi-cli convert FORMAT FILE... [--options JSON] [--json]\n       nashi-cli tool TOOL_ID FILE... [--options JSON] [--json]\n       nashi-cli inspect FILE\n       nashi-cli hash FILE... [--algorithm sha256|sha512|md5] [--json]\n       nashi-cli hash --verify CHECKSUMS [--algorithm sha256|sha512|md5]\n       nashi-cli catalog\n       nashi-cli capabilities FORMAT [--multiple]\n       nashi-cli dependencies\n",stderr);return 64 }
+    guard args.count>=4 else { fputs(usage,stderr);return 64 }
+    // The command is checked before its options, so a misspelled command or tool id is reported
+    // as such, and a listed command given the wrong arguments (`inspect clip.srt --json`) only gets the usage.
+    let operation:Operation
+    if args[1]=="convert" { operation = .convert(args[2]) }
+    else if args[1]=="tool",let kind=ToolKind(rawValue:args[2]) { operation = .tool(kind) }
+    else if args[1]=="tool" { fputs("Unknown tool: \(args[2])\n"+usage,stderr);return 64 }
+    else if listedCommands.contains(args[1]) { fputs(usage,stderr);return 64 }
+    else { fputs("Unknown command: \(args[1])\n"+usage,stderr);return 64 }
     var options=OperationOptions(), paths=Array(args.dropFirst(3))
     let jsonOutput=paths.contains("--json");paths.removeAll{$0=="--json"}
     if let i=paths.firstIndex(of:"--options"),i+1<paths.count {
@@ -136,10 +144,6 @@ do {
         // The decoder drops keys it does not know, so a misspelled option would silently fall back to its default.
         if let key=unknownKey(supplied,in:try JSONSerialization.jsonObject(with:JSONEncoder().encode(options)) as? [String:Any] ?? [:]) { throw NashiError.invalidInput("Unknown option: \(key)") }
     }
-    let operation:Operation
-    if args[1]=="convert" { operation = .convert(args[2]) }
-    else if args[1]=="tool",let kind=ToolKind(rawValue:args[2]) { operation = .tool(kind) }
-    else { throw NashiError.invalidInput("Unknown operation.") }
     // Ctrl-C, a closed terminal or a supervisor's SIGTERM cancels the job, so its tools are
     // stopped and its hidden staging folder is removed instead of left in the output folder.
     let interruption=Interruption();defer { interruption.stop() }
@@ -176,6 +180,9 @@ do {
         }
         return (json,missing)
     }
+    private static let usage="Usage: nashi-cli convert FORMAT FILE... [--options JSON] [--json]\n       nashi-cli tool TOOL_ID FILE... [--options JSON] [--json]\n       nashi-cli inspect FILE\n       nashi-cli hash FILE... [--algorithm sha256|sha512|md5] [--json]\n       nashi-cli hash --verify CHECKSUMS [--algorithm sha256|sha512|md5]\n       nashi-cli catalog\n       nashi-cli capabilities FORMAT [--multiple]\n       nashi-cli dependencies\n"
+    /// Commands in the usage text besides `convert` and `tool`, which take their own arguments.
+    private static let listedCommands:Set<String>=["inspect","hash","catalog","capabilities","dependencies"]
     /// Scripts read results from stdout; a write that failed (full disk, unwritable descriptor) must not exit 0.
     private static func flushResults()->Int32 {
         guard fflush(stdout) != 0 || ferror(stdout) != 0 else { return 0 }
