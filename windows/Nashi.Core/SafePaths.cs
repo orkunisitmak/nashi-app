@@ -38,6 +38,16 @@ public static class SafePaths
         var head = stem.Split('.')[0];
         return Devices.Contains(head) ? head + "_" + stem[head.Length..] : stem;
     }
+    /// True for symbolic links and junctions. Other reparse points, such as OneDrive Files On-Demand placeholders,
+    /// are ordinary files and folders to the user and are not links.
+    public static bool IsLink(string path)
+    {
+        var attributes = File.GetAttributes(path);
+        if ((attributes & FileAttributes.ReparsePoint) == 0) return false;
+        FileSystemInfo info = (attributes & FileAttributes.Directory) != 0 ? new DirectoryInfo(path) : new FileInfo(path);
+        return info.LinkTarget is not null;
+    }
+
     public static string Unique(string directory, string filename)
     {
         if (Path.GetFileName(filename) != filename || filename.IndexOfAny(['/', '\\', ':', '\0']) >= 0)

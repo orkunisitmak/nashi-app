@@ -177,6 +177,24 @@ final class HTMLToPDFTests: XCTestCase {
         XCTAssertNotNil(try Data(contentsOf: output).range(of: Data("Chalkduster".utf8)), "The local font was not embedded.")
     }
 
+    func testAnImageThatNeverSettlesHoldsThePDFOnlyBriefly() throws {
+        try Self.png(255, 128, 0).write(to: site.appendingPathComponent("assets/late.png"))
+        let input = site.appendingPathComponent("Stuck.html")
+        // The lazy image far below the first screen starts loading only when the renderer asks for it,
+        // and the page keeps its load and error events to itself, so nothing ever reports it as settled.
+        try """
+        <!doctype html><meta charset="utf-8"><script>for (const type of ['load', 'error']) document.addEventListener(type, event => { if (event.target instanceof HTMLImageElement) event.stopImmediatePropagation() }, true)</script>
+        <p>Stuck page</p><div style="height:20000px"></div><img loading="lazy" src="assets/late.png">
+        """.write(to: input, atomically: true, encoding: .utf8)
+        let started = Date()
+        let output = try XCTUnwrap(ConversionEngine.run(.init(inputs: [input], operation: .convert("pdf"))).first)
+        let seconds = Date().timeIntervalSince(started)
+        // Shorter than the limit would mean the image settled and the limit was never tested.
+        XCTAssertGreaterThan(seconds, 4, "The page did not hold the renderer.")
+        XCTAssertLessThan(seconds, 30, "The image held the PDF far past the limit.")
+        XCTAssertTrue(try XCTUnwrap(PDFDocument(url: output)?.string).contains("Stuck page"))
+    }
+
     func testCancellationAndPageLimitsPublishNothing() throws {
         let long = site.appendingPathComponent("Long.html")
         try ("<!doctype html><meta charset=\"utf-8\">" + String(repeating: "<p>" + String(repeating: "Nashi cancellation fixture. ", count: 60) + "</p>", count: 600)).write(to: long, atomically: true, encoding: .utf8)

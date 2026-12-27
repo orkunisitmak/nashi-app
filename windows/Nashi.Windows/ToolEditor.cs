@@ -105,10 +105,14 @@ public sealed partial class ToolEditor:Window
         BuildPhotoOptions(inputs??[input]);BuildInputOrder(inputs??[input]);BuildCropOptions();BuildCompressionOptions();BuildDocumentOptions();BuildMediaOptions();BuildMarkControls();
         if(options.Children.Count==1)options.Children.Add(L10n.Label(new TextBlock{Text="Ready to make a fresh copy. No extra settings needed.",TextWrapping=TextWrapping.Wrap,Margin=new(4,20,4,0)}));
         var footer=new DockPanel{Margin=new(0,20,0,0),LastChildFill=false};Grid.SetRow(footer,2);grid.Children.Add(footer);var save=MainWindow.Button("Save new copy  ↗",Save);save.Background=Theme.Primary;save.Foreground=new SolidColorBrush(Color.FromRgb(43,54,28));DockPanel.SetDock(save,Dock.Right);footer.Children.Add(save);var cancel=MainWindow.Button("Cancel",()=>DialogResult=false);DockPanel.SetDock(cancel,Dock.Left);footer.Children.Add(cancel);var reset=MainWindow.Button("↶ Reset",Reset);DockPanel.SetDock(reset,Dock.Left);footer.Children.Add(reset);var safe=L10n.Label(new TextBlock{Text="Original stays safe",Foreground=Theme.Brush("Muted"),FontSize=12,VerticalAlignment=VerticalAlignment.Center,Margin=new(0,0,16,0)});DockPanel.SetDock(safe,Dock.Right);footer.Children.Add(safe);
-        var clock=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(100)};
-        clock.Tick+=(_,_)=>{if(!scrubber.IsMouseCaptureWithin&&Environment.TickCount64>=scrubHoldUntil){syncingScrubber=true;scrubber.Value=Math.Clamp(player.Position.TotalSeconds,0,duration);syncingScrubber=false;}if(playing){time.Text=$"{player.Position:mm\\:ss\\.fff} / {TimeSpan.FromSeconds(duration):mm\\:ss\\.fff}";if(playingRange&&player.Position.TotalSeconds>=rangePlaybackEnd){player.Pause();playing=false;playingRange=false;}}};
-        player.MediaEnded+=(_,_)=>{atEnd=true;playing=false;player.Pause();};clock.Start();
-        PreviewKeyDown+=OnKey;Closed+=(_,_)=>{clock.Stop();resumeAfterScrub=false;player.Close();previewLifetime.Cancel();DeletePreviewFiles();};
+        System.Windows.Threading.DispatcherTimer? clock=null;
+        if(media is not null)
+        {
+            clock=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(100)};
+            clock.Tick+=(_,_)=>{if(!scrubber.IsMouseCaptureWithin&&Environment.TickCount64>=scrubHoldUntil){syncingScrubber=true;scrubber.Value=Math.Clamp(player.Position.TotalSeconds,0,duration);syncingScrubber=false;}if(playing){time.Text=$"{player.Position:mm\\:ss\\.fff} / {TimeSpan.FromSeconds(duration):mm\\:ss\\.fff}";if(playingRange&&player.Position.TotalSeconds>=rangePlaybackEnd){player.Pause();playing=false;playingRange=false;}}};
+            player.MediaEnded+=(_,_)=>{atEnd=true;playing=false;player.Pause();};clock.Start();
+        }
+        PreviewKeyDown+=OnKey;Closed+=(_,_)=>{clock?.Stop();resumeAfterScrub=false;player.Close();previewLifetime.Cancel();previewLifetime.Dispose();DeletePreviewFiles();};
     }
     private static string Number(double n)=>n.ToString("0.###",CultureInfo.CurrentCulture);
     // Fields show milliseconds, so the default End can round up to half a millisecond

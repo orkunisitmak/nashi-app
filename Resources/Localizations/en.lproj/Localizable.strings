@@ -209,6 +209,7 @@
 "ALL" = "ALL";
 "ALL METADATA" = "ALL METADATA";
 "ALL SET. YOU’RE READY TO GO." = "ALL SET. YOU’RE READY TO GO.";
+"ALL SUPPORTED FILE CONVERSIONS AND TOOLS, RUNNING LOCALLY ON WINDOWS." = "ALL SUPPORTED FILE CONVERSIONS AND TOOLS, RUNNING LOCALLY ON WINDOWS.";
 "ALLOW ACCESS" = "ALLOW ACCESS";
 "ALLOW FOLDER ACCESS" = "ALLOW FOLDER ACCESS";
 "ALLOW FOLDER…" = "ALLOW FOLDER…";
@@ -298,6 +299,7 @@
 "All" = "All";
 "All metadata" = "All metadata";
 "All set. You’re ready to go." = "All set. You’re ready to go.";
+"All supported file conversions and tools, running locally on Windows." = "All supported file conversions and tools, running locally on Windows.";
 "Allow %@ once to move and resize other apps’ windows." = "Allow %@ once to move and resize other apps’ windows.";
 "Allow %lld once to move and resize other apps’ windows." = "Allow %lld once to move and resize other apps’ windows.";
 "Allow Access" = "Allow Access";

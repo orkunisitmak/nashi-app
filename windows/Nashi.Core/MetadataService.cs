@@ -37,7 +37,7 @@ public sealed class MetadataService(string root,string? perlSearchPath=null)
             var zip=Path.Combine(stage,windows?"exiftool.zip":"exiftool.tar.gz");await VerifiedDownload.FetchAsync(new(url),zip,30_000_000,p=>progress?.Report(new(p*.8,"Downloading ExifTool…")),token);
             await using(var file=File.OpenRead(zip))if(Convert.ToHexString(await SHA256.HashDataAsync(file,token)).ToLowerInvariant()!=sha256)throw new InvalidDataException("Metadata tools checksum mismatch.");
             var unpack=ArchiveEngine.Extract(zip,stage,null,null,token)[0];var exe=Directory.GetFiles(unpack,script,SearchOption.AllDirectories).Single();var folder=Path.GetDirectoryName(exe)!;if(windows)File.Move(exe,Path.Combine(folder,"exiftool.exe"));ToolInstallation.MakeExecutable(Path.Combine(folder,FileName));token.ThrowIfCancellationRequested();ToolInstallation.Publish(folder,Path.Combine(root,"metadata-"+Version),Ready);progress?.Report(new(1,"Metadata tools ready"));
-        }finally{if(Directory.Exists(stage))Directory.Delete(stage,true);}
+        }finally{AtomicFile.TryDeleteDirectory(stage);}
     }
     public async Task<IReadOnlyDictionary<string,string>> ReadAsync(string input,CancellationToken token=default)
     {
@@ -58,7 +58,7 @@ public sealed class MetadataService(string root,string? perlSearchPath=null)
         foreach(var input in inputs)
         {
             token.ThrowIfCancellationRequested();var output=SafePaths.Unique(tx.StagingDirectory,Path.GetFileNameWithoutExtension(input)+" Metadata"+Path.GetExtension(input));
-            if(FeatureCatalog.Extension(input)=="pdf"&&removeAll){var fresh=DocumentEngine.Pdf("removeMetadata",[input],tx.StagingDirectory,token:token)[0];File.Move(fresh,output);}else File.Copy(input,output);
+            if(FeatureCatalog.Extension(input)=="pdf"&&removeAll){var fresh=DocumentEngine.Pdf("removeMetadata",[input],tx.StagingDirectory,token:token)[0];File.Move(fresh,output);}else{File.Copy(input,output);File.SetAttributes(output,File.GetAttributes(output)&~FileAttributes.ReadOnly);}
             var ext=FeatureCatalog.Extension(input);
             var args=new List<string>{"-overwrite_original","-P","-charset","filename=UTF8"};
             if(removeAll)

@@ -27,8 +27,10 @@ internal static class VisualSystemSmoke
         combo.Style=(Style)Application.Current.FindResource(typeof(ComboBox));
         combo.ApplyTemplate();
         var chevron=combo.Template?.FindName("NashiChevron",combo) as System.Windows.Shapes.Path;
-        check(ReferenceEquals(chevron?.Data,FluentIcons.GeometryFor("chevron")),
-            "Dropdown chevron uses pinned official Fluent geometry");
+        check(chevron is { IsHitTestVisible:false, Stroke:not null, StrokeThickness:1.5 } &&
+            chevron.Data.ToString(System.Globalization.CultureInfo.InvariantCulture) ==
+                Geometry.Parse("M 1 1.5 L 5 5.5 L 9 1.5").ToString(System.Globalization.CultureInfo.InvariantCulture),
+            "Dropdown retains the native vector chevron without intercepting toggle input");
         var checkBox=new CheckBox{Content="Check",IsChecked=true};
         checkBox.Style=(Style)Application.Current.FindResource(typeof(CheckBox));
         checkBox.ApplyTemplate();
