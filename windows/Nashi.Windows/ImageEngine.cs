@@ -24,8 +24,11 @@ public static partial class ImageEngine
     public static BitmapSource Load(string file)
     {
         if(FeatureCatalog.Extension(file) is "webp" or "heic" or "avif" or "svg")return FromPng(PhotoCodec.Png(file));
-        using var stream=File.OpenRead(file);var decoder=BitmapDecoder.Create(stream,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);var frame=decoder.Frames[0];BitmapSource image=frame;
-        if((long)image.PixelWidth*image.PixelHeight>100_000_000)throw new InvalidDataException("This image is too large (100 MP limit).");
+        using var stream=File.OpenRead(file);
+        // Read the size from the header first: OnLoad decodes every pixel, so a huge image would exhaust memory before the limit is checked.
+        var header=BitmapDecoder.Create(stream,BitmapCreateOptions.PreservePixelFormat|BitmapCreateOptions.DelayCreation,BitmapCacheOption.None).Frames[0];
+        if((long)header.PixelWidth*header.PixelHeight>100_000_000)throw new InvalidDataException("This image is too large (100 MP limit).");stream.Position=0;
+        var decoder=BitmapDecoder.Create(stream,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);var frame=decoder.Frames[0];BitmapSource image=frame;
         ushort orientation=1;
         if(frame.Metadata is BitmapMetadata metadata)
         {

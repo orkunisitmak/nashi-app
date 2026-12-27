@@ -21,13 +21,28 @@ enum HTMLPDFRenderer {
         while job.outcome == nil {
             if token.isCancelled || Date() >= deadline {
                 let error: NashiError = token.isCancelled ? .cancelled : .failed("The HTML file did not finish rendering. No PDF was exported.")
+                if !token.isCancelled { logStall(job) }
                 onMain { job.finish(.failure(error)) }
                 throw error
             }
-            if Thread.isMainThread { _ = RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01)) }
-            else { _ = job.signal.wait(timeout: .now() + 0.01) }
+            turn(job)
         }
         try job.outcome?.get()
+    }
+
+    private static func turn(_ job: Job) {
+        if Thread.isMainThread { _ = RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01)) }
+        else { _ = job.signal.wait(timeout: .now() + 0.01) }
+    }
+
+    /// The user reads one sentence. The log names the step that never returned and what the
+    /// page was still loading, which a hung page may not answer.
+    private static func logStall(_ job: Job) {
+        onMain { job.inspect() }
+        let deadline = Date().addingTimeInterval(2)
+        while job.stall.page == nil && Date() < deadline { turn(job) }
+        let stall = job.stall
+        NSLog("Nashi HTML render timed out while %@; page: %@", stall.step, stall.page ?? "no answer")
     }
 
     /// WebKit reads an undeclared page as Windows-1252, but such files are nearly always UTF-8.
@@ -44,11 +59,16 @@ enum HTMLPDFRenderer {
     @MainActor private final class Job: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchemeHandler {
         // WebRTC reaches the network outside content blockers, and device APIs could prompt or record.
         static let withoutDevices = "for (const name of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'RTCIceCandidate', 'RTCSessionDescription', 'speechSynthesis']) delete window[name]; for (const name of ['mediaDevices', 'geolocation', 'getUserMedia', 'webkitGetUserMedia']) delete Navigator.prototype[name]"
+        /// Seconds a page may keep the PDF waiting for images and fonts that never load or fail.
+        static let readinessLimit = 5.0
+        // Counts what a page still loads. No file name or page text reaches the log.
+        static let loading = "document.readyState + ', ' + [...document.images].filter(image => !image.complete).length + ' of ' + document.images.length + ' images loading, fonts ' + document.fonts.status + ', ' + document.querySelectorAll('iframe, object, embed, video, audio').length + ' frames and media'"
         nonisolated let signal = DispatchSemaphore(value: 0)
         nonisolated private let lock = NSLock()
         nonisolated(unsafe) private var result: Result<Void, Error>?
+        nonisolated(unsafe) private var step = "compiling the content rules", answer: String?
         private let input: URL, output: URL, folder: URL, page: URL
-        private var view: WKWebView?, window: NSWindow?, navigation: WKNavigation?, rules: URL?, printing = false
+        private var view: WKWebView?, window: NSWindow?, navigation: WKNavigation?, rules: URL?, started = false, printing = false
         // AppKit saves into this file of the job's own, which a cancelled caller cannot remove while printing runs.
         private let draft = FileManager.default.temporaryDirectory.appendingPathComponent("Nashi-\(UUID().uuidString).pdf")
         private lazy var info = Job.printInfo(draft)
@@ -62,6 +82,15 @@ enum HTMLPDFRenderer {
             super.init()
         }
         nonisolated var outcome: Result<Void, Error>? { lock.lock(); defer { lock.unlock() }; return result }
+        nonisolated var stall: (step: String, page: String?) { lock.lock(); defer { lock.unlock() }; return (step, answer) }
+        private func enter(_ next: String) { lock.lock(); step = next; lock.unlock() }
+
+        func inspect() {
+            guard let view else { return }
+            view.evaluateJavaScript(Job.loading, in: nil, in: .defaultClient) { state in
+                MainActor.assumeIsolated { self.lock.lock(); self.answer = (try? state.get()) as? String ?? "no answer"; self.lock.unlock() }
+            }
+        }
 
         func start() {
             guard outcome == nil else { return }
@@ -102,6 +131,7 @@ enum HTMLPDFRenderer {
             window.isReleasedWhenClosed = false
             window.contentView = view
             self.view = view; self.window = window
+            enter("loading the page")
             navigation = view.load(URLRequest(url: page))
         }
 
@@ -150,15 +180,29 @@ enum HTMLPDFRenderer {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             guard navigation === self.navigation, outcome == nil else { return }
             // Lazy images and web fonts must be ready. Scripts may swap in an image, such as a QR
-            // code, just after loading, so images are checked again after a short pause.
-            let ready = "const settled = () => Promise.all([...document.images].map(image => image.complete || new Promise(done => { image.addEventListener('load', done, { once: true }); image.addEventListener('error', done, { once: true }) }))); for (const image of document.images) image.loading = 'eager'; await settled(); await document.fonts.ready; await new Promise(done => setTimeout(done, 100)); await settled(); return document.documentElement.scrollHeight"
-            webView.callAsyncJavaScript(ready, arguments: [:], in: nil, in: .defaultClient) { height in
-                MainActor.assumeIsolated { self.printPDF(contentHeight: (try? height.get()) as? Double ?? 0) }
+            // code, just after loading, so images are checked again after a short pause. An image
+            // or font that neither loads nor fails holds the PDF only until the limit; the page
+            // then prints as it is.
+            let ready = "let late = false; const limit = new Promise(done => setTimeout(() => { late = true; done() }, \(Int(Job.readinessLimit * 1000)))); const settled = () => Promise.race([limit, Promise.all([...document.images].map(image => image.complete || new Promise(done => { image.addEventListener('load', done, { once: true }); image.addEventListener('error', done, { once: true }) })))]); for (const image of document.images) image.loading = 'eager'; await settled(); await Promise.race([limit, document.fonts.ready]); await new Promise(done => setTimeout(done, 100)); await settled(); return { height: document.documentElement.scrollHeight, late: late ? \(Job.loading) : null }"
+            enter("waiting for images and fonts")
+            webView.callAsyncJavaScript(ready, arguments: [:], in: nil, in: .defaultClient) { state in
+                MainActor.assumeIsolated {
+                    let state = (try? state.get()) as? [String: Any]
+                    self.printPDF(contentHeight: state?["height"] as? Double ?? 0, late: state?["late"] as? String)
+                }
+            }
+            // A page that stops answering cannot run the limit above. The height is then unknown,
+            // and the page count is still checked after printing.
+            DispatchQueue.main.asyncAfter(deadline: .now() + Job.readinessLimit + 2) {
+                MainActor.assumeIsolated { self.printPDF(contentHeight: 0, late: "no answer") }
             }
         }
 
-        private func printPDF(contentHeight: Double) {
-            guard outcome == nil, let view, let window else { return }
+        private func printPDF(contentHeight: Double, late: String?) {
+            guard outcome == nil, !started, let view, let window else { return }
+            started = true
+            enter("printing")
+            if let late { NSLog("Nashi HTML render stopped waiting for images and fonts; page: %@", late) }
             // CSS pixels print at three quarters of a point.
             guard contentHeight * 0.75 / printable.height <= 1000 else { return finish(.failure(HTMLPDFRenderer.tooManyPages)) }
             let operation = view.printOperation(with: info)
