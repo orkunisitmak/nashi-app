@@ -55,6 +55,35 @@ class ArchiveOutputBoundaryTests(unittest.TestCase):
                 runpy.run_path(str(SCRIPT))
         self.assertFalse(output.exists())
 
+    def test_output_alias_of_bundle_subdirectory_is_rejected_before_creation(self):
+        from unittest.mock import patch
+        import runpy
+
+        contents = self.app / "Contents"
+        alias = self.folder / "alias"
+        alias.mkdir()
+        alias_subdirectory = alias / "subdirectory"
+        alias_subdirectory.mkdir()
+        (contents / "subdirectory").mkdir()
+        samefile = Path.samefile
+
+        def same_directory(a, b):
+            if a == alias.resolve():
+                return samefile(contents, b)
+            return samefile(a, b)
+
+        # Simulate a second filesystem name for a bundle subdirectory,
+        # without performing privileged mount operations.
+        for output in (alias / "release.zip", alias_subdirectory / "release.zip"):
+            with (
+                self.subTest(output=output),
+                patch.object(sys, "argv", [str(SCRIPT), str(self.app), str(output)]),
+                patch.object(Path, "samefile", autospec=True, side_effect=same_directory),
+            ):
+                with self.assertRaisesRegex(SystemExit, "outside the app bundle"):
+                    runpy.run_path(str(SCRIPT))
+                self.assertFalse(output.exists())
+
     def test_archive_outside_bundle_contains_only_app_files(self):
         output = self.folder / "Nashi.zip"
         result = self.run_archive(output)
