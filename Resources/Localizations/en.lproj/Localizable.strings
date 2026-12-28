@@ -2717,6 +2717,10 @@
 "The EPUB contains XML entity declarations, which are not supported." = "The EPUB contains XML entity declarations, which are not supported.";
 "The EPUB contains no readable chapters." = "The EPUB contains no readable chapters.";
 "The EPUB has no package document." = "The EPUB has no package document.";
+"The FFmpeg build set in %@ has no %@ encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again." = "The FFmpeg build set in %@ has no %@ encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again.";
+"The FFmpeg build set in %@ has no %lld encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again." = "The FFmpeg build set in %@ has no %lld encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again.";
+"The FFmpeg build set in %lld has no %@ encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again." = "The FFmpeg build set in %lld has no %@ encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again.";
+"The FFmpeg build set in %lld has no %lld encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again." = "The FFmpeg build set in %lld has no %lld encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again.";
 "The PDF contains no pages." = "The PDF contains no pages.";
 "The PDF page is too large to render at this resolution." = "The PDF page is too large to render at this resolution.";
 "The PDF password is incorrect or missing." = "The PDF password is incorrect or missing.";

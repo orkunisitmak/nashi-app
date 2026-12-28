@@ -1542,5 +1542,6 @@
   "Size may lower the resolution.": "Boyut önceliği çözünürlüğü düşürebilir.",
   "Quality keeps the resolution.": "Kalite önceliği çözünürlüğü korur.",
   "This size can't be reached without lowering the resolution. Choose a larger target or Size priority.": "Bu boyuta çözünürlüğü düşürmeden inilemiyor. Daha büyük bir hedef ya da Boyut önceliği seç.",
-  "This FFmpeg build has no {0} encoder. Install the full build with “brew install ffmpeg-full”, then try again.": "Bu FFmpeg sürümünde {0} kodlayıcısı yok. “brew install ffmpeg-full” ile tam sürümü kurup yeniden dene."
+  "This FFmpeg build has no {0} encoder. Install the full build with “brew install ffmpeg-full”, then try again.": "Bu FFmpeg sürümünde {0} kodlayıcısı yok. “brew install ffmpeg-full” ile tam sürümü kurup yeniden dene.",
+  "The FFmpeg build set in {0} has no {1} encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again.": "{0} ile seçilen FFmpeg sürümünde {1} kodlayıcısı yok. Bu değişkeni Homebrew’un ffmpeg-full paketi gibi tam bir sürüme yönlendirip yeniden dene."
 }

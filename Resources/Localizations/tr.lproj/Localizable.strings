@@ -2717,6 +2717,10 @@
 "The EPUB contains XML entity declarations, which are not supported." = "EPUB dosyası, desteklenmeyen XML varlık bildirimleri içeriyor.";
 "The EPUB contains no readable chapters." = "EPUB dosyasında okunabilir bölüm yok.";
 "The EPUB has no package document." = "EPUB dosyasında paket belgesi yok.";
+"The FFmpeg build set in %@ has no %@ encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again." = "%@ ile seçilen FFmpeg sürümünde %@ kodlayıcısı yok. Bu değişkeni Homebrew’un ffmpeg-full paketi gibi tam bir sürüme yönlendirip yeniden dene.";
+"The FFmpeg build set in %@ has no %lld encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again." = "%@ ile seçilen FFmpeg sürümünde %lld kodlayıcısı yok. Bu değişkeni Homebrew’un ffmpeg-full paketi gibi tam bir sürüme yönlendirip yeniden dene.";
+"The FFmpeg build set in %lld has no %@ encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again." = "%lld ile seçilen FFmpeg sürümünde %@ kodlayıcısı yok. Bu değişkeni Homebrew’un ffmpeg-full paketi gibi tam bir sürüme yönlendirip yeniden dene.";
+"The FFmpeg build set in %lld has no %lld encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again." = "%lld ile seçilen FFmpeg sürümünde %lld kodlayıcısı yok. Bu değişkeni Homebrew’un ffmpeg-full paketi gibi tam bir sürüme yönlendirip yeniden dene.";
 "The PDF contains no pages." = "PDF'de sayfa yok.";
 "The PDF page is too large to render at this resolution." = "PDF sayfası bu çözünürlükte işlenemeyecek kadar büyük.";
 "The PDF password is incorrect or missing." = "PDF parolası yanlış ya da eksik.";

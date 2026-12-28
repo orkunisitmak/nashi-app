@@ -2717,6 +2717,10 @@
 "The EPUB contains XML entity declarations, which are not supported." = "L’EPUB contient des déclarations d’entités XML, qui ne sont pas prises en charge.";
 "The EPUB contains no readable chapters." = "L’EPUB ne contient aucun chapitre lisible.";
 "The EPUB has no package document." = "L’EPUB ne contient pas de document de paquetage.";
+"The FFmpeg build set in %@ has no %@ encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again." = "La version de FFmpeg définie dans %@ n’a pas l’encodeur %@. Indiquez-y une version complète, comme ffmpeg-full de Homebrew, puis réessayez.";
+"The FFmpeg build set in %@ has no %lld encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again." = "La version de FFmpeg définie dans %@ n’a pas l’encodeur %lld. Indiquez-y une version complète, comme ffmpeg-full de Homebrew, puis réessayez.";
+"The FFmpeg build set in %lld has no %@ encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again." = "La version de FFmpeg définie dans %lld n’a pas l’encodeur %@. Indiquez-y une version complète, comme ffmpeg-full de Homebrew, puis réessayez.";
+"The FFmpeg build set in %lld has no %lld encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again." = "La version de FFmpeg définie dans %lld n’a pas l’encodeur %lld. Indiquez-y une version complète, comme ffmpeg-full de Homebrew, puis réessayez.";
 "The PDF contains no pages." = "Le PDF ne contient aucune page.";
 "The PDF page is too large to render at this resolution." = "La page PDF est trop grande pour être rendue à cette résolution.";
 "The PDF password is incorrect or missing." = "Le mot de passe du PDF est incorrect ou manquant.";

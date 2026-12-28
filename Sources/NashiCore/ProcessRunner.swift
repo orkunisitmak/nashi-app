@@ -96,6 +96,10 @@ public enum ProcessRunner {
         guard process.terminationStatus == 0 else {
             let diagnostic = String(decoding: captured.errors.suffix(6000), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
             if executable.lastPathComponent == "ffmpeg", let encoder = missingEncoder(diagnostic) {
+                // The override wins over every other build, so installing ffmpeg-full alone would change nothing.
+                if let override = Dependencies.override("ffmpeg"), override.path == executable.path {
+                    throw NashiError.failed("The FFmpeg build set in \(override.variable) has no \(encoder) encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again.")
+                }
                 throw NashiError.failed("This FFmpeg build has no \(encoder) encoder. Install the full build with “brew install ffmpeg-full”, then try again.")
             }
             throw NashiError.failed(diagnostic.isEmpty ? "\(executable.lastPathComponent) exited with code \(process.terminationStatus)." : diagnostic)
@@ -138,11 +142,17 @@ public enum Dependencies {
         }
         return paths
     }
+    /// The path an environment variable sets for a tool, and that variable's name.
+    static func override(_ name: String) -> (variable: String, path: String)? {
+        for variable in ["NASHI_" + name.uppercased(), "TANGERINE_" + name.uppercased()] {
+            if let path = ProcessInfo.processInfo.environment[variable] { return (variable, path) }
+        }
+        return nil
+    }
     public static func executable(_ name: String) throws -> URL {
         let fm = FileManager.default
-        let variable = "NASHI_" + name.uppercased()
         var paths: [String] = []
-        if let override = ProcessInfo.processInfo.environment[variable] ?? ProcessInfo.processInfo.environment["TANGERINE_"+name.uppercased()] { paths.append(override) }
+        if let override = override(name) { paths.append(override.path) }
         if let resource = Bundle.main.resourceURL {
             paths.append(resource.appendingPathComponent("Tools/\(name)").path)
             if name == "exiftool" { paths.append(resource.appendingPathComponent("Tools/ExifTool/exiftool").path) }

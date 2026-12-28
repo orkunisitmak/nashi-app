@@ -58,6 +58,37 @@ final class ToolSetupTests:XCTestCase {
         }
     }
 
+    // An FFmpeg set by hand is used before ffmpeg-full, so the message has to name the variable to change.
+    func testMissingEncoderInAnOverriddenFFmpegNamesTheVariable() throws {
+        let variables = ["NASHI_FFMPEG", "TANGERINE_FFMPEG"]
+        let saved = variables.map { ProcessInfo.processInfo.environment[$0] }
+        defer { for (name, value) in zip(variables, saved) { if let value { setenv(name, value, 1) } else { unsetenv(name) } } }
+        try temporary { root in
+            let file = root.appendingPathComponent("ffmpeg")
+            try Data("#!/bin/sh\necho \"Unknown encoder 'libwebp'\" >&2\nexit 8\n".utf8).write(to: file)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
+            func failure() throws -> String {
+                do { _ = try ProcessRunner.run(file, []) } catch { return error.localizedDescription }
+                XCTFail("ffmpeg should have failed"); return ""
+            }
+            for variable in variables {
+                variables.forEach { unsetenv($0) }
+                setenv(variable, file.path, 1)
+                XCTAssertEqual(try Dependencies.executable("ffmpeg").path, file.path)
+                let message = try failure()
+                XCTAssertEqual(message, "The FFmpeg build set in \(variable) has no libwebp encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again.")
+                for language in ["tr", "fr"] {
+                    let translated = AppLocalization.text(message, language: language)
+                    XCTAssertNotEqual(translated, message)
+                    XCTAssertTrue(translated.contains(variable) && translated.contains("libwebp"), translated)
+                }
+                // Another build is in use, so the variable is not to blame.
+                setenv(variable, root.appendingPathComponent("other").path, 1)
+                XCTAssertTrue(try failure().contains("brew install ffmpeg-full"))
+            }
+        }
+    }
+
     func testEmptyExecutableCannotReportReady() throws {
         try temporary { root in
             let name="nashi_setup_fixture_"+UUID().uuidString.replacingOccurrences(of:"-",with:""),file=root.appendingPathComponent("tool")
