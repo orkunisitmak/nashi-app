@@ -2810,6 +2810,8 @@
 "The upstream server did not return a successful HTTPS download." = "Le serveur amont n’a pas fourni de téléchargement HTTPS réussi.";
 "The video has no readable dimensions." = "Les dimensions de la vidéo sont illisibles.";
 "These files have moved or were deleted." = "Ces fichiers ont été déplacés ou supprimés.";
+"This FFmpeg build has no %@ encoder. Install the full build with “brew install ffmpeg-full”, then try again." = "Cette version de FFmpeg n’a pas l’encodeur %@. Installez la version complète avec « brew install ffmpeg-full », puis réessayez.";
+"This FFmpeg build has no %lld encoder. Install the full build with “brew install ffmpeg-full”, then try again." = "Cette version de FFmpeg n’a pas l’encodeur %lld. Installez la version complète avec « brew install ffmpeg-full », puis réessayez.";
 "This PDF contains accessibility tags. Metadata cleanup cannot safely preserve those features. No copy was exported." = "Ce PDF contient des balises d’accessibilité. Le nettoyage des métadonnées ne peut pas conserver ces éléments en toute sécurité. Aucune copie n’a été exportée.";
 "This PDF contains custom page labels. Metadata cleanup cannot safely preserve those features. No copy was exported." = "Ce PDF contient des étiquettes de page personnalisées. Le nettoyage des métadonnées ne peut pas conserver ces éléments en toute sécurité. Aucune copie n’a été exportée.";
 "This PDF contains digital signatures. Metadata cleanup cannot safely preserve those features. No copy was exported." = "Ce PDF contient des signatures numériques. Le nettoyage des métadonnées ne peut pas conserver ces éléments en toute sécurité. Aucune copie n’a été exportée.";

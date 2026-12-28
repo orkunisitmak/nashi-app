@@ -2810,6 +2810,8 @@
 "The upstream server did not return a successful HTTPS download." = "Kaynak sunucu başarılı bir HTTPS indirmesi döndürmedi.";
 "The video has no readable dimensions." = "Videonun boyutları okunamıyor.";
 "These files have moved or were deleted." = "Bu dosyalar taşınmış veya silinmiş.";
+"This FFmpeg build has no %@ encoder. Install the full build with “brew install ffmpeg-full”, then try again." = "Bu FFmpeg sürümünde %@ kodlayıcısı yok. “brew install ffmpeg-full” ile tam sürümü kurup yeniden dene.";
+"This FFmpeg build has no %lld encoder. Install the full build with “brew install ffmpeg-full”, then try again." = "Bu FFmpeg sürümünde %lld kodlayıcısı yok. “brew install ffmpeg-full” ile tam sürümü kurup yeniden dene.";
 "This PDF contains accessibility tags. Metadata cleanup cannot safely preserve those features. No copy was exported." = "Bu PDF'de erişilebilirlik etiketleri var. Meta veri temizliği bu özellikleri güvenle koruyamaz. Kopya dışa aktarılmadı.";
 "This PDF contains custom page labels. Metadata cleanup cannot safely preserve those features. No copy was exported." = "Bu PDF'de özel sayfa etiketleri var. Meta veri temizliği bu özellikleri güvenle koruyamaz. Kopya dışa aktarılmadı.";
 "This PDF contains digital signatures. Metadata cleanup cannot safely preserve those features. No copy was exported." = "Bu PDF'de dijital imza var. Meta veri temizliği bu özellikleri güvenle koruyamaz. Kopya dışa aktarılmadı.";

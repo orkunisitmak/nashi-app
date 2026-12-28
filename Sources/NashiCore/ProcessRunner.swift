@@ -95,9 +95,18 @@ public enum ProcessRunner {
         try token.check()
         guard process.terminationStatus == 0 else {
             let diagnostic = String(decoding: captured.errors.suffix(6000), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+            if executable.lastPathComponent == "ffmpeg", let encoder = missingEncoder(diagnostic) {
+                throw NashiError.failed("This FFmpeg build has no \(encoder) encoder. Install the full build with “brew install ffmpeg-full”, then try again.")
+            }
             throw NashiError.failed(diagnostic.isEmpty ? "\(executable.lastPathComponent) exited with code \(process.terminationStatus)." : diagnostic)
         }
         return ProcessResult(output: captured.output, errorOutput: captured.errors)
+    }
+    /// Homebrew's regular ffmpeg leaves out libwebp and libvorbis, so WebP and OGG exports stop here.
+    private static func missingEncoder(_ diagnostic: String) -> String? {
+        guard let start = diagnostic.range(of: "Unknown encoder '"),
+              let end = diagnostic[start.upperBound...].firstIndex(of: "'") else { return nil }
+        return String(diagnostic[start.upperBound..<end])
     }
     private final class Capture: @unchecked Sendable { var output=Data(); var errors=Data() }
 
@@ -120,6 +129,10 @@ public enum Dependencies {
 
     static func systemExecutablePaths(_ name: String, home: URL) -> [String] {
         var paths = ["/opt/homebrew/bin/\(name)", "/usr/local/bin/\(name)", "/opt/local/bin/\(name)", "/usr/bin/\(name)"]
+        // Homebrew never links the keg-only ffmpeg-full into bin. Prefer it: the regular ffmpeg lacks libwebp and libvorbis.
+        if ["ffmpeg", "ffprobe"].contains(name) {
+            paths = ["/opt/homebrew", "/usr/local"].map { "\($0)/opt/ffmpeg-full/bin/\(name)" } + paths
+        }
         if name == "deno" {
             paths.append(home.appendingPathComponent(".deno/bin/deno").path)
         }

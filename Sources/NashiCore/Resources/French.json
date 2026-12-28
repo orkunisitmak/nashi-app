@@ -1536,5 +1536,6 @@
   "Size": "Taille",
   "Size may lower the resolution.": "La priorité Taille peut réduire la résolution.",
   "Quality keeps the resolution.": "La priorité Qualité conserve la résolution.",
-  "This size can't be reached without lowering the resolution. Choose a larger target or Size priority.": "Impossible d’atteindre cette taille sans réduire la résolution. Choisissez une cible plus grande ou la priorité Taille."
+  "This size can't be reached without lowering the resolution. Choose a larger target or Size priority.": "Impossible d’atteindre cette taille sans réduire la résolution. Choisissez une cible plus grande ou la priorité Taille.",
+  "This FFmpeg build has no {0} encoder. Install the full build with “brew install ffmpeg-full”, then try again.": "Cette version de FFmpeg n’a pas l’encodeur {0}. Installez la version complète avec « brew install ffmpeg-full », puis réessayez."
 }
