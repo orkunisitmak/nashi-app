@@ -217,6 +217,13 @@ internal static class UIAudit
                 if(!capture.Checks["nativeFileIconResolution"])
                     capture.Issues.Add("File icons must use full-size native Windows artwork, not stretched 16px assets.");
             }
+            if(capture.Scene is "home.empty" or "home.selected")
+            {
+                capture.Checks["recentSearchDockedRight"]=Descendants<Border>(subject).Any(border=>
+                    Equals(border.Tag,"NashiSearchField")&&border.Parent is DockPanel&&DockPanel.GetDock(border)==Dock.Right);
+                if(!capture.Checks["recentSearchDockedRight"])
+                    capture.Issues.Add("Recent search wrapper must be right-docked in its heading.");
+            }
             if(capture.Scene=="settings.general")
             {
                 var cards=Descendants<Border>(subject).Count(border=>Equals(border.Tag,"NashiSettingsCard"));
@@ -226,6 +233,13 @@ internal static class UIAudit
                     !toggles.Any(toggle=>Equals(toggle.Content,"Launch at login"));
                 if(!capture.Checks["previewStartupIsolated"])
                     capture.Issues.Add("Preview Settings must not expose live Windows login registry controls.");
+                var desktopOptions=new[]{"Enable Nashi drag shortcuts","Window management · drag a title bar, then Shift or Alt","Keep running in the system tray"};
+                capture.Checks["desktopOptionsAvailableOnlyInOfficialBuild"]=desktopOptions.All(title=>
+                    toggles.Any(toggle=>Equals(toggle.Content,L10n.Text(title))&&toggle.IsEnabled!=PreviewLaunch.Enabled));
+                capture.Checks["shortcutExclusionsAvailableOnlyInOfficialBuild"]=Descendants<TextBox>(subject).Any(field=>
+                    AutomationProperties.GetAutomationId(field)=="ShortcutExcludedApps"&&field.IsEnabled!=PreviewLaunch.Enabled);
+                if(!capture.Checks["desktopOptionsAvailableOnlyInOfficialBuild"]||!capture.Checks["shortcutExclusionsAvailableOnlyInOfficialBuild"])
+                    capture.Issues.Add("Settings must reflect global desktop integration availability.");
                 capture.Checks["settingsGroupedCards"]=cards>=3;
                 capture.Checks["settingsVectorToggle"]=toggles.Length>=6 &&
                     toggles.All(toggle=>toggle.Template.FindName("NashiSwitchThumb",toggle) is Border);

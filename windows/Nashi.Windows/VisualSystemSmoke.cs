@@ -37,6 +37,19 @@ internal static class VisualSystemSmoke
         var tick=checkBox.Template?.FindName("NashiCheckMark",checkBox) as System.Windows.Shapes.Path;
         check(ReferenceEquals(tick?.Data,FluentIcons.GeometryFor("checkmark")),
             "Settings checkbox tick uses pinned official Fluent geometry");
+        checkBox.Measure(new Size(180,40));
+        checkBox.Arrange(new Rect(0,0,180,40));
+        checkBox.UpdateLayout();
+        var surface=checkBox.Template?.FindName("NashiCheckSurface",checkBox) as Border;
+        var bounds=tick is not null&&surface is not null
+            ? tick.TransformToAncestor(surface).TransformBounds(tick.RenderedGeometry.Bounds) : Rect.Empty;
+        check(surface is not null&&!bounds.IsEmpty&&bounds.Left>=1&&bounds.Top>=1&&
+              bounds.Right<=surface.ActualWidth-1&&bounds.Bottom<=surface.ActualHeight-1&&
+              Math.Abs(bounds.Left+bounds.Width/2-surface.ActualWidth/2)<1.5&&
+              Math.Abs(bounds.Top+bounds.Height/2-surface.ActualHeight/2)<1.5,
+            "Checked Fluent tick stays centred inside the checkbox border");
+        check(Nashi.Core.AppLocalization.Text("See all","tr")=="Tümünü gör",
+            "Recent files action uses its Turkish translation");
         var action=AppIcons.ActionButton("preview","Preview",()=>{});
         check(action.Width==36 && action.Height==36 && action.Content is Viewbox,
             "Application icon actions use a consistent 36px target");

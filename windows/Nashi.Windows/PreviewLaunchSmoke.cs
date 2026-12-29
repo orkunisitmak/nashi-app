@@ -5,6 +5,12 @@ internal static class PreviewLaunchSmoke
 {
     internal static void Run(Action<bool,string> check)
     {
+        var expectedAppData=PreviewLaunch.Enabled?PreviewLaunch.DataDirectory:
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Nashi");
+        var route=typeof(PreviewLaunch).GetProperty("ApplicationDataDirectory",
+            System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+        check(Equals(route?.GetValue(null),expectedAppData),
+            "Runtime data path corresponds to the current build, without writing files");
         if(!PreviewLaunch.Enabled)return;
         check(PreviewLaunch.InstanceName.StartsWith("Nashi.FluentPreview.",StringComparison.Ordinal) &&
               !PreviewLaunch.InstanceName.Contains("Desktop",StringComparison.Ordinal),
@@ -37,6 +43,11 @@ internal static class PreviewLaunchSmoke
             catch(Exception error) { updateFailure=error; }
             check(updateFailure is InvalidOperationException{Message:"Updates are disabled in Fluent Preview."},
                 "Visual preview must refuse staging any official app update before touching files");
+            Exception? applyFailure=null;
+            try { UpdateInstaller.Apply(Path.Combine(root,"nonexistent-request.json")); }
+            catch(Exception error) { applyFailure=error; }
+            check(applyFailure is InvalidOperationException{Message:"Updates are disabled in Fluent Preview."},
+                "Visual preview must refuse an update entry before trying to read a request");
         }
         finally
         {

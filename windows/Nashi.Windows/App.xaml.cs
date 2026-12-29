@@ -72,7 +72,7 @@ public partial class App:Application
             new Window{Title=minimum>620?"Nashi Constrained Layout Fixture":"Nashi Window Layout Fixture",Width=Math.Max(620,minimum),MinWidth=minimum,Height=420,Left=80,Top=90,WindowStartupLocation=WindowStartupLocation.Manual,
                 Content=new System.Windows.Controls.TextBlock{Text="Nashi window arrangement test fixture",Margin=new Thickness(30),FontSize=22}}.Show();return;
         }
-        if(e.Args.Length==2&&e.Args[0]=="--apply-update"){try{Shutdown(UpdateInstaller.Apply(e.Args[1]));}catch(Exception error){UseSavedLanguage();MessageBox.Show(L10n.Text(error.Message),L10n.Text("Nashi update could not finish"));Shutdown(1);}return;}
+        if(e.Args.Length==2&&e.Args[0]=="--apply-update"){if(PreviewLaunch.Enabled){Shutdown(0);return;}try{Shutdown(UpdateInstaller.Apply(e.Args[1]));}catch(Exception error){UseSavedLanguage();MessageBox.Show(L10n.Text(error.Message),L10n.Text("Nashi update could not finish"));Shutdown(1);}return;}
         if(e.Args.Contains("--verify-update-state")){try{ShutdownMode=ShutdownMode.OnExplicitShutdown;SmokeTests.VerifyUpdateState();Shutdown(0);}catch(Exception error){Console.Error.WriteLine(error);Shutdown(1);}return;}
         if(e.Args.Contains("--smoke-test-file-actions"))
         {
@@ -134,14 +134,14 @@ public partial class App:Application
     // Keeps the app alive after an unexpected UI error: append it to a local log and tell the user once at a time.
     private static void Report(Exception error)
     {
-        try{var directory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Nashi");Directory.CreateDirectory(directory);File.AppendAllText(Path.Combine(directory,"ui-error.txt"),$"{DateTime.Now:O}{Environment.NewLine}{error}{Environment.NewLine}{Environment.NewLine}");}
+        try{var directory=PreviewLaunch.ApplicationDataDirectory;Directory.CreateDirectory(directory);File.AppendAllText(Path.Combine(directory,"ui-error.txt"),$"{DateTime.Now:O}{Environment.NewLine}{error}{Environment.NewLine}{Environment.NewLine}");}
         catch(Exception log)when(log is IOException or UnauthorizedAccessException or System.Security.SecurityException){}
         if(reporting)return;reporting=true;try{MessageBox.Show(L10n.Text(error.Message),"Nashi",MessageBoxButton.OK,MessageBoxImage.Warning);}finally{reporting=false;}
     }
     internal static void UseSavedLanguage(Func<string>? readLanguage=null)
     {
         L10n.Language="en";
-        try{L10n.Language=readLanguage is null?new Nashi.Core.PreferencesStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Nashi")).Value.Language:readLanguage();}
+        try{L10n.Language=readLanguage is null?new Nashi.Core.PreferencesStore(PreviewLaunch.ApplicationDataDirectory).Value.Language:readLanguage();}
         catch(Exception error)when(error is IOException or UnauthorizedAccessException or System.Security.SecurityException){/* Preserve the original error dialog in English. */}
     }
     private async Task ForwardAndExit(string[] paths)
@@ -159,7 +159,7 @@ public partial class App:Application
         }
         catch(Exception error)
         {
-            var directory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Nashi");Directory.CreateDirectory(directory);File.WriteAllText(Path.Combine(directory,"update-error.txt"),error.ToString());Shutdown(1);
+            var directory=PreviewLaunch.ApplicationDataDirectory;Directory.CreateDirectory(directory);File.WriteAllText(Path.Combine(directory,"update-error.txt"),error.ToString());Shutdown(1);
         }
     }
 }

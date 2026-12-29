@@ -24,6 +24,10 @@ internal static class PreviewLaunch
     internal static string DataDirectory=>Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Nashi.FluentPreview");
 
+    // Use the same per-build directory for preferences, diagnostics and wheel audio.
+    internal static string ApplicationDataDirectory=>Enabled?DataDirectory:
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Nashi");
+
     // Preview installations must never touch the official app media, Office, or metadata tools.
     internal static string ToolsDirectory=>Enabled?Path.Combine(DataDirectory,"Tools"):
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Nashi","Tools");

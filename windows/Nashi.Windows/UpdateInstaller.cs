@@ -8,6 +8,7 @@ internal static class UpdateInstaller
     public static Version Current=>Assembly.GetExecutingAssembly().GetName().Version??new(0,7,0);
     public static void CleanupStale()
     {
+        if(PreviewLaunch.Enabled)return;
         var target=Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
         var parent=Path.GetDirectoryName(target);if(parent is null)return;
         try
@@ -54,6 +55,7 @@ internal static class UpdateInstaller
     }
     public static int Apply(string requestFile)
     {
+        if(PreviewLaunch.Enabled)throw new InvalidOperationException("Updates are disabled in Fluent Preview.");
         var request=JsonSerializer.Deserialize<InstallRequest>(File.ReadAllText(requestFile))??throw new InvalidDataException("No install request.");
         var stage=Path.GetFullPath(request.Stage);var target=Path.GetFullPath(request.Target);var payload=Path.GetFullPath(request.Payload);
         if(!Path.GetFileName(stage).StartsWith(".nashi-update-",StringComparison.Ordinal)||Path.GetDirectoryName(stage)!=Path.GetDirectoryName(target)||payload!=Path.Combine(stage,"payload")||Path.GetFullPath(requestFile)!=Path.Combine(stage,"request.json"))throw new InvalidDataException("Invalid install paths.");

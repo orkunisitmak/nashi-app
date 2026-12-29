@@ -107,6 +107,7 @@
     <Border x:Name="NashiCheckSurface" Width="18" Height="18" CornerRadius="5" VerticalAlignment="Center"
       BorderThickness="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Muted}">
       <Path x:Name="NashiCheckMark" Data="{local:FluentIcon checkmark}" Fill="#243B2B"
+        Width="12" Height="12" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
         StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed"/>
     </Border>
     <ContentPresenter Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center"

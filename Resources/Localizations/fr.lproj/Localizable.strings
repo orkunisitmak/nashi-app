@@ -1301,6 +1301,7 @@
 "GITHUB TOKEN" = "JETON GITHUB";
 "GIVE IT A LITTLE BREATHING ROOM." = "LAISSEZ-LUI UN PEU D’AIR.";
 "GLASS" = "VERRE";
+"GLOBAL DESKTOP SHORTCUTS AND TRAY INTEGRATION ARE DISABLED IN FLUENT PREVIEW." = "LES RACCOURCIS GLOBAUX DU BUREAU ET L’INTÉGRATION À LA ZONE DE NOTIFICATION SONT DÉSACTIVÉS DANS FLUENT PREVIEW.";
 "GRADIENT" = "DÉGRADÉ";
 "GRADIENT END" = "FIN DU DÉGRADÉ";
 "GRAIN" = "GRAIN";
@@ -1316,6 +1317,7 @@
 "GitHub token" = "Jeton GitHub";
 "Give it a little breathing room." = "Laissez-lui un peu d’air.";
 "Glass" = "Verre";
+"Global desktop shortcuts and tray integration are disabled in Fluent Preview." = "Les raccourcis globaux du bureau et l’intégration à la zone de notification sont désactivés dans Fluent Preview.";
 "Gradient" = "Dégradé";
 "Gradient end" = "Fin du dégradé";
 "Grain" = "Grain";
@@ -2236,6 +2238,7 @@
 "SEARCH FORMATS" = "RECHERCHER DES FORMATS";
 "SEARCH METADATA" = "RECHERCHER DANS LES MÉTADONNÉES";
 "SECONDS" = "SECONDES";
+"SEE ALL" = "VOIR TOUT";
 "SEE ALL  ↗" = "TOUT VOIR  ↗";
 "SEE ALL RECENT FILES" = "VOIR TOUS LES FICHIERS RÉCENTS";
 "SELECT / MOVE" = "SÉLECTIONNER / DÉPLACER";
@@ -2416,6 +2419,7 @@
 "Search formats" = "Rechercher des formats";
 "Search metadata" = "Rechercher dans les métadonnées";
 "Seconds" = "Secondes";
+"See all" = "Voir tout";
 "See all  ↗" = "Tout voir  ↗";
 "See all recent files" = "Voir tous les fichiers récents";
 "Select / Move" = "Sélectionner / Déplacer";
