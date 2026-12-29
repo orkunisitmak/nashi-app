@@ -2717,6 +2717,10 @@
 "The EPUB contains XML entity declarations, which are not supported." = "The EPUB contains XML entity declarations, which are not supported.";
 "The EPUB contains no readable chapters." = "The EPUB contains no readable chapters.";
 "The EPUB has no package document." = "The EPUB has no package document.";
+"The FFmpeg build set in %@ has no %@ encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again." = "The FFmpeg build set in %@ has no %@ encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again.";
+"The FFmpeg build set in %@ has no %lld encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again." = "The FFmpeg build set in %@ has no %lld encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again.";
+"The FFmpeg build set in %lld has no %@ encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again." = "The FFmpeg build set in %lld has no %@ encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again.";
+"The FFmpeg build set in %lld has no %lld encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again." = "The FFmpeg build set in %lld has no %lld encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again.";
 "The PDF contains no pages." = "The PDF contains no pages.";
 "The PDF page is too large to render at this resolution." = "The PDF page is too large to render at this resolution.";
 "The PDF password is incorrect or missing." = "The PDF password is incorrect or missing.";
@@ -2810,6 +2814,8 @@
 "The upstream server did not return a successful HTTPS download." = "The upstream server did not return a successful HTTPS download.";
 "The video has no readable dimensions." = "The video has no readable dimensions.";
 "These files have moved or were deleted." = "These files have moved or were deleted.";
+"This FFmpeg build has no %@ encoder. Install the full build with “brew install ffmpeg-full”, then try again." = "This FFmpeg build has no %@ encoder. Install the full build with “brew install ffmpeg-full”, then try again.";
+"This FFmpeg build has no %lld encoder. Install the full build with “brew install ffmpeg-full”, then try again." = "This FFmpeg build has no %lld encoder. Install the full build with “brew install ffmpeg-full”, then try again.";
 "This PDF contains accessibility tags. Metadata cleanup cannot safely preserve those features. No copy was exported." = "This PDF contains accessibility tags. Metadata cleanup cannot safely preserve those features. No copy was exported.";
 "This PDF contains custom page labels. Metadata cleanup cannot safely preserve those features. No copy was exported." = "This PDF contains custom page labels. Metadata cleanup cannot safely preserve those features. No copy was exported.";
 "This PDF contains digital signatures. Metadata cleanup cannot safely preserve those features. No copy was exported." = "This PDF contains digital signatures. Metadata cleanup cannot safely preserve those features. No copy was exported.";

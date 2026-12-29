@@ -18,6 +18,77 @@ final class ToolSetupTests:XCTestCase {
         XCTAssertFalse(Dependencies.systemExecutablePaths("ffmpeg", home: home)
             .contains("/fixture/home/.deno/bin/deno"))
     }
+    // Homebrew's regular ffmpeg has no libwebp or libvorbis. ffmpeg-full has both but is keg-only,
+    // so it is never linked into bin and has to be found before the regular build.
+    func testFullHomebrewFFmpegIsFoundBeforeTheRegularBuild() throws {
+        let home = URL(fileURLWithPath: "/fixture/home")
+        for name in ["ffmpeg", "ffprobe"] {
+            let paths = Dependencies.systemExecutablePaths(name, home: home)
+            for prefix in ["/opt/homebrew", "/usr/local"] {
+                let full = try XCTUnwrap(paths.firstIndex(of: "\(prefix)/opt/ffmpeg-full/bin/\(name)"))
+                XCTAssertLessThan(full, try XCTUnwrap(paths.firstIndex(of: "\(prefix)/bin/\(name)")))
+            }
+        }
+        XCTAssertFalse(Dependencies.systemExecutablePaths("deno", home: home).contains { $0.contains("ffmpeg-full") })
+    }
+
+    func testMissingFFmpegEncoderNamesTheBuildThatHasIt() throws {
+        try temporary { root in
+            func failure(_ tool: String, _ diagnostic: String) throws -> String {
+                let file = root.appendingPathComponent(tool)
+                try Data("#!/bin/sh\ncat >&2 <<'END'\n\(diagnostic)\nEND\nexit 8\n".utf8).write(to: file)
+                try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
+                do { _ = try ProcessRunner.run(file, []) } catch { return error.localizedDescription }
+                XCTFail("\(tool) should have failed"); return ""
+            }
+            for encoder in ["libwebp", "libvorbis"] {
+                let diagnostic = "[vost#0:0 @ 0x1] Unknown encoder '\(encoder)'\nError opening output files: Encoder not found"
+                let message = try failure("ffmpeg", diagnostic)
+                XCTAssertEqual(message, "This FFmpeg build has no \(encoder) encoder. Install the full build with “brew install ffmpeg-full”, then try again.")
+                for language in ["tr", "fr"] {
+                    let translated = AppLocalization.text(message, language: language)
+                    XCTAssertNotEqual(translated, message)
+                    XCTAssertTrue(translated.contains(encoder) && translated.contains("brew install ffmpeg-full"), translated)
+                }
+                XCTAssertEqual(try failure("other", diagnostic), diagnostic)
+            }
+            // MediaEngine retries this Vorbis failure by its original text.
+            let setup = "[libvorbis @ 0x1] encoder setup failed"
+            XCTAssertEqual(try failure("ffmpeg", setup), setup)
+        }
+    }
+
+    // An FFmpeg set by hand is used before ffmpeg-full, so the message has to name the variable to change.
+    func testMissingEncoderInAnOverriddenFFmpegNamesTheVariable() throws {
+        let variables = ["NASHI_FFMPEG", "TANGERINE_FFMPEG"]
+        let saved = variables.map { ProcessInfo.processInfo.environment[$0] }
+        defer { for (name, value) in zip(variables, saved) { if let value { setenv(name, value, 1) } else { unsetenv(name) } } }
+        try temporary { root in
+            let file = root.appendingPathComponent("ffmpeg")
+            try Data("#!/bin/sh\necho \"Unknown encoder 'libwebp'\" >&2\nexit 8\n".utf8).write(to: file)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
+            func failure() throws -> String {
+                do { _ = try ProcessRunner.run(file, []) } catch { return error.localizedDescription }
+                XCTFail("ffmpeg should have failed"); return ""
+            }
+            for variable in variables {
+                variables.forEach { unsetenv($0) }
+                setenv(variable, file.path, 1)
+                XCTAssertEqual(try Dependencies.executable("ffmpeg").path, file.path)
+                let message = try failure()
+                XCTAssertEqual(message, "The FFmpeg build set in \(variable) has no libwebp encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again.")
+                for language in ["tr", "fr"] {
+                    let translated = AppLocalization.text(message, language: language)
+                    XCTAssertNotEqual(translated, message)
+                    XCTAssertTrue(translated.contains(variable) && translated.contains("libwebp"), translated)
+                }
+                // Another build is in use, so the variable is not to blame.
+                setenv(variable, root.appendingPathComponent("other").path, 1)
+                XCTAssertTrue(try failure().contains("brew install ffmpeg-full"))
+            }
+        }
+    }
+
     func testEmptyExecutableCannotReportReady() throws {
         try temporary { root in
             let name="nashi_setup_fixture_"+UUID().uuidString.replacingOccurrences(of:"-",with:""),file=root.appendingPathComponent("tool")

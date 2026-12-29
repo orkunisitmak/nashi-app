@@ -95,9 +95,22 @@ public enum ProcessRunner {
         try token.check()
         guard process.terminationStatus == 0 else {
             let diagnostic = String(decoding: captured.errors.suffix(6000), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+            if executable.lastPathComponent == "ffmpeg", let encoder = missingEncoder(diagnostic) {
+                // The override wins over every other build, so installing ffmpeg-full alone would change nothing.
+                if let override = Dependencies.override("ffmpeg"), override.path == executable.path {
+                    throw NashiError.failed("The FFmpeg build set in \(override.variable) has no \(encoder) encoder. Point it to a full build, such as Homebrew’s ffmpeg-full, then try again.")
+                }
+                throw NashiError.failed("This FFmpeg build has no \(encoder) encoder. Install the full build with “brew install ffmpeg-full”, then try again.")
+            }
             throw NashiError.failed(diagnostic.isEmpty ? "\(executable.lastPathComponent) exited with code \(process.terminationStatus)." : diagnostic)
         }
         return ProcessResult(output: captured.output, errorOutput: captured.errors)
+    }
+    /// Homebrew's regular ffmpeg leaves out libwebp and libvorbis, so WebP and OGG exports stop here.
+    private static func missingEncoder(_ diagnostic: String) -> String? {
+        guard let start = diagnostic.range(of: "Unknown encoder '"),
+              let end = diagnostic[start.upperBound...].firstIndex(of: "'") else { return nil }
+        return String(diagnostic[start.upperBound..<end])
     }
     private final class Capture: @unchecked Sendable { var output=Data(); var errors=Data() }
 
@@ -120,16 +133,26 @@ public enum Dependencies {
 
     static func systemExecutablePaths(_ name: String, home: URL) -> [String] {
         var paths = ["/opt/homebrew/bin/\(name)", "/usr/local/bin/\(name)", "/opt/local/bin/\(name)", "/usr/bin/\(name)"]
+        // Homebrew never links the keg-only ffmpeg-full into bin. Prefer it: the regular ffmpeg lacks libwebp and libvorbis.
+        if ["ffmpeg", "ffprobe"].contains(name) {
+            paths = ["/opt/homebrew", "/usr/local"].map { "\($0)/opt/ffmpeg-full/bin/\(name)" } + paths
+        }
         if name == "deno" {
             paths.append(home.appendingPathComponent(".deno/bin/deno").path)
         }
         return paths
     }
+    /// The path an environment variable sets for a tool, and that variable's name.
+    static func override(_ name: String) -> (variable: String, path: String)? {
+        for variable in ["NASHI_" + name.uppercased(), "TANGERINE_" + name.uppercased()] {
+            if let path = ProcessInfo.processInfo.environment[variable] { return (variable, path) }
+        }
+        return nil
+    }
     public static func executable(_ name: String) throws -> URL {
         let fm = FileManager.default
-        let variable = "NASHI_" + name.uppercased()
         var paths: [String] = []
-        if let override = ProcessInfo.processInfo.environment[variable] ?? ProcessInfo.processInfo.environment["TANGERINE_"+name.uppercased()] { paths.append(override) }
+        if let override = override(name) { paths.append(override.path) }
         if let resource = Bundle.main.resourceURL {
             paths.append(resource.appendingPathComponent("Tools/\(name)").path)
             if name == "exiftool" { paths.append(resource.appendingPathComponent("Tools/ExifTool/exiftool").path) }
