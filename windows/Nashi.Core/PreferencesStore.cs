@@ -41,7 +41,7 @@ public sealed class PreferencesStore
         try
         {
             if(new FileInfo(file).Length>1_000_000)throw new InvalidDataException("Preferences are too large.");
-            Value=JsonSerializer.Deserialize<Preferences>(File.ReadAllText(file))??throw new InvalidDataException("Preferences are empty.");
+            Value=JsonSerializer.Deserialize<Preferences>(AtomicFile.ReadAllText(file))??throw new InvalidDataException("Preferences are empty.");
             Value=Value with{Language=AppLocalization.Normalize(Value.Language),HiddenWheelFormats=Value.HiddenWheelFormats??[],HiddenWheelTools=Value.HiddenWheelTools??[],HiddenWheelActions=Value.HiddenWheelActions??[]};Validate(Value);
         }
         catch(Exception error)when(error is JsonException or InvalidDataException or ArgumentException or NotSupportedException)

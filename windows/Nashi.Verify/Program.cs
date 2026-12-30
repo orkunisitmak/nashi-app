@@ -123,6 +123,17 @@ try
         PreferencesStore lockedSettings;using(new FileStream(Path.Combine(lockedSettingsDirectory,"preferences.json"),FileMode.Open,FileAccess.ReadWrite,FileShare.None))lockedSettings=new PreferencesStore(lockedSettingsDirectory);
         Check(lockedSettings.RecoveryNotice is not null&&lockedSettings.Value.Language=="en","Locked settings were not reported");lockedSettings.Save(lockedSettings.Value);
         Check(Directory.GetFiles(lockedSettingsDirectory,"preferences.json.recovered-*").Any(f=>File.ReadAllText(f).Contains("\"tr\"",StringComparison.Ordinal)),"Saving after a locked start replaced the user's settings without a copy");
+        // A brief lock at startup goes unnoticed. After a longer one the next change is added to the saved history, never written over it.
+        void HoldBriefly(string file,Action open){var held=new FileStream(file,FileMode.Open,FileAccess.ReadWrite,FileShare.None);var release=Task.Run(async()=>{await Task.Delay(250);held.Dispose();});open();release.Wait();}
+        firstSettings.Save(firstSettings.Value with{Language="tr"});PreferencesStore? brieflyLocked=null;HoldBriefly(Path.Combine(lockedSettingsDirectory,"preferences.json"),()=>brieflyLocked=new PreferencesStore(lockedSettingsDirectory));
+        Check(brieflyLocked!.RecoveryNotice is null&&brieflyLocked.Value.Language=="tr","A brief lock at startup reset the user's settings");
+        var lockedHistoryDirectory=Path.Combine(root,"Locked history");var lockedHistoryFile=Path.Combine(lockedHistoryDirectory,"library.json");var firstHistory=new LibraryStore(lockedHistoryDirectory);firstHistory.Record("First",[leanItem]);firstHistory.Record("Second",[leanItem]);firstHistory.SetAppearance("dark");
+        LibraryStore lockedHistory;var refused=false;
+        using(new FileStream(lockedHistoryFile,FileMode.Open,FileAccess.ReadWrite,FileShare.None)){lockedHistory=new LibraryStore(lockedHistoryDirectory);try{lockedHistory.Record("Too early",[leanItem]);}catch(IOException){refused=true;}}
+        Check(lockedHistory.RecoveryNotice is not null&&refused&&lockedHistory.Entries.Count==0,"History locked at startup was not reported or was written over");
+        lockedHistory.Record("Third",[leanItem]);var savedHistory=new LibraryStore(lockedHistoryDirectory);
+        Check(savedHistory.Entries.Select(e=>e.Action).SequenceEqual(["Third","Second","First"])&&savedHistory.Appearance=="dark"&&lockedHistory.Entries.Count==3,"The first change after a locked start replaced the saved history");
+        LibraryStore? brieflyHeld=null;HoldBriefly(lockedHistoryFile,()=>brieflyHeld=new LibraryStore(lockedHistoryDirectory));Check(brieflyHeld!.RecoveryNotice is null&&brieflyHeld.Entries.Count==3,"A brief lock at startup hid the history");
         File.Delete(leanItem);
     }
     var orphanDirectory=Path.Combine(root,"Preferences startup recovery");Directory.CreateDirectory(orphanDirectory);var orphanFile=Path.Combine(orphanDirectory,"preferences.json");File.WriteAllText(orphanFile+"."+Guid.NewGuid().ToString("N")+".tmp",System.Text.Json.JsonSerializer.Serialize(new Preferences()));new PreferencesStore(orphanDirectory);Check(File.Exists(orphanFile)&&new PreferencesStore(orphanDirectory).Value.Language=="en","Atomic preferences startup recovery failed");
