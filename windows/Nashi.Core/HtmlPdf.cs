@@ -29,15 +29,17 @@ public static class HtmlPdf
     }
     public static async Task PrintAsync(string browser,string input,string output,CancellationToken token)
     {
-        var folder=Path.GetDirectoryName(Path.GetFullPath(input))!;
+        var folder=Path.GetDirectoryName(Path.GetFullPath(input))!;var name=Path.GetFileName(input);
+        // A page the server cannot serve would print the 404 page as a valid PDF, so the caller falls back instead.
+        if(Resolve(folder,"/"+Uri.EscapeDataString(name)) is null)throw new InvalidDataException("The page cannot be served from its folder.");
         var profile=Path.Combine(Path.GetTempPath(),"Nashi-Print-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(profile);
         var listener=new TcpListener(IPAddress.Loopback,0);listener.Start();
         using var stop=CancellationTokenSource.CreateLinkedTokenSource(token);
         try
         {
             var port=((IPEndPoint)listener.LocalEndpoint).Port;
-            var serving=ServeAsync(listener,folder,stop.Token);
-            var page=$"http://127.0.0.1:{port}/"+Uri.EscapeDataString(Path.GetFileName(input));
+            var request=new PageRequest(name);var serving=ServeAsync(listener,folder,request,stop.Token);
+            var page=$"http://127.0.0.1:{port}/"+Uri.EscapeDataString(name);
             using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);timeout.CancelAfter(TimeSpan.FromSeconds(90));
             try
             {
@@ -48,6 +50,7 @@ public static class HtmlPdf
             }
             catch(OperationCanceledException)when(!token.IsCancellationRequested){throw new TimeoutException("The page took too long to print.");}
             stop.Cancel();try{await serving;}catch(OperationCanceledException){}catch(ObjectDisposedException){}catch(SocketException){}
+            if(!request.Delivered)throw new InvalidDataException("The browser could not load the page.");
             if(!File.Exists(output)||new FileInfo(output).Length<5)throw new InvalidDataException("The browser did not produce a PDF.");
             using(var check=File.OpenRead(output)){var head=new byte[5];if(await check.ReadAsync(head,token)<5||Encoding.ASCII.GetString(head)!="%PDF-")throw new InvalidDataException("The browser did not produce a PDF.");}
         }
@@ -57,18 +60,28 @@ public static class HtmlPdf
             for(var attempt=0;attempt<5&&Directory.Exists(profile);attempt++){try{Directory.Delete(profile,true);}catch(IOException){await Task.Delay(200,CancellationToken.None);}catch(UnauthorizedAccessException){await Task.Delay(200,CancellationToken.None);}}
         }
     }
-    private static async Task ServeAsync(TcpListener listener,string folder,CancellationToken token)
+    /// Notes whether the page itself was sent, so a browser error page (a 404, a dropped connection) is not printed as the page.
+    private sealed class PageRequest(string name)
+    {
+        private volatile bool delivered;public bool Delivered=>delivered;
+        public void Sent(string target)
+        {
+            string path;try{path=Uri.UnescapeDataString(target.Split('?','#')[0]);}catch(UriFormatException){return;}
+            if(string.Equals(path,"/"+name,OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal))delivered=true;
+        }
+    }
+    private static async Task ServeAsync(TcpListener listener,string folder,PageRequest page,CancellationToken token)
     {
         var clients=new List<Task>();
         while(!token.IsCancellationRequested)
         {
             TcpClient client;
             try{client=await listener.AcceptTcpClientAsync(token);}catch(OperationCanceledException){break;}catch(ObjectDisposedException){break;}catch(SocketException){break;}
-            clients.Add(Task.Run(async()=>{using(client){try{await RespondAsync(client.GetStream(),folder,token);}catch(IOException){}catch(UnauthorizedAccessException){}catch(OperationCanceledException){}catch(SocketException){}}},CancellationToken.None));
+            clients.Add(Task.Run(async()=>{using(client){try{await RespondAsync(client.GetStream(),folder,page,token);}catch(IOException){}catch(UnauthorizedAccessException){}catch(OperationCanceledException){}catch(SocketException){}}},CancellationToken.None));
         }
         await Task.WhenAll(clients);
     }
-    private static async Task RespondAsync(NetworkStream stream,string folder,CancellationToken token)
+    private static async Task RespondAsync(NetworkStream stream,string folder,PageRequest page,CancellationToken token)
     {
         // A request line and its headers are small: a client that sends too much, or stalls, is dropped.
         using var limit=CancellationTokenSource.CreateLinkedTokenSource(token);limit.CancelAfter(TimeSpan.FromSeconds(15));
@@ -81,6 +94,7 @@ public static class HtmlPdf
         // Files are streamed, so large page assets never sit in memory whole.
         await using var body=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read,81920,FileOptions.Asynchronous|FileOptions.SequentialScan);
         await WriteAsync(stream,"200 OK",ContentType(file),body,token,parts[0]=="HEAD");
+        if(parts[0]=="GET")page.Sent(parts[1]);
     }
     private const int MaxHeaderLine=8192;
     /// One CRLF- or LF-terminated line, or null when the connection ends first or the line is too long.
@@ -96,6 +110,7 @@ public static class HtmlPdf
         }
     }
     /// A request path maps only to an existing regular file inside the page's folder: no traversal, links or devices.
+    /// Symbolic links and junctions are refused; other reparse points, such as OneDrive placeholders, are ordinary files.
     internal static string? Resolve(string folder,string target)
     {
         var path=target.Split('?','#')[0];if(!path.StartsWith('/'))return null;
@@ -106,8 +121,8 @@ public static class HtmlPdf
         if(!full.StartsWith(root,OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal))return null;
         try
         {
-            var info=new FileInfo(full);if(!info.Exists||(info.Attributes&(FileAttributes.ReparsePoint|FileAttributes.Device|FileAttributes.Directory))!=0||info.Length>200_000_000)return null;
-            for(var parent=info.Directory;parent is not null&&parent.FullName.Length>=root.Length-1;parent=parent.Parent)if((parent.Attributes&FileAttributes.ReparsePoint)!=0)return null;
+            var info=new FileInfo(full);if(!info.Exists||(info.Attributes&(FileAttributes.Device|FileAttributes.Directory))!=0||SafePaths.IsLink(full)||info.Length>200_000_000)return null;
+            for(var parent=info.Directory;parent is not null&&parent.FullName.Length>=root.Length-1;parent=parent.Parent)if(SafePaths.IsLink(parent.FullName))return null;
         }
         catch(IOException){return null;}catch(UnauthorizedAccessException){return null;}
         return full;
