@@ -22,6 +22,8 @@ public sealed class LibraryStore
     // Set when library.json exists but could not be read, or was damaged and could not be copied aside. The next change reads it
     // again first, so it is added to the saved history instead of replacing it.
     private bool unread;
+    /// Raised when a change could read the history that was unavailable at startup, so the open window can show it.
+    public event Action? Reloaded;
     private string FilePath=>Path.Combine(DirectoryPath,"library.json");
     private sealed record State(string Appearance,List<LibraryEntry> Entries,bool WindowManagementEnabled=true);
     public LibraryStore(string? directory=null)
@@ -81,6 +83,7 @@ public sealed class LibraryStore
         {
             unread=false;if(File.Exists(FilePath))Load();
             if(unread)throw new IOException(RecoveryNotice);
+            Reloaded?.Invoke();
         }
         var next=change(state);
         AtomicFile.WriteAllText(FilePath,JsonSerializer.Serialize(next));state=next;

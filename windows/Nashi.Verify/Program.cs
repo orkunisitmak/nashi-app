@@ -131,7 +131,7 @@ try
         LibraryStore lockedHistory;var refused=false;
         using(new FileStream(lockedHistoryFile,FileMode.Open,FileAccess.ReadWrite,FileShare.None)){lockedHistory=new LibraryStore(lockedHistoryDirectory);try{lockedHistory.Record("Too early",[leanItem]);}catch(IOException){refused=true;}}
         Check(lockedHistory.RecoveryNotice is not null&&refused&&lockedHistory.Entries.Count==0,"History locked at startup was not reported or was written over");
-        lockedHistory.Record("Third",[leanItem]);var savedHistory=new LibraryStore(lockedHistoryDirectory);
+        var reloaded=-1;lockedHistory.Reloaded+=()=>reloaded=lockedHistory.Entries.Count;lockedHistory.Record("Third",[leanItem]);lockedHistory.SetAppearance("dark");Check(reloaded==2,"History read after a locked start was not announced");var savedHistory=new LibraryStore(lockedHistoryDirectory);
         Check(savedHistory.Entries.Select(e=>e.Action).SequenceEqual(["Third","Second","First"])&&savedHistory.Appearance=="dark"&&lockedHistory.Entries.Count==3,"The first change after a locked start replaced the saved history");
         LibraryStore? brieflyHeld=null;HoldBriefly(lockedHistoryFile,()=>brieflyHeld=new LibraryStore(lockedHistoryDirectory));Check(brieflyHeld!.RecoveryNotice is null&&brieflyHeld.Entries.Count==3,"A brief lock at startup hid the history");
         File.Delete(leanItem);
