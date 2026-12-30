@@ -21,12 +21,15 @@ public sealed class OfficeRuntime(string root)
         catch(Exception error)when(error is IOException or UnauthorizedAccessException){}
         return !File.Exists(loader);
     }
-    public string? Executable{get{var managed=Path.Combine(root,"office-26.8.1");var safe=!Directory.Exists(managed)||DisablePythonLoader(managed);return Candidates(safe).FirstOrDefault(ToolInstallation.UsableFile);}}
+    private const string Version="26.8.4";
+    // A runtime set up before the pin moved keeps working; setup only downloads Version.
+    private static readonly string[] InstalledVersions=[Version,"26.8.1"];
+    public string? Executable{get{var safe=InstalledVersions.Select(version=>Path.Combine(root,"office-"+version)).Where(Directory.Exists).Aggregate(true,(all,managed)=>DisablePythonLoader(managed)&&all);return Candidates(safe).FirstOrDefault(ToolInstallation.UsableFile);}}
     // If the loader cannot be disabled, prefer a LibreOffice under Program Files. The private runtime
     // is then the last resort, and the 5-minute conversion limit still applies.
     private string[] Candidates(bool privateRuntimeSafe)
     {
-        string[] managed=[Path.Combine(root,"office-26.8.1","program","soffice.com"),Path.Combine(root,"office-26.8.1","program","soffice.exe")];
+        string[] managed=[..InstalledVersions.SelectMany(version=>new[]{Path.Combine(root,"office-"+version,"program","soffice.com"),Path.Combine(root,"office-"+version,"program","soffice.exe")})];
         var programFiles=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"LibreOffice","program");
         string[] installed=[Path.Combine(programFiles,"soffice.com"),Path.Combine(programFiles,"soffice.exe")];
         return privateRuntimeSafe?[..managed,..installed]:[..installed,..managed];
@@ -36,12 +39,12 @@ public sealed class OfficeRuntime(string root)
         if(Executable is not null)return;Directory.CreateDirectory(root);var stage=Path.Combine(root,".office-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(stage);
         try
         {
-            var msi=Path.Combine(stage,"office.msi");var sources=new[]{new Uri("https://downloadarchive.documentfoundation.org/libreoffice/old/26.8.1.1/win/x86_64/LibreOffice_26.8.1.1_Win_x86-64.msi"),new Uri("https://download.documentfoundation.org/libreoffice/stable/26.8.1/win/x86_64/LibreOffice_26.8.1_Win_x86-64.msi")};await VerifiedDownload.FetchAnyAsync(sources,msi,600L*1024*1024,p=>progress?.Report(new(p*.75,"Downloading LibreOffice 26.8.1…")),token,file=>{using var stream=File.OpenRead(file);return Convert.ToHexString(SHA256.HashData(stream)).Equals("c6298b10cfa1748bcbedad94c62ce771e240e5021bfd6d7a967cd571b04b5312",StringComparison.OrdinalIgnoreCase);});
+            var msi=Path.Combine(stage,"office.msi");var sources=new[]{new Uri("https://download.documentfoundation.org/libreoffice/stable/26.8.4/win/x86_64/LibreOffice_26.8.4_Win_x86-64.msi"),new Uri("https://downloadarchive.documentfoundation.org/libreoffice/old/26.8.4.1/win/x86_64/LibreOffice_26.8.4.1_Win_x86-64.msi")};await VerifiedDownload.FetchAnyAsync(sources,msi,600L*1024*1024,p=>progress?.Report(new(p*.75,"Downloading LibreOffice 26.8.4…")),token,file=>{using var stream=File.OpenRead(file);return Convert.ToHexString(SHA256.HashData(stream)).Equals("ee44cbdb322e78eb730ccc4f6a3363443f71918b8ac7970dd3297a44da4588db",StringComparison.OrdinalIgnoreCase);});
             var content=Path.Combine(stage,"content");Directory.CreateDirectory(content);await Task.Run(()=>MsiImage.Extract(msi,content,progress,token),token);
             var executable=Directory.GetFiles(content,"soffice.exe",SearchOption.AllDirectories).Single(p=>Path.GetFileName(Path.GetDirectoryName(p))=="program");var application=Directory.GetParent(Path.GetDirectoryName(executable)!)!.FullName;
             var runtimes=Path.Combine(content,".native-runtime");if(Directory.Exists(runtimes))foreach(var dll in Directory.EnumerateFiles(runtimes,"*.dll"))File.Copy(dll,Path.Combine(application,"program",Path.GetFileName(dll)),true);
             DisablePythonLoader(application);
-            token.ThrowIfCancellationRequested();ToolInstallation.Publish(application,Path.Combine(root,"office-26.8.1"),p=>ToolInstallation.UsableFile(Path.Combine(p,"program","soffice.exe")));progress?.Report(new(1,"Office tools ready"));
+            token.ThrowIfCancellationRequested();ToolInstallation.Publish(application,Path.Combine(root,"office-"+Version),p=>ToolInstallation.UsableFile(Path.Combine(p,"program","soffice.exe")));progress?.Report(new(1,"Office tools ready"));
         }
         finally{AtomicFile.TryDeleteDirectory(stage);}
     }

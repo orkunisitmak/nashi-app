@@ -155,9 +155,14 @@ final class ToolSetupTests:XCTestCase {
             XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath:root.path).filter{$0.hasPrefix(".previous-")},[])
         }
     }
-    func testOfficeDownloadPrefersPermanentArchiveThenStable() {
-        XCTAssertEqual(ExternalToolSetup.officeSources.map{$0.host},["downloadarchive.documentfoundation.org","download.documentfoundation.org"])
-        XCTAssertTrue(ExternalToolSetup.officeSources.allSatisfy{$0.scheme == "https" && $0.pathExtension == "dmg" && $0.path.contains("/mac/aarch64/")})
+    func testOfficeDownloadPrefersStableThenPermanentArchive() {
+        XCTAssertEqual(ExternalToolSetup.officeSources.map{$0.host},["download.documentfoundation.org","downloadarchive.documentfoundation.org"])
+        XCTAssertTrue(ExternalToolSetup.officeSources.allSatisfy{$0.scheme == "https" && $0.pathExtension == "dmg" && $0.path.contains("/mac/aarch64/") && $0.lastPathComponent.hasPrefix("LibreOffice_\(ExternalToolSetup.officeVersion)")})
+    }
+    func testOfficeRuntimeOfEarlierPinStaysUsable() {
+        // Moving the pin must not send people who already set up office tools through a new download.
+        XCTAssertEqual(ExternalToolSetup.officeInstalledVersions.first,ExternalToolSetup.officeVersion)
+        XCTAssertTrue(ExternalToolSetup.officeInstalledVersions.contains("26.8.1"))
     }
     func testDownloadSourcesFallBackInOrderAndStopAtFirstSuccess() async throws {
         var tried:[Int]=[]

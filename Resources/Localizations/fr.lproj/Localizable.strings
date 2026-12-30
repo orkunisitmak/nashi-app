@@ -903,7 +903,7 @@
 "DOWNLOAD IMAGES" = "TÉLÉCHARGER LES IMAGES";
 "DOWNLOAD IMAGE…" = "TÉLÉCHARGER L’IMAGE…";
 "DOWNLOAD IS LARGER THAN THE SUPPORTED LIMIT." = "LE TÉLÉCHARGEMENT DÉPASSE LA LIMITE PRISE EN CHARGE.";
-"DOWNLOAD LIBREOFFICE 26.8.1 (~360 MB) FROM THE DOCUMENT FOUNDATION? ITS SHA-256 IS CHECKED, THEN THE PACKAGE IS EXTRACTED INTO NASHI’S USER TOOLS FOLDER. NO ADMINISTRATOR PASSWORD OR OFFICE SUBSCRIPTION IS NEEDED. LIBREOFFICE RETAINS ITS UPSTREAM LICENSES." = "TÉLÉCHARGER LIBREOFFICE 26.8.1 (~360 MO) DEPUIS THE DOCUMENT FOUNDATION ? SON SHA-256 EST VÉRIFIÉ, PUIS LE PAQUET EST EXTRAIT DANS LE DOSSIER D’OUTILS UTILISATEUR DE NASHI. AUCUN MOT DE PASSE ADMINISTRATEUR NI ABONNEMENT OFFICE N’EST NÉCESSAIRE. LIBREOFFICE CONSERVE SES LICENCES AMONT.";
+"DOWNLOAD LIBREOFFICE 26.8.4 (~360 MB) FROM THE DOCUMENT FOUNDATION? ITS SHA-256 IS CHECKED, THEN THE PACKAGE IS EXTRACTED INTO NASHI’S USER TOOLS FOLDER. NO ADMINISTRATOR PASSWORD OR OFFICE SUBSCRIPTION IS NEEDED. LIBREOFFICE RETAINS ITS UPSTREAM LICENSES." = "TÉLÉCHARGER LIBREOFFICE 26.8.4 (~360 MO) DEPUIS THE DOCUMENT FOUNDATION ? SON SHA-256 EST VÉRIFIÉ, PUIS LE PAQUET EST EXTRAIT DANS LE DOSSIER D’OUTILS UTILISATEUR DE NASHI. AUCUN MOT DE PASSE ADMINISTRATEUR NI ABONNEMENT OFFICE N’EST NÉCESSAIRE. LIBREOFFICE CONSERVE SES LICENCES AMONT.";
 "DOWNLOAD LINK…" = "TÉLÉCHARGER LE LIEN…";
 "DOWNLOAD MEDIA TOOLS" = "TÉLÉCHARGER LES OUTILS MULTIMÉDIAS";
 "DOWNLOAD MISSING TOOLS" = "TÉLÉCHARGER LES OUTILS MANQUANTS";
@@ -918,7 +918,7 @@
 "DOWNLOAD VIDEO" = "TÉLÉCHARGER LA VIDÉO";
 "DOWNLOAD VIDEO…" = "TÉLÉCHARGER LA VIDÉO…";
 "DOWNLOAD ↗" = "TÉLÉCHARGER ↗";
-"DOWNLOADING LIBREOFFICE 26.8.1…" = "TÉLÉCHARGEMENT DE LIBREOFFICE 26.8.1…";
+"DOWNLOADING LIBREOFFICE 26.8.4…" = "TÉLÉCHARGEMENT DE LIBREOFFICE 26.8.4…";
 "DOWNLOADING MEDIA…" = "TÉLÉCHARGEMENT DU MÉDIA…";
 "DOWNLOADING…" = "TÉLÉCHARGEMENT…";
 "DOWNLOAD…" = "TÉLÉCHARGER…";
@@ -982,7 +982,7 @@
 "Download FFmpeg (~180 MB), yt-dlp and Deno directly from their official GitHub releases? SHA-256 hashes are verified before use. FFmpeg is GPL; the other upstream licenses and source links are listed on our Features page. No administrator password is needed." = "Télécharger FFmpeg (~180 Mo), yt-dlp et Deno directement depuis leurs versions officielles sur GitHub ? Les empreintes SHA-256 sont vérifiées avant utilisation. FFmpeg est sous licence GPL ; les autres licences amont et les liens vers les sources figurent sur notre page des fonctionnalités. Aucun mot de passe administrateur n’est nécessaire.";
 "Download Image" = "Télécharger l’image";
 "Download Images" = "Télécharger les images";
-"Download LibreOffice 26.8.1 (~360 MB) from The Document Foundation? Its SHA-256 is checked, then the package is extracted into Nashi’s user tools folder. No administrator password or Office subscription is needed. LibreOffice retains its upstream licenses." = "Télécharger LibreOffice 26.8.1 (~360 Mo) depuis The Document Foundation ? Son SHA-256 est vérifié, puis le paquet est extrait dans le dossier d’outils utilisateur de Nashi. Aucun mot de passe administrateur ni abonnement Office n’est nécessaire. LibreOffice conserve ses licences amont.";
+"Download LibreOffice 26.8.4 (~360 MB) from The Document Foundation? Its SHA-256 is checked, then the package is extracted into Nashi’s user tools folder. No administrator password or Office subscription is needed. LibreOffice retains its upstream licenses." = "Télécharger LibreOffice 26.8.4 (~360 Mo) depuis The Document Foundation ? Son SHA-256 est vérifié, puis le paquet est extrait dans le dossier d’outils utilisateur de Nashi. Aucun mot de passe administrateur ni abonnement Office n’est nécessaire. LibreOffice conserve ses licences amont.";
 "Download Link…" = "Télécharger le lien…";
 "Download MP3" = "Télécharger en MP3";
 "Download Thumbnail" = "Télécharger la miniature";
@@ -1013,7 +1013,7 @@
 "Download, verify and install Nashi %lld? The app will restart. No account or token is needed." = "Télécharger, vérifier et installer Nashi %lld ? L’app redémarrera. Aucun compte ni jeton n’est nécessaire.";
 "Downloading %@…" = "Téléchargement de %@…";
 "Downloading %lld…" = "Téléchargement de %lld…";
-"Downloading LibreOffice 26.8.1…" = "Téléchargement de LibreOffice 26.8.1…";
+"Downloading LibreOffice 26.8.4…" = "Téléchargement de LibreOffice 26.8.4…";
 "Downloading Nashi %@…" = "Téléchargement de Nashi %@…";
 "Downloading Nashi %lld…" = "Téléchargement de Nashi %lld…";
 "Downloading media…" = "Téléchargement du média…";
@@ -1466,8 +1466,8 @@
 "LIBRARY" = "BIBLIOTHÈQUE";
 "LIBRARY HISTORY COULD NOT BE SAVED." = "L’HISTORIQUE DE LA BIBLIOTHÈQUE N’A PAS PU ÊTRE ENREGISTRÉ.";
 "LIBRARY IS TOO LARGE." = "LA BIBLIOTHÈQUE EST TROP VOLUMINEUSE.";
-"LIBREOFFICE 26.8.1 ENABLES OFFICE DOCUMENT CONVERSIONS. A 285 MB DOWNLOAD; ABOUT 1 GB INSTALLED. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES." = "LIBREOFFICE 26.8.1 PERMET LES CONVERSIONS DE DOCUMENTS OFFICE. TÉLÉCHARGEMENT DE 285 MO ; ENVIRON 1 GO UNE FOIS INSTALLÉ. MPL 2.0 ET LES LICENCES TIERCES INCLUSES.";
-"LIBREOFFICE 26.8.1 ENABLES OFFICE DOCUMENT CONVERSIONS. APPROXIMATELY 360 MB TO DOWNLOAD. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES." = "LIBREOFFICE 26.8.1 PERMET LES CONVERSIONS DE DOCUMENTS OFFICE. ENVIRON 360 MO À TÉLÉCHARGER. MPL 2.0 ET LES LICENCES TIERCES INCLUSES.";
+"LIBREOFFICE 26.8.4 ENABLES OFFICE DOCUMENT CONVERSIONS. A 290 MB DOWNLOAD; ABOUT 1 GB INSTALLED. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES." = "LIBREOFFICE 26.8.4 PERMET LES CONVERSIONS DE DOCUMENTS OFFICE. TÉLÉCHARGEMENT DE 285 MO ; ENVIRON 1 GO UNE FOIS INSTALLÉ. MPL 2.0 ET LES LICENCES TIERCES INCLUSES.";
+"LIBREOFFICE 26.8.4 ENABLES OFFICE DOCUMENT CONVERSIONS. APPROXIMATELY 360 MB TO DOWNLOAD. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES." = "LIBREOFFICE 26.8.4 PERMET LES CONVERSIONS DE DOCUMENTS OFFICE. ENVIRON 360 MO À TÉLÉCHARGER. MPL 2.0 ET LES LICENCES TIERCES INCLUSES.";
 "LIGHT" = "CLAIR";
 "LIGHTING" = "ÉCLAIRAGE";
 "LINE" = "LIGNE";
@@ -1499,8 +1499,8 @@
 "Library" = "Bibliothèque";
 "Library history could not be saved." = "L’historique de la bibliothèque n’a pas pu être enregistré.";
 "Library is too large." = "La bibliothèque est trop volumineuse.";
-"LibreOffice 26.8.1 enables Office document conversions. A 285 MB download; about 1 GB installed. MPL 2.0 and its included third-party licenses." = "LibreOffice 26.8.1 permet les conversions de documents Office. Téléchargement de 285 Mo ; environ 1 Go une fois installé. MPL 2.0 et les licences tierces incluses.";
-"LibreOffice 26.8.1 enables Office document conversions. Approximately 360 MB to download. MPL 2.0 and its included third-party licenses." = "LibreOffice 26.8.1 permet les conversions de documents Office. Environ 360 Mo à télécharger. MPL 2.0 et les licences tierces incluses.";
+"LibreOffice 26.8.4 enables Office document conversions. A 290 MB download; about 1 GB installed. MPL 2.0 and its included third-party licenses." = "LibreOffice 26.8.4 permet les conversions de documents Office. Téléchargement de 285 Mo ; environ 1 Go une fois installé. MPL 2.0 et les licences tierces incluses.";
+"LibreOffice 26.8.4 enables Office document conversions. Approximately 360 MB to download. MPL 2.0 and its included third-party licenses." = "LibreOffice 26.8.4 permet les conversions de documents Office. Environ 360 Mo à télécharger. MPL 2.0 et les licences tierces incluses.";
 "Light" = "Clair";
 "Lighting" = "Éclairage";
 "Line" = "Ligne";

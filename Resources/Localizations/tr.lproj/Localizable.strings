@@ -903,7 +903,7 @@
 "DOWNLOAD IMAGES" = "GÖRSELLERİ İNDİR";
 "DOWNLOAD IMAGE…" = "GÖRSELİ İNDİR…";
 "DOWNLOAD IS LARGER THAN THE SUPPORTED LIMIT." = "İNDİRİLECEK DOSYA DESTEKLENEN SINIRDAN BÜYÜK.";
-"DOWNLOAD LIBREOFFICE 26.8.1 (~360 MB) FROM THE DOCUMENT FOUNDATION? ITS SHA-256 IS CHECKED, THEN THE PACKAGE IS EXTRACTED INTO NASHI’S USER TOOLS FOLDER. NO ADMINISTRATOR PASSWORD OR OFFICE SUBSCRIPTION IS NEEDED. LIBREOFFICE RETAINS ITS UPSTREAM LICENSES." = "LIBREOFFICE 26.8.1 (~360 MB) THE DOCUMENT FOUNDATİON'DAN İNDİRİLSİN Mİ? SHA-256 ÖZETİ KONTROL EDİLİR, ARDINDAN PAKET NASHI'NİN ARAÇ KLASÖRÜNE AÇILIR. YÖNETİCİ PAROLASI VEYA OFFICE ABONELİĞİ GEREKMEZ. LIBREOFFICE KENDİ LİSANSLARINI KORUR.";
+"DOWNLOAD LIBREOFFICE 26.8.4 (~360 MB) FROM THE DOCUMENT FOUNDATION? ITS SHA-256 IS CHECKED, THEN THE PACKAGE IS EXTRACTED INTO NASHI’S USER TOOLS FOLDER. NO ADMINISTRATOR PASSWORD OR OFFICE SUBSCRIPTION IS NEEDED. LIBREOFFICE RETAINS ITS UPSTREAM LICENSES." = "LIBREOFFICE 26.8.4 (~360 MB) THE DOCUMENT FOUNDATİON'DAN İNDİRİLSİN Mİ? SHA-256 ÖZETİ KONTROL EDİLİR, ARDINDAN PAKET NASHI'NİN ARAÇ KLASÖRÜNE AÇILIR. YÖNETİCİ PAROLASI VEYA OFFICE ABONELİĞİ GEREKMEZ. LIBREOFFICE KENDİ LİSANSLARINI KORUR.";
 "DOWNLOAD LINK…" = "BAĞLANTIDAN İNDİR…";
 "DOWNLOAD MEDIA TOOLS" = "MEDYA ARAÇLARINI İNDİR";
 "DOWNLOAD MISSING TOOLS" = "EKSİK ARAÇLARI İNDİR";
@@ -918,7 +918,7 @@
 "DOWNLOAD VIDEO" = "VİDEOYU İNDİR";
 "DOWNLOAD VIDEO…" = "VİDEOYU İNDİR…";
 "DOWNLOAD ↗" = "İNDİR ↗";
-"DOWNLOADING LIBREOFFICE 26.8.1…" = "LIBREOFFICE 26.8.1 İNDİRİLİYOR…";
+"DOWNLOADING LIBREOFFICE 26.8.4…" = "LIBREOFFICE 26.8.4 İNDİRİLİYOR…";
 "DOWNLOADING MEDIA…" = "MEDYA İNDİRİLİYOR…";
 "DOWNLOADING…" = "İNDİRİLİYOR…";
 "DOWNLOAD…" = "İNDİR…";
@@ -982,7 +982,7 @@
 "Download FFmpeg (~180 MB), yt-dlp and Deno directly from their official GitHub releases? SHA-256 hashes are verified before use. FFmpeg is GPL; the other upstream licenses and source links are listed on our Features page. No administrator password is needed." = "FFmpeg (~180 MB), yt-dlp ve Deno resmi GitHub sürümlerinden indirilsin mi? SHA-256 özetleri kullanılmadan önce doğrulanır. FFmpeg GPL lisanslıdır; diğer lisanslar ve kaynak bağlantıları Özellikler sayfamızda yer alır. Yönetici parolası gerekmez.";
 "Download Image" = "Görseli İndir";
 "Download Images" = "Görselleri İndir";
-"Download LibreOffice 26.8.1 (~360 MB) from The Document Foundation? Its SHA-256 is checked, then the package is extracted into Nashi’s user tools folder. No administrator password or Office subscription is needed. LibreOffice retains its upstream licenses." = "LibreOffice 26.8.1 (~360 MB) The Document Foundation'dan indirilsin mi? SHA-256 özeti kontrol edilir, ardından paket Nashi'nin araç klasörüne açılır. Yönetici parolası veya Office aboneliği gerekmez. LibreOffice kendi lisanslarını korur.";
+"Download LibreOffice 26.8.4 (~360 MB) from The Document Foundation? Its SHA-256 is checked, then the package is extracted into Nashi’s user tools folder. No administrator password or Office subscription is needed. LibreOffice retains its upstream licenses." = "LibreOffice 26.8.4 (~360 MB) The Document Foundation'dan indirilsin mi? SHA-256 özeti kontrol edilir, ardından paket Nashi'nin araç klasörüne açılır. Yönetici parolası veya Office aboneliği gerekmez. LibreOffice kendi lisanslarını korur.";
 "Download Link…" = "Bağlantıdan İndir…";
 "Download MP3" = "MP3 indir";
 "Download Thumbnail" = "Küçük Resmi İndir";
@@ -1013,7 +1013,7 @@
 "Download, verify and install Nashi %lld? The app will restart. No account or token is needed." = "Nashi %lld indirilip doğrulansın ve kurulsun mu? Uygulama yeniden başlayacak. Hesap veya token gerekmez.";
 "Downloading %@…" = "%@ indiriliyor…";
 "Downloading %lld…" = "%lld indiriliyor…";
-"Downloading LibreOffice 26.8.1…" = "LibreOffice 26.8.1 indiriliyor…";
+"Downloading LibreOffice 26.8.4…" = "LibreOffice 26.8.4 indiriliyor…";
 "Downloading Nashi %@…" = "Nashi %@ indiriliyor…";
 "Downloading Nashi %lld…" = "Nashi %lld indiriliyor…";
 "Downloading media…" = "Medya indiriliyor…";
@@ -1466,8 +1466,8 @@
 "LIBRARY" = "KİTAPLIK";
 "LIBRARY HISTORY COULD NOT BE SAVED." = "KİTAPLIK GEÇMİŞİ KAYDEDİLEMEDİ.";
 "LIBRARY IS TOO LARGE." = "KİTAPLIK ÇOK BÜYÜK.";
-"LIBREOFFICE 26.8.1 ENABLES OFFICE DOCUMENT CONVERSIONS. A 285 MB DOWNLOAD; ABOUT 1 GB INSTALLED. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES." = "LIBREOFFICE 26.8.1, OFFICE BELGELERİNİ DÖNÜŞTÜRMEYİ SAĞLAR. İNDİRME 285 MB; KURULUM YAKLAŞIK 1 GB. MPL 2.0 VE İÇERDİĞİ ÜÇÜNCÜ TARAF LİSANSLARI GEÇERLİDİR.";
-"LIBREOFFICE 26.8.1 ENABLES OFFICE DOCUMENT CONVERSIONS. APPROXIMATELY 360 MB TO DOWNLOAD. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES." = "LIBREOFFICE 26.8.1, OFFICE BELGELERİNİ DÖNÜŞTÜRMEYİ SAĞLAR. İNDİRME YAKLAŞIK 360 MB. MPL 2.0 VE İÇERDİĞİ ÜÇÜNCÜ TARAF LİSANSLARI GEÇERLİDİR.";
+"LIBREOFFICE 26.8.4 ENABLES OFFICE DOCUMENT CONVERSIONS. A 290 MB DOWNLOAD; ABOUT 1 GB INSTALLED. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES." = "LIBREOFFICE 26.8.4, OFFICE BELGELERİNİ DÖNÜŞTÜRMEYİ SAĞLAR. İNDİRME 290 MB; KURULUM YAKLAŞIK 1 GB. MPL 2.0 VE İÇERDİĞİ ÜÇÜNCÜ TARAF LİSANSLARI GEÇERLİDİR.";
+"LIBREOFFICE 26.8.4 ENABLES OFFICE DOCUMENT CONVERSIONS. APPROXIMATELY 360 MB TO DOWNLOAD. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES." = "LIBREOFFICE 26.8.4, OFFICE BELGELERİNİ DÖNÜŞTÜRMEYİ SAĞLAR. İNDİRME YAKLAŞIK 360 MB. MPL 2.0 VE İÇERDİĞİ ÜÇÜNCÜ TARAF LİSANSLARI GEÇERLİDİR.";
 "LIGHT" = "AÇIK";
 "LIGHTING" = "IŞIK";
 "LINE" = "ÇİZGİ";
@@ -1499,8 +1499,8 @@
 "Library" = "Kitaplık";
 "Library history could not be saved." = "Kitaplık geçmişi kaydedilemedi.";
 "Library is too large." = "Kitaplık çok büyük.";
-"LibreOffice 26.8.1 enables Office document conversions. A 285 MB download; about 1 GB installed. MPL 2.0 and its included third-party licenses." = "LibreOffice 26.8.1, Office belgelerini dönüştürmeyi sağlar. İndirme 285 MB; kurulum yaklaşık 1 GB. MPL 2.0 ve içerdiği üçüncü taraf lisansları geçerlidir.";
-"LibreOffice 26.8.1 enables Office document conversions. Approximately 360 MB to download. MPL 2.0 and its included third-party licenses." = "LibreOffice 26.8.1, Office belgelerini dönüştürmeyi sağlar. İndirme yaklaşık 360 MB. MPL 2.0 ve içerdiği üçüncü taraf lisansları geçerlidir.";
+"LibreOffice 26.8.4 enables Office document conversions. A 290 MB download; about 1 GB installed. MPL 2.0 and its included third-party licenses." = "LibreOffice 26.8.4, Office belgelerini dönüştürmeyi sağlar. İndirme 290 MB; kurulum yaklaşık 1 GB. MPL 2.0 ve içerdiği üçüncü taraf lisansları geçerlidir.";
+"LibreOffice 26.8.4 enables Office document conversions. Approximately 360 MB to download. MPL 2.0 and its included third-party licenses." = "LibreOffice 26.8.4, Office belgelerini dönüştürmeyi sağlar. İndirme yaklaşık 360 MB. MPL 2.0 ve içerdiği üçüncü taraf lisansları geçerlidir.";
 "Light" = "Açık";
 "Lighting" = "Işık";
 "Line" = "Çizgi";
