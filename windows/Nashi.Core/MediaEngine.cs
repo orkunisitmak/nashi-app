@@ -305,7 +305,7 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
                 var graph=new List<string>();var previous="0:v:0";
                 for(var n=0;n<options.Regions.Length;n++)
                 {
-                    var region=options.Regions[n];var rect=PixelRect(region,info);var active=TimeRange(region.Start,region.End,info.Duration);var enabled=$"between(t,{Number(active.Start)},{Number(active.End)})";var next="r"+n;
+                    var region=options.Regions[n];var rect=RedactionRect(region,info);var active=TimeRange(region.Start,region.End,info.Duration);var enabled=$"between(t,{Number(active.Start)},{Number(active.End)})";var next="r"+n;
                     if(options.RedactionMode=="solid")graph.Add($"[{previous}]drawbox=x={rect.X}:y={rect.Y}:w={rect.Width}:h={rect.Height}:color=black:t=fill:enable='{enabled}'[{next}]");
                     else
                     {
@@ -476,6 +476,9 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
     private static string Tempo(double speed){var parts=new List<string>();while(speed>2){parts.Add("atempo=2");speed/=2;}while(speed<.5){parts.Add("atempo=0.5");speed*=2;}parts.Add("atempo="+Number(speed));return string.Join(',',parts);}
     private static MediaRange TimeRange(double start,double? end,double duration){var stop=end??duration;if(!double.IsFinite(start)||!double.IsFinite(stop)||start<0||Math.Round(stop-start,6)<.05||duration>0&&stop>duration+.001)throw new ArgumentException("Choose a valid time range.");return new(start,stop);}
     private static (int X,int Y,int Width,int Height) PixelRect(MediaRegion r,MediaInfo info){var w=info.Video?.Width??0;var h=info.Video?.Height??0;if(!new[]{r.X,r.Y,r.Width,r.Height}.All(double.IsFinite)||r.X<0||r.Y<0||r.Width<2||r.Height<2||r.X+r.Width>w||r.Y+r.Height>h)throw new ArgumentException("Choose a rectangle inside the video.");return((int)r.X,(int)r.Y,(int)r.Width,(int)r.Height);}
+    // Like the Mac, a redaction covers every pixel the selection touches. A drag rarely ends on whole pixels, and cutting off
+    // the origin and the size separately left up to two columns and rows visible at the right and bottom edge.
+    private static (int X,int Y,int Width,int Height) RedactionRect(MediaRegion r,MediaInfo info){var (x,y,_,_)=PixelRect(r,info);return(x,y,(int)Math.Ceiling(r.X+r.Width)-x,(int)Math.Ceiling(r.Y+r.Height)-y);}
     private static void RequireVideo(MediaInfo info){if(info.Video is null)throw new ArgumentException("This file has no video stream.");}
     private static void RequireAudio(MediaInfo info){if(!info.HasAudio)throw new ArgumentException("This file has no audio stream.");}
     private static string Number(double value)=>double.IsFinite(value)?value.ToString("0.########",CultureInfo.InvariantCulture):throw new ArgumentException("Enter a finite number.");

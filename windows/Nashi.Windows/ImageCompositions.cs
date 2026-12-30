@@ -65,9 +65,11 @@ public static partial class ImageEngine
         if(image is not (BitmapFrame or CachedBitmap)){image=new CachedBitmap(image,BitmapCreateOptions.None,BitmapCacheOption.OnLoad);image.Freeze();}
         return Render(image.PixelWidth,image.PixelHeight,g=>
         {
-            g.DrawImage(image,new Rect(0,0,image.PixelWidth,image.PixelHeight));foreach(var r in regions)
+            g.DrawImage(image,new Rect(0,0,image.PixelWidth,image.PixelHeight));foreach(var area in regions)
             {
-                if(r.Width<1||r.Height<1||r.X<0||r.Y<0||r.Right>image.PixelWidth||r.Bottom>image.PixelHeight)throw new ArgumentException("Keep redaction areas inside the image.");
+                if(area.Width<1||area.Height<1||area.X<0||area.Y<0||area.Right>image.PixelWidth||area.Bottom>image.PixelHeight)throw new ArgumentException("Keep redaction areas inside the image.");
+                // Like the Mac, cover every pixel the selection touches: drawn at a fraction of a pixel, the edge stayed see-through.
+                var r=new Rect(new Point(Math.Floor(area.X),Math.Floor(area.Y)),new Point(Math.Ceiling(area.Right),Math.Ceiling(area.Bottom)));
                 if(style=="solid")g.DrawRectangle(Brushes.Black,null,r);
                 else
                 {
