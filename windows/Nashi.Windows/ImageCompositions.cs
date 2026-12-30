@@ -63,13 +63,20 @@ public static partial class ImageEngine
         // Check the canvas first so an oversized source is rejected before its pixels are cached.
         CheckCanvas(image.PixelWidth,image.PixelHeight);
         if(image is not (BitmapFrame or CachedBitmap)){image=new CachedBitmap(image,BitmapCreateOptions.None,BitmapCacheOption.OnLoad);image.Freeze();}
+        var full=new Rect(0,0,image.PixelWidth,image.PixelHeight);
+        var areas=regions.Select(area=>
+        {
+            if(area.Width<1||area.Height<1||area.X<0||area.Y<0||area.Right>image.PixelWidth||area.Bottom>image.PixelHeight)throw new ArgumentException("Keep redaction areas inside the image.");
+            // Like the Mac, cover every pixel the selection touches: drawn at a fraction of a pixel, the edge stayed see-through.
+            return new Rect(new Point(Math.Floor(area.X),Math.Floor(area.Y)),new Point(Math.Ceiling(area.Right),Math.Ceiling(area.Bottom)));
+        }).ToArray();
+        // A redaction replaces its area. Drawn over the photo, the original showed through every transparent pixel of a pixelated patch.
+        var covered=new GeometryGroup{FillRule=FillRule.Nonzero};foreach(var r in areas)covered.Children.Add(new RectangleGeometry(r));
+        var kept=Geometry.Combine(new RectangleGeometry(full),covered,GeometryCombineMode.Exclude,null);
         return Render(image.PixelWidth,image.PixelHeight,g=>
         {
-            g.DrawImage(image,new Rect(0,0,image.PixelWidth,image.PixelHeight));foreach(var area in regions)
+            g.PushClip(kept);g.DrawImage(image,full);g.Pop();foreach(var r in areas)
             {
-                if(area.Width<1||area.Height<1||area.X<0||area.Y<0||area.Right>image.PixelWidth||area.Bottom>image.PixelHeight)throw new ArgumentException("Keep redaction areas inside the image.");
-                // Like the Mac, cover every pixel the selection touches: drawn at a fraction of a pixel, the edge stayed see-through.
-                var r=new Rect(new Point(Math.Floor(area.X),Math.Floor(area.Y)),new Point(Math.Ceiling(area.Right),Math.Ceiling(area.Bottom)));
                 if(style=="solid")g.DrawRectangle(Brushes.Black,null,r);
                 else
                 {
