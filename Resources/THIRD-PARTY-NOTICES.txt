@@ -7,9 +7,9 @@ https://github.com/FFmpeg/FFmpeg ; build recipes https://www.osxexperts.net/
 ffmpeg SHA256 f3cc9de031a39020b7285a62667b951949a0377483b7cbf708c7126234fda34f
 ffprobe SHA256 a663dbfafcd144f441834bc4af50077ccb969b635775612e5eddb6574f2caed0
 
-LibreOffice 26.8.1, The Document Foundation and contributors.
+LibreOffice 26.8.4, The Document Foundation and contributors.
 MPL 2.0. This upstream runtime is downloaded separately; it is not in the public app archive.
-Public setup acquires LibreOffice 26.8.1 directly from The Document Foundation. Its complete license notices and third party notices remain inside LibreOffice.app.
+Public setup acquires LibreOffice 26.8.4 directly from The Document Foundation. Its complete license notices and third party notices remain inside LibreOffice.app.
 https://www.libreoffice.org/ ; https://www.libreoffice.org/about-us/licenses/
 
 cupertino-files 0.4.0, Copyright 2026 Ole Kristensen and contributors, MIT.

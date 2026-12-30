@@ -903,7 +903,7 @@
 "DOWNLOAD IMAGES" = "DOWNLOAD IMAGES";
 "DOWNLOAD IMAGE…" = "DOWNLOAD IMAGE…";
 "DOWNLOAD IS LARGER THAN THE SUPPORTED LIMIT." = "DOWNLOAD IS LARGER THAN THE SUPPORTED LIMIT.";
-"DOWNLOAD LIBREOFFICE 26.8.1 (~360 MB) FROM THE DOCUMENT FOUNDATION? ITS SHA-256 IS CHECKED, THEN THE PACKAGE IS EXTRACTED INTO NASHI’S USER TOOLS FOLDER. NO ADMINISTRATOR PASSWORD OR OFFICE SUBSCRIPTION IS NEEDED. LIBREOFFICE RETAINS ITS UPSTREAM LICENSES." = "DOWNLOAD LIBREOFFICE 26.8.1 (~360 MB) FROM THE DOCUMENT FOUNDATION? ITS SHA-256 IS CHECKED, THEN THE PACKAGE IS EXTRACTED INTO NASHI’S USER TOOLS FOLDER. NO ADMINISTRATOR PASSWORD OR OFFICE SUBSCRIPTION IS NEEDED. LIBREOFFICE RETAINS ITS UPSTREAM LICENSES.";
+"DOWNLOAD LIBREOFFICE 26.8.4 (~360 MB) FROM THE DOCUMENT FOUNDATION? ITS SHA-256 IS CHECKED, THEN THE PACKAGE IS EXTRACTED INTO NASHI’S USER TOOLS FOLDER. NO ADMINISTRATOR PASSWORD OR OFFICE SUBSCRIPTION IS NEEDED. LIBREOFFICE RETAINS ITS UPSTREAM LICENSES." = "DOWNLOAD LIBREOFFICE 26.8.4 (~360 MB) FROM THE DOCUMENT FOUNDATION? ITS SHA-256 IS CHECKED, THEN THE PACKAGE IS EXTRACTED INTO NASHI’S USER TOOLS FOLDER. NO ADMINISTRATOR PASSWORD OR OFFICE SUBSCRIPTION IS NEEDED. LIBREOFFICE RETAINS ITS UPSTREAM LICENSES.";
 "DOWNLOAD LINK…" = "DOWNLOAD LINK…";
 "DOWNLOAD MEDIA TOOLS" = "DOWNLOAD MEDIA TOOLS";
 "DOWNLOAD MISSING TOOLS" = "DOWNLOAD MISSING TOOLS";
@@ -918,7 +918,7 @@
 "DOWNLOAD VIDEO" = "DOWNLOAD VIDEO";
 "DOWNLOAD VIDEO…" = "DOWNLOAD VIDEO…";
 "DOWNLOAD ↗" = "DOWNLOAD ↗";
-"DOWNLOADING LIBREOFFICE 26.8.1…" = "DOWNLOADING LIBREOFFICE 26.8.1…";
+"DOWNLOADING LIBREOFFICE 26.8.4…" = "DOWNLOADING LIBREOFFICE 26.8.4…";
 "DOWNLOADING MEDIA…" = "DOWNLOADING MEDIA…";
 "DOWNLOADING…" = "DOWNLOADING…";
 "DOWNLOAD…" = "DOWNLOAD…";
@@ -982,7 +982,7 @@
 "Download FFmpeg (~180 MB), yt-dlp and Deno directly from their official GitHub releases? SHA-256 hashes are verified before use. FFmpeg is GPL; the other upstream licenses and source links are listed on our Features page. No administrator password is needed." = "Download FFmpeg (~180 MB), yt-dlp and Deno directly from their official GitHub releases? SHA-256 hashes are verified before use. FFmpeg is GPL; the other upstream licenses and source links are listed on our Features page. No administrator password is needed.";
 "Download Image" = "Download Image";
 "Download Images" = "Download Images";
-"Download LibreOffice 26.8.1 (~360 MB) from The Document Foundation? Its SHA-256 is checked, then the package is extracted into Nashi’s user tools folder. No administrator password or Office subscription is needed. LibreOffice retains its upstream licenses." = "Download LibreOffice 26.8.1 (~360 MB) from The Document Foundation? Its SHA-256 is checked, then the package is extracted into Nashi’s user tools folder. No administrator password or Office subscription is needed. LibreOffice retains its upstream licenses.";
+"Download LibreOffice 26.8.4 (~360 MB) from The Document Foundation? Its SHA-256 is checked, then the package is extracted into Nashi’s user tools folder. No administrator password or Office subscription is needed. LibreOffice retains its upstream licenses." = "Download LibreOffice 26.8.4 (~360 MB) from The Document Foundation? Its SHA-256 is checked, then the package is extracted into Nashi’s user tools folder. No administrator password or Office subscription is needed. LibreOffice retains its upstream licenses.";
 "Download Link…" = "Download Link…";
 "Download MP3" = "Download MP3";
 "Download Thumbnail" = "Download Thumbnail";
@@ -1013,7 +1013,7 @@
 "Download, verify and install Nashi %lld? The app will restart. No account or token is needed." = "Download, verify and install Nashi %lld? The app will restart. No account or token is needed.";
 "Downloading %@…" = "Downloading %@…";
 "Downloading %lld…" = "Downloading %lld…";
-"Downloading LibreOffice 26.8.1…" = "Downloading LibreOffice 26.8.1…";
+"Downloading LibreOffice 26.8.4…" = "Downloading LibreOffice 26.8.4…";
 "Downloading Nashi %@…" = "Downloading Nashi %@…";
 "Downloading Nashi %lld…" = "Downloading Nashi %lld…";
 "Downloading media…" = "Downloading media…";
@@ -1466,8 +1466,8 @@
 "LIBRARY" = "LIBRARY";
 "LIBRARY HISTORY COULD NOT BE SAVED." = "LIBRARY HISTORY COULD NOT BE SAVED.";
 "LIBRARY IS TOO LARGE." = "LIBRARY IS TOO LARGE.";
-"LIBREOFFICE 26.8.1 ENABLES OFFICE DOCUMENT CONVERSIONS. A 285 MB DOWNLOAD; ABOUT 1 GB INSTALLED. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES." = "LIBREOFFICE 26.8.1 ENABLES OFFICE DOCUMENT CONVERSIONS. A 285 MB DOWNLOAD; ABOUT 1 GB INSTALLED. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES.";
-"LIBREOFFICE 26.8.1 ENABLES OFFICE DOCUMENT CONVERSIONS. APPROXIMATELY 360 MB TO DOWNLOAD. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES." = "LIBREOFFICE 26.8.1 ENABLES OFFICE DOCUMENT CONVERSIONS. APPROXIMATELY 360 MB TO DOWNLOAD. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES.";
+"LIBREOFFICE 26.8.4 ENABLES OFFICE DOCUMENT CONVERSIONS. A 290 MB DOWNLOAD; ABOUT 1 GB INSTALLED. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES." = "LIBREOFFICE 26.8.4 ENABLES OFFICE DOCUMENT CONVERSIONS. A 290 MB DOWNLOAD; ABOUT 1 GB INSTALLED. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES.";
+"LIBREOFFICE 26.8.4 ENABLES OFFICE DOCUMENT CONVERSIONS. APPROXIMATELY 360 MB TO DOWNLOAD. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES." = "LIBREOFFICE 26.8.4 ENABLES OFFICE DOCUMENT CONVERSIONS. APPROXIMATELY 360 MB TO DOWNLOAD. MPL 2.0 AND ITS INCLUDED THIRD-PARTY LICENSES.";
 "LIGHT" = "LIGHT";
 "LIGHTING" = "LIGHTING";
 "LINE" = "LINE";
@@ -1499,8 +1499,8 @@
 "Library" = "Library";
 "Library history could not be saved." = "Library history could not be saved.";
 "Library is too large." = "Library is too large.";
-"LibreOffice 26.8.1 enables Office document conversions. A 285 MB download; about 1 GB installed. MPL 2.0 and its included third-party licenses." = "LibreOffice 26.8.1 enables Office document conversions. A 285 MB download; about 1 GB installed. MPL 2.0 and its included third-party licenses.";
-"LibreOffice 26.8.1 enables Office document conversions. Approximately 360 MB to download. MPL 2.0 and its included third-party licenses." = "LibreOffice 26.8.1 enables Office document conversions. Approximately 360 MB to download. MPL 2.0 and its included third-party licenses.";
+"LibreOffice 26.8.4 enables Office document conversions. A 290 MB download; about 1 GB installed. MPL 2.0 and its included third-party licenses." = "LibreOffice 26.8.4 enables Office document conversions. A 290 MB download; about 1 GB installed. MPL 2.0 and its included third-party licenses.";
+"LibreOffice 26.8.4 enables Office document conversions. Approximately 360 MB to download. MPL 2.0 and its included third-party licenses." = "LibreOffice 26.8.4 enables Office document conversions. Approximately 360 MB to download. MPL 2.0 and its included third-party licenses.";
 "Light" = "Light";
 "Lighting" = "Lighting";
 "Line" = "Line";

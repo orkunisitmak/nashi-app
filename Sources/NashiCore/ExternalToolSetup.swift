@@ -9,16 +9,18 @@ public enum ExternalToolSetup {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Nashi/Tools", isDirectory:true)
     }
     public static func executable(_ name:String)->URL? {
-        let relative:String
+        let relatives:[String]
         switch name {
-        case "ffmpeg","ffprobe","deno": relative="media-v1/\(name)"
-        case "yt-dlp": relative="\(webFolder)/yt-dlp_macos"
-        case "soffice": relative="office-26.8.1/LibreOffice.app/Contents/MacOS/soffice"
+        case "ffmpeg","ffprobe","deno": relatives=["media-v1/\(name)"]
+        case "yt-dlp": relatives=["\(webFolder)/yt-dlp_macos"]
+        case "soffice": relatives=officeInstalledVersions.map{"office-\($0)/LibreOffice.app/Contents/MacOS/soffice"}
         default:return nil
         }
-        let url=root.appendingPathComponent(relative)
-        return usable(url) ? url:nil
+        return relatives.map{root.appendingPathComponent($0)}.first(where:usable)
     }
+    static let officeVersion="26.8.4"
+    /// An office runtime set up before the pin moved keeps working; setup only downloads `officeVersion`.
+    static let officeInstalledVersions=[officeVersion,"26.8.1"]
     private static func usable(_ url:URL)->Bool {
         guard let values=try? url.resolvingSymlinksInPath().resourceValues(forKeys:[.isRegularFileKey,.fileSizeKey]) else{return false}
         return FileManager.default.isExecutableFile(atPath:url.path) && values.isRegularFile == true && (values.fileSize ?? 0)>0
@@ -112,8 +114,8 @@ public enum ExternalToolSetup {
         try fm.createDirectory(at:stage,withIntermediateDirectories:false);defer { try? fm.removeItem(at:stage) }
         let image=stage.appendingPathComponent("LibreOffice.dmg")
         try await firstAvailable(officeSources,token:token) { source in
-            try await CheckedToolDownload.fetch(source,to:image,maximum:400*1024*1024,token:token) { progress($0.map{$0*0.8},"Downloading LibreOffice 26.8.1…") }
-            try verify(image,digest:"ca074e0b13571efb30a31fc531c5f95e997030637325e5d5de92d67aefdf0dfc")
+            try await CheckedToolDownload.fetch(source,to:image,maximum:400*1024*1024,token:token) { progress($0.map{$0*0.8},"Downloading LibreOffice 26.8.4…") }
+            try verify(image,digest:"1629464ee5531ffc20f22a9136ec0161931de99d79ca0013e5cab547117dcf5d")
         }
         try token.check();try Task.checkCancellation();progress(nil,"Verifying and preparing office tools…")
         let mount=stage.appendingPathComponent("mount",isDirectory:true);try fm.createDirectory(at:mount,withIntermediateDirectories:false)
@@ -122,15 +124,17 @@ public enum ExternalToolSetup {
         let content=stage.appendingPathComponent("content",isDirectory:true);try fm.createDirectory(at:content,withIntermediateDirectories:false)
         try ProcessRunner.run(URL(fileURLWithPath:"/usr/bin/ditto"),[mount.appendingPathComponent("LibreOffice.app").path,content.appendingPathComponent("LibreOffice.app").path],token:token)
         try token.check();try Task.checkCancellation()
-        let target=root.appendingPathComponent("office-26.8.1",isDirectory:true)
+        let target=root.appendingPathComponent("office-\(officeVersion)",isDirectory:true)
         try ToolInstallation.publish(content,to:target) { usable($0.appendingPathComponent("LibreOffice.app/Contents/MacOS/soffice")) }
         progress(1,"Office tools are ready.")
     }
-    /// The Document Foundation removes a release from `stable/` once newer ones
-    /// ship; its archive keeps the same DMG permanently. Both must match the pinned hash.
+    /// The Document Foundation removes a release from its mirrored `stable/` once
+    /// newer ones ship, which then answers 404 at once; its archive keeps the same
+    /// DMG permanently but is a single host that can be down for hours. Both must
+    /// match the pinned hash.
     static let officeSources=[
-        URL(string:"https://downloadarchive.documentfoundation.org/libreoffice/old/26.8.1.1/mac/aarch64/LibreOffice_26.8.1.1_MacOS_aarch64.dmg")!,
-        URL(string:"https://download.documentfoundation.org/libreoffice/stable/26.8.1/mac/aarch64/LibreOffice_26.8.1_MacOS_aarch64.dmg")!
+        URL(string:"https://download.documentfoundation.org/libreoffice/stable/26.8.4/mac/aarch64/LibreOffice_26.8.4_MacOS_aarch64.dmg")!,
+        URL(string:"https://downloadarchive.documentfoundation.org/libreoffice/old/26.8.4.1/mac/aarch64/LibreOffice_26.8.4.1_MacOS_aarch64.dmg")!
     ]
     /// Tries each source in order and stops at the first that succeeds. A
     /// cancellation is never treated as a failed source.
