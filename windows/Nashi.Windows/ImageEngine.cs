@@ -28,7 +28,10 @@ public static partial class ImageEngine
         // Read the size from the header first: OnLoad decodes every pixel, so a huge image would exhaust memory before the limit is checked.
         var header=BitmapDecoder.Create(stream,BitmapCreateOptions.PreservePixelFormat|BitmapCreateOptions.DelayCreation,BitmapCacheOption.None).Frames[0];
         if((long)header.PixelWidth*header.PixelHeight>100_000_000)throw new InvalidDataException("This image is too large (100 MP limit).");stream.Position=0;
-        var decoder=BitmapDecoder.Create(stream,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);var frame=decoder.Frames[0];BitmapSource image=frame;
+        var decoder=BitmapDecoder.Create(stream,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);var frame=decoder.Frames[0];return Upright(frame,frame);
+    }
+    private static BitmapSource Upright(BitmapFrame frame,BitmapSource image)
+    {
         ushort orientation=1;
         if(frame.Metadata is BitmapMetadata metadata)
         {
@@ -46,6 +49,21 @@ public static partial class ImageEngine
         if(transforms.Children.Count>0)image=new TransformedBitmap(image,transforms);
         image.Freeze();return image;
     }
+    /// Pages of a multi-page TIFF (a scanned or faxed document). Every other image, including an animation, is one page, as on
+    /// the Mac. Windows leaves out the reduced copies some TIFFs keep of a page.
+    private static int PageCount(string file)
+    {
+        if(FeatureCatalog.Extension(file)!="tiff")return 1;
+        using var stream=File.OpenRead(file);
+        return BitmapDecoder.Create(stream,BitmapCreateOptions.PreservePixelFormat|BitmapCreateOptions.DelayCreation,BitmapCacheOption.None) is TiffBitmapDecoder decoder?decoder.Frames.Count:1;
+    }
+    // OnLoad decodes every page of a TIFF at once, so a long scan is read one page at a time.
+    private static BitmapSource LoadPage(string file,int page)
+    {
+        using var stream=File.OpenRead(file);var frame=BitmapDecoder.Create(stream,BitmapCreateOptions.PreservePixelFormat|BitmapCreateOptions.DelayCreation,BitmapCacheOption.None).Frames[page];
+        if((long)frame.PixelWidth*frame.PixelHeight>100_000_000)throw new InvalidDataException("This image is too large (100 MP limit).");
+        return Upright(frame,new CachedBitmap(frame,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad));
+    }
 
     public static IReadOnlyList<string> Apply(string tool,IReadOnlyList<string> inputs,string destination,ImageOptions options,string? format=null,CancellationToken token=default,IProgress<OperationProgress>? progress=null)
     {
@@ -56,13 +74,18 @@ public static partial class ImageEngine
         }
         if(tool=="createPDF")
         {
-            var file=Path.Combine(tx.StagingDirectory,SafePaths.FileStem(options.OutputName,"Images",".pdf")+".pdf");using var pdf=new PdfDocument();
-            foreach(var input in inputs){token.ThrowIfCancellationRequested();var source=Load(input);var f=source.Format;var gray=f==PixelFormats.BlackWhite||f==PixelFormats.Gray2||f==PixelFormats.Gray4||f==PixelFormats.Gray16||f==PixelFormats.Gray32Float;using var png=new MemoryStream(PngBytes(gray||f==PixelFormats.Indexed2||f.BitsPerPixel>32?new FormatConvertedBitmap(source,gray?PixelFormats.Gray8:PixelFormats.Bgra32,null,0):source));using var image=XImage.FromStream(png);var page=pdf.AddPage();page.Width=XUnit.FromPoint(source.PixelWidth*72/96d);page.Height=XUnit.FromPoint(source.PixelHeight*72/96d);using var g=XGraphics.FromPdfPage(page);g.DrawImage(image,0,0,page.Width.Point,page.Height.Point);progress?.Report(new(++completed/(double)inputs.Count*.98,"Adding pages…"));}
-            pdf.Save(file);return tx.Publish([file],token);
+            var file=Path.Combine(tx.StagingDirectory,SafePaths.FileStem(options.OutputName,"Images",".pdf")+".pdf");
+            WritePdf(inputs.Select(input=>(input,PageCount(input))).ToArray(),file,token,value=>progress?.Report(new(value*.98,"Adding pages…")));return tx.Publish([file],token);
         }
         foreach(var input in inputs)
         {
-            token.ThrowIfCancellationRequested();BitmapSource image=options.Annotated??Load(input);var ext=(format??Path.GetExtension(input).TrimStart('.')).ToLowerInvariant();if(ext=="jpeg")ext="jpg";if(ext=="tif")ext="tiff";
+            token.ThrowIfCancellationRequested();
+            if(tool=="convert"&&format=="pdf"&&options.Annotated is null&&PageCount(input) is >1 and var pages)
+            {
+                var document=SafePaths.Unique(tx.StagingDirectory,Path.GetFileNameWithoutExtension(input)+".pdf");var done=completed++;
+                WritePdf([(input,pages)],document,token,value=>progress?.Report(new((done+value)/inputs.Count*.98,"Saving images…")));outputs.Add(document);continue;
+            }
+            BitmapSource image=options.Annotated??Load(input);var ext=(format??Path.GetExtension(input).TrimStart('.')).ToLowerInvariant();if(ext=="jpeg")ext="jpg";if(ext=="tif")ext="tiff";
             if(!Formats.Contains(ext))ext="png";
             switch(tool)
             {
@@ -90,6 +113,19 @@ public static partial class ImageEngine
             if(tool=="compress")CompressImage(image,input,output,ext,options,token,progress);else Save(image,output,ext,options.Quality,options.EncoderPath,token);outputs.Add(output);progress?.Report(new(++completed/(double)inputs.Count*.98,"Saving images…"));
         }
         return tx.Publish(outputs,token);
+    }
+    private static void WritePdf(IReadOnlyList<(string File,int Pages)> inputs,string output,CancellationToken token,Action<double> progress)
+    {
+        using var pdf=new PdfDocument();var added=0;var total=(double)inputs.Sum(input=>input.Pages);
+        foreach(var (file,pages) in inputs)for(var number=0;number<pages;number++)
+        {
+            token.ThrowIfCancellationRequested();var source=pages>1?LoadPage(file,number):Load(file);
+            var f=source.Format;var gray=f==PixelFormats.BlackWhite||f==PixelFormats.Gray2||f==PixelFormats.Gray4||f==PixelFormats.Gray16||f==PixelFormats.Gray32Float;
+            using var png=new MemoryStream(PngBytes(gray||f==PixelFormats.Indexed2||f.BitsPerPixel>32?new FormatConvertedBitmap(source,gray?PixelFormats.Gray8:PixelFormats.Bgra32,null,0):source));using var image=XImage.FromStream(png);
+            var page=pdf.AddPage();page.Width=XUnit.FromPoint(source.PixelWidth*72/96d);page.Height=XUnit.FromPoint(source.PixelHeight*72/96d);using var g=XGraphics.FromPdfPage(page);g.DrawImage(image,0,0,page.Width.Point,page.Height.Point);
+            progress(++added/total);
+        }
+        token.ThrowIfCancellationRequested();pdf.Save(output);
     }
     // Flip, turn, then size, as on macOS: Width/Height describe the finished image,
     // so Rotate Left/Right swapping the fields keeps the photo's proportions.
