@@ -128,6 +128,10 @@ internal static class DownloadChecks
             const string isolated="Content-Security-Policy: sandbox allow-scripts; connect-src 'none'\r\n";
             check(new string?[]{"Page.html","Page.xhtml","Notes.txt","photo.png","style.css",null}.All(name=>{var head=HtmlPdf.Head("200 OK","text/html",1,name);return head.Contains(isolated,StringComparison.Ordinal)&&!head.Contains("Access-Control-Allow-Origin",StringComparison.Ordinal)&&head.EndsWith("\r\n\r\n",StringComparison.Ordinal);})
                 &&new[]{"main.js","Helper.MJS","face.woff2","face.ttf"}.All(name=>HtmlPdf.Head("200 OK","text/javascript",1,name).Contains(isolated+"Access-Control-Allow-Origin: *\r\n",StringComparison.Ordinal)),"HTML printing did not isolate a page from the files beside it");
+            // Like the Mac: only a page that declares no encoding and is valid UTF-8 to its last byte is announced as UTF-8.
+            bool Undeclared(byte[] html){var page=Path.Combine(site,"Encoding.html");File.WriteAllBytes(page,html);return HtmlPdf.IsUndeclaredUtf8(page);}
+            var turkish="<p>Merhaba Şişli</p>"u8.ToArray();var lengthy=System.Text.Encoding.UTF8.GetBytes("<p>abc"+string.Concat(Enumerable.Repeat("aşk",60000)));
+            check(Undeclared(turkish)&&Undeclared(lengthy)&&!Undeclared([..lengthy,0xFE])&&!Undeclared([..turkish,0xC5])&&!Undeclared([0x3C,0x70,0x3E,0xDE,0x69,0xFE,0x6C,0x69])&&!Undeclared([.."<META http-equiv=Content-Type content=\"text/html; charset=windows-1254\">"u8,..turkish]),"HTML printing announced the wrong page encoding");
             if(HtmlPdf.Browser() is {} browser)
             {
                 async Task<string?> Print(string name,string html)
@@ -142,6 +146,8 @@ internal static class DownloadChecks
                 // Like the Mac WebKit print: scripts run (an e-invoice QR is drawn by script) and remote resources are blocked without hanging.
                 var text=await Print("Invoice","<!doctype html><html><head><meta charset=\"utf-8\"><link rel=\"stylesheet\" href=\"assets/style.css\"></head><body><p>Fatura çğış</p><canvas id=\"qr\" width=\"120\" height=\"120\"></canvas><img src=\"https://example.invalid/remote.png\"><script>document.getElementById('qr').getContext('2d').fillRect(10,10,100,100);document.body.insertAdjacentHTML('beforeend','<p>Script ran</p>');</script></body></html>");
                 if(text is not null)check(text.Contains("Script ran",StringComparison.Ordinal)&&text.Contains("Fatura",StringComparison.Ordinal),"The browser print did not run page scripts");
+                text=await Print("Undeclared","<!doctype html><html><head><title>Undeclared</title></head><body><p>Merhaba Şişli</p></body></html>");
+                if(text is not null)check(text.Contains("Şişli",StringComparison.Ordinal),"HTML printing garbled a UTF-8 page that declares no encoding: "+text);
                 // Like the Mac: the page still uses the style sheet, image, module script and font beside it, and its scripts read none of the files there.
                 File.WriteAllText(Path.Combine(site,"Notes.txt"),"SiblingNotesMarker");File.WriteAllBytes(Path.Combine(site,"assets","photo.png"),Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="));
                 File.WriteAllText(Path.Combine(site,"helper.js"),"export const label='ModuleRan';");File.WriteAllText(Path.Combine(site,"main.js"),"import{label}from'./helper.js';report(label);");
