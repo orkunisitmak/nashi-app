@@ -649,7 +649,9 @@ public enum MediaEngine {
                 if let firstPass { try ffmpeg(firstPass, token: token, overwrite: true, duration: info.duration, progress: { value,_ in attemptProgress(OperationProgress.map(value, from: 0, to: 0.5),"Analyzing video…") }) }
                 try render(arguments, to: out, token: token, duration: info.duration, progress: { value,_ in attemptProgress(OperationProgress.map(value, from: video ? 0.5 : 0, to: 1),"Encoding…") })
                 ownsOutput = true
-                let actual = Int64(try out.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0)
+                // `out` is written again on each attempt, and a URL's resourceValues keep the first attempt's size,
+                // which made every later attempt look too large.
+                let actual = ((try FileManager.default.attributesOfItem(atPath: out.path))[.size] as? NSNumber)?.int64Value ?? 0
                 if actual <= target { return [out] }
                 try FileManager.default.removeItem(at: out)
                 ownsOutput = false

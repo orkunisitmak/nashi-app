@@ -56,4 +56,15 @@ final class MediaCompressAttemptTests: XCTestCase {
         XCTAssertEqual(stepped.commands.map { $0.contains(" -b:a 16000 ") }, [true, false])
         XCTAssertTrue(stepped.commands.last?.contains(" -b:a 8000 ") == true)
     }
+
+    func testEveryAttemptIsMeasuredOnABackgroundThread() throws {
+        // The app compresses off the main thread, where a URL keeps the file size it read first.
+        final class Box: @unchecked Sendable { var result: (commands: [String], error: Error?)? }
+        let box = Box(), done = DispatchSemaphore(value: 0)
+        Thread.detachNewThread { box.result = try? self.compress("Clip.mp4", sizes: [9_000_000, 1_000], target: 6_000_000); done.signal() }
+        done.wait()
+        let result = try XCTUnwrap(box.result)
+        XCTAssertNil(result.error)
+        XCTAssertEqual(result.commands.count, 4)
+    }
 }
