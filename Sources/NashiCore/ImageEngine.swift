@@ -25,9 +25,9 @@ public enum ImageEngine {
         image.draw(in:NSRect(x:0,y:0,width:width,height:height))
         return rep.cgImage
     }
-    public static func load(_ url: URL) throws -> CGImage { try load(url,page:0) }
+    public static func load(_ url: URL, token: CancellationToken = .init()) throws -> CGImage { try load(url,page:0,token:token) }
     /// Later pages only come from ImageIO: the AppKit and FFmpeg fallbacks below decode the first frame.
-    public static func load(_ url: URL, page: Int) throws -> CGImage {
+    public static func load(_ url: URL, page: Int, token: CancellationToken = .init()) throws -> CGImage {
         if let source = CGImageSourceCreateWithURL(url as CFURL, nil) {
             // The thumbnail transform also applies the pixel aspect ratio implied by unequal
             // horizontal and vertical DPI, which resamples the stored pixels. Orient those files here.
@@ -50,7 +50,7 @@ public enum ImageEngine {
         // FFmpeg handles additional decoders (including animated inputs' first frame).
         let temp = try OutputFiles.temporaryDirectory(); defer { try? FileManager.default.removeItem(at:temp) }
         let png = temp.appendingPathComponent("decoded.png")
-        try ProcessRunner.run(Dependencies.executable("ffmpeg"), ["-v","error","-i",url.path,"-frames:v","1",png.path])
+        try ProcessRunner.run(Dependencies.executable("ffmpeg"), ["-v","error","-i",url.path,"-frames:v","1",png.path],token:token)
         guard let source=CGImageSourceCreateWithURL(png as CFURL,nil),let cg=CGImageSourceCreateImageAtIndex(source,0,nil) else { throw NashiError.invalidInput("This image could not be decoded.") }
         return cg
     }
@@ -64,7 +64,7 @@ public enum ImageEngine {
     public static func convert(_ input: URL, to format: String, options: OperationOptions, token: CancellationToken) throws -> [URL] {
         try token.check()
         if format == "pdf" { return try PDFEngine.create(inputs:[input],options:options,token:token) }
-        let image = try load(input)
+        let image = try load(input,token:token)
         let output=OutputFiles.unique(for:input,extension:format,directory:options.outputDirectory)
         // Encode in a private folder: failure cleanup then removes only this job's
         // own file, never one another writer created at the chosen name.
@@ -140,7 +140,7 @@ public enum ImageEngine {
                     var changes=ImageMetadataOptions();changes.removeAll=true
                     outputs.append(try editMetadata(input,changes:changes,options:options,token:token));continue
                 }
-                var image=try load(input)
+                var image=try load(input,token:token)
                 let transparentFrame = kind == .frameImage && color(options.imageFrame?.backgroundColor ?? options.backgroundColor).alpha < 1
                 let ext = transparentFrame || ["svg","gif"].contains(input.pathExtension.lowercased()) ? "png" : input.pathExtension
                 let suffix: String
@@ -540,7 +540,7 @@ public enum ImageEngine {
             let output=OutputFiles.unique(for:first,extension:"png",suffix:" - Collage",directory:options.outputDirectory)
             try write(collageImage(images,settings:settings),to:output);return [output]
         }
-        let images=try inputs.map(load), columns=max(1,min(inputs.count,options.collageColumns)),rows=(inputs.count+columns-1)/columns
+        let images=try inputs.map { try load($0) }, columns=max(1,min(inputs.count,options.collageColumns)),rows=(inputs.count+columns-1)/columns
         let cellWidth=options.width ?? 600,cellHeight=options.height ?? 600,gap=max(0,options.padding)
         // Bound each term first so the canvas size cannot overflow before canvas() rejects it.
         guard (1...32000).contains(cellWidth),(1...32000).contains(cellHeight),gap<=32000 else { throw NashiError.invalidInput("Collage dimensions must be between 1 and 32,000 pixels.") }
@@ -605,7 +605,7 @@ public enum ImageEngine {
 
     public static func compress(_ input: URL, options: OperationOptions, token: CancellationToken) throws -> [URL] {
         try token.check()
-        var image=try load(input)
+        var image=try load(input,token:token)
         let originalWidth=image.width,originalHeight=image.height
         image=try resizeUsingOptions(image,options:options)
         if options.width == nil,options.height == nil {

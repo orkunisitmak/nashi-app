@@ -11,23 +11,51 @@ public enum ConversionEngine {
         if case .tool(let tool)=request.operation,[ToolKind.createPDF,.mergePDF,.createCollage,.joinVideos,.readQRCode].contains(tool) {
             groups=[request.inputs]
         } else { groups=request.inputs.map{[$0]} }
-        for (index,inputs) in groups.enumerated() {
-            try token.check()
-            let destination=request.options.outputDirectory ?? inputs[0].deletingLastPathComponent()
-            let area=try transaction.makeArea(destination:destination)
-            var options=request.options;options.outputDirectory=area.directory
-            let staged=ConversionRequest(inputs:inputs,operation:request.operation,options:options)
-            let outputs=try perform(staged,token:token) { value,label in
-                let detail = groups.count>1 ? "File \(index+1) of \(groups.count) · \(label)" : label
-                progress(OperationProgress.map(value, from: Double(index)/Double(groups.count)*0.98, to: Double(index+1)/Double(groups.count)*0.98),detail)
+        let width=try BatchConcurrency.width(for:request,groups:groups.count,token:token)
+        if width>1 { try runConcurrently(request,groups:groups,width:width,transaction:transaction,token:token,progress:progress) }
+        else {
+            for (index,inputs) in groups.enumerated() {
+                try token.check()
+                let destination=request.options.outputDirectory ?? inputs[0].deletingLastPathComponent()
+                let area=try transaction.makeArea(destination:destination)
+                var options=request.options;options.outputDirectory=area.directory
+                let staged=ConversionRequest(inputs:inputs,operation:request.operation,options:options)
+                let outputs=try perform(staged,token:token) { value,label in
+                    let detail = groups.count>1 ? "File \(index+1) of \(groups.count) · \(label)" : label
+                    progress(OperationProgress.map(value, from: Double(index)/Double(groups.count)*0.98, to: Double(index+1)/Double(groups.count)*0.98),detail)
+                }
+                try transaction.record(outputs,in:area)
+                progress(Double(index+1)/Double(groups.count)*0.98,"Prepared \(index+1) of \(groups.count) files")
             }
-            try transaction.record(outputs,in:area)
-            progress(Double(index+1)/Double(groups.count)*0.98,"Prepared \(index+1) of \(groups.count) files")
         }
         progress(0.98,"Saving your files…")
         let outputs=try transaction.publish(token:token)
         progress(1,"Done")
         return outputs
+    }
+
+    /// Each file is staged in its own area, so files never share a path before `publish`, which stays
+    /// sequential and in input order. The first failure stops the others and nothing is published.
+    private static func runConcurrently(_ request:ConversionRequest,groups:[[URL]],width:Int,transaction:ExportTransaction,token:CancellationToken,progress:@escaping ProgressHandler) throws {
+        let areas=try groups.map { try token.check();return try transaction.makeArea(destination:request.options.outputDirectory ?? $0[0].deletingLastPathComponent()) }
+        let batch=BatchState(count:groups.count,token:token,progress:progress)
+        let queue=OperationQueue();queue.maxConcurrentOperationCount=width;queue.qualityOfService = .userInitiated
+        for (index,inputs) in groups.enumerated() {
+            var options=request.options;options.outputDirectory=areas[index].directory
+            let staged=ConversionRequest(inputs:inputs,operation:request.operation,options:options)
+            queue.addOperation {
+                autoreleasepool {
+                    batch.finish(index,Result {
+                        try batch.token.check()
+                        return try perform(staged,token:batch.token) { value,label in batch.report(index,value,label) }
+                    })
+                }
+            }
+        }
+        batch.deliverProgress()
+        queue.waitUntilAllOperationsAreFinished()
+        try token.check()
+        for (area,outputs) in zip(areas,try batch.outputs()) { try transaction.record(outputs,in:area) }
     }
 
     private static func perform(_ request:ConversionRequest,token:CancellationToken,progress:@escaping ProgressHandler) throws -> [URL] {

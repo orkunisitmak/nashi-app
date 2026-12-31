@@ -38,8 +38,11 @@ public enum ImageMetadataEngine {
 
     public static func copyMetadata(from source:URL,to output:URL,token:CancellationToken) throws {
         guard formats.contains(source.pathExtension.lowercased()),formats.contains(output.pathExtension.lowercased()) else { return }
-        let hash=try encodedImageHash(output,token:token)
-        let sourceMetadata=try read(source,token:token)
+        // Every ExifTool launch starts Perl again, so what can be read in one launch is. GIF is hashed here, not by ExifTool.
+        let isGIF=output.pathExtension.lowercased()=="gif"
+        let orientation=["-XMP-tiff:Orientation",source.path]
+        let before=try readRows(isGIF ? [orientation]:[orientation,["-ImageDataHash",output.path]],token:token)
+        let hash=try isGIF ? encodedImageHash(output,token:token):imageHash(before[1])
         // Pixels are already transformed into display orientation by ImageEngine.
         // Disable ExifTool's inverse print conversion: bare "1" can match the
         // human-readable "Rotate 180" description and write numeric value 3.
@@ -48,11 +51,11 @@ public enum ImageMetadataEngine {
         // tag above cannot remove the old value. Some readers prefer XMP over
         // EXIF. Packet transfer takes precedence over individual XMP writes in
         // the same command, so normalize existing XMP in a subsequent write.
-        if sourceMetadata["XMP-tiff:Orientation"] != nil {
+        if before[0]["XMP-tiff:Orientation"] != nil {
             _ = try run(["-overwrite_original","-XMP-tiff:Orientation#=1",output.path],token:token)
         }
-        guard try encodedImageHash(output,token:token)==hash else { throw NashiError.failed("Metadata transfer changed encoded image data.") }
-        let written=try read(output,token:token)
+        let written=try readRows([["-IFD0:Orientation","-XMP-tiff:Orientation"]+(isGIF ? []:["-ImageDataHash"])+[output.path]],token:token)[0]
+        guard try (isGIF ? encodedImageHash(output,token:token):imageHash(written))==hash else { throw NashiError.failed("Metadata transfer changed encoded image data.") }
         for key in ["IFD0:Orientation","XMP-tiff:Orientation"] where written[key] != nil {
             guard (written[key] as? NSNumber)?.intValue == 1 else { throw NashiError.failed("Metadata transfer did not preserve the image's display orientation. No output was saved.") }
         }
@@ -254,6 +257,21 @@ public enum ImageMetadataEngine {
         let result=try run(["-j","-G1","-s","-n","-a",input.path],token:token)
         guard let rows=try JSONSerialization.jsonObject(with:result.output) as? [[String:Any]],let first=rows.first else { throw NashiError.failed("Could not inspect image metadata.") }
         return first
+    }
+    /// One launch for several requests, each the wanted tags followed by one file. Rows keep the order of
+    /// the requests; ExifTool prints one array per request and fails if any file could not be read.
+    private static func readRows(_ requests:[[String]],token:CancellationToken) throws -> [[String:Any]] {
+        let arguments=requests.map { ["-j","-G1","-s","-n","-a","-api","ImageHashType=SHA256"]+$0 }
+        let text=try run(Array(arguments.joined(separator:["-execute"])),token:token).text
+        // Line breaks inside values are escaped, so this only matches between two arrays.
+        let arrays=text.replacingOccurrences(of:"\r\n",with:"\n").components(separatedBy:"]\n[")
+        let joined=arrays.joined(separator:",")
+        guard let rows=try JSONSerialization.jsonObject(with:Data(joined.utf8)) as? [[String:Any]],rows.count==requests.count else { throw NashiError.failed("Could not inspect image metadata.") }
+        return rows
+    }
+    private static func imageHash(_ row:[String:Any]) throws -> String {
+        guard let hash=row["File:ImageDataHash"] as? String,!hash.isEmpty else { throw NashiError.failed("The encoded image data cannot be verified for this format.") }
+        return hash
     }
     private static func run(_ args:[String],token:CancellationToken) throws -> ProcessResult {
         var paths:[URL]=[]

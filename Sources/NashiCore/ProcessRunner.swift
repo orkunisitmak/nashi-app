@@ -73,6 +73,9 @@ public enum ProcessRunner {
         }
         group.enter()
         DispatchQueue.global().async { captured.errors = errors.fileHandleForReading.readDataToEndOfFile(); group.leave() }
+        // Signalled on exit, so a short tool does not cost up to one more polling interval.
+        let exited = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in exited.signal() }
         do { try process.run() } catch {
             try? output.fileHandleForWriting.close(); try? errors.fileHandleForWriting.close()
             group.wait()
@@ -87,7 +90,7 @@ public enum ProcessRunner {
                 if process.isRunning { kill(process.processIdentifier, SIGKILL) }
                 break
             }
-            Thread.sleep(forTimeInterval: 0.03)
+            _ = exited.wait(timeout: .now() + 0.03)
         }
         process.waitUntilExit()
         // A descendant can inherit the pipes after the child exits; keep honouring cancellation.
