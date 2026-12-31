@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.RegularExpressions;
 namespace Nashi.Core;
 
 /// HTML to PDF the way the Mac does it: a real browser engine prints the page, so page scripts run and
@@ -148,9 +149,19 @@ public static class HtmlPdf
         }
         await stream.FlushAsync(token);
     }
+    /// Like the Mac, a page that declares no encoding is announced as UTF-8 when all of it is valid UTF-8. Over HTTP the
+    /// browser would otherwise read it in a legacy encoding and print "Şişli" garbled. Other pages keep the browser's choice.
+    internal static bool IsUndeclaredUtf8(string file)
+    {
+        using var page=File.OpenRead(file);var bytes=new byte[81920];var read=page.ReadAtLeast(bytes,1024,false);
+        if(Regex.IsMatch(Encoding.Latin1.GetString(bytes,0,Math.Min(read,1024)),"<meta[^>]*charset",RegexOptions.IgnoreCase))return false;
+        var decoder=new UTF8Encoding(false,true).GetDecoder();var text=new char[Encoding.UTF8.GetMaxCharCount(bytes.Length)];
+        try{while(read>0){decoder.GetChars(bytes,0,read,text,0,false);read=page.Read(bytes);}decoder.GetChars(bytes,0,0,text,0,true);return true;}
+        catch(DecoderFallbackException){return false;}
+    }
     private static string ContentType(string file)=>Path.GetExtension(file).ToLowerInvariant() switch
     {
-        ".html" or ".htm"=>"text/html",".xhtml"=>"application/xhtml+xml",".css"=>"text/css",".js" or ".mjs"=>"text/javascript",".json"=>"application/json",".svg"=>"image/svg+xml",
+        ".html" or ".htm"=>IsUndeclaredUtf8(file)?"text/html; charset=utf-8":"text/html",".xhtml"=>"application/xhtml+xml",".css"=>"text/css",".js" or ".mjs"=>"text/javascript",".json"=>"application/json",".svg"=>"image/svg+xml",
         ".png"=>"image/png",".jpg" or ".jpeg"=>"image/jpeg",".gif"=>"image/gif",".webp"=>"image/webp",".avif"=>"image/avif",".bmp"=>"image/bmp",".ico"=>"image/x-icon",
         ".woff"=>"font/woff",".woff2"=>"font/woff2",".ttf"=>"font/ttf",".otf"=>"font/otf",".txt"=>"text/plain; charset=utf-8",".xml"=>"application/xml",_=>"application/octet-stream"
     };
