@@ -39,6 +39,16 @@ public static class AtomicFile
         }
     }
 
+    /// Reads a settings or history file that an antivirus scan or the search indexer may hold for a moment at startup.
+    public static string ReadAllText(string path)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try { return File.ReadAllText(path); }
+            catch (IOException) when (attempt < 5) { Thread.Sleep(100 * attempt); }
+        }
+    }
+
     /// Deletes a work folder that may still be held for a moment by a just-exited tool, an antivirus scan or the search
     /// indexer. Retries briefly and never throws, so cleanup cannot replace the real result or a cancellation.
     public static void TryDeleteDirectory(string path)
