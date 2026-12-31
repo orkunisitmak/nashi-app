@@ -269,10 +269,11 @@ if(Environment.GetEnvironmentVariable("NASHI_VERIFY_FFMPEG") is {} encoder && En
         // Black with white from column 62 and row 62. overlay rounds x and y down to even pixels in 4:2:0 video, so a patch cut at an odd position
         // landed one pixel up and left and the selection's last column and row (62) stayed unredacted; column 63 lies outside the selection.
         var oddOrigin=Path.Combine(directory,"Odd origin.mkv");await ProcessRunner.RunAsync(encoder,["-v","error","-f","lavfi","-i","color=black:s=128x96:r=12:d=1,drawbox=x=62:y=0:w=66:h=96:color=white:t=fill,drawbox=x=0:y=62:w=128:h=34:color=white:t=fill","-c:v","ffv1",oddOrigin]);
-        foreach(var oddMode in new[]{"blur","pixelate"})
+        // The second selection ends inside column and row 62, which must be covered too.
+        foreach(var oddRegion in new MediaRegion[]{new(33,33,30,30),new(33.4,33.4,29.2,29.2)})foreach(var oddMode in new[]{"blur","pixelate","solid"})
         {
-            var oddRedacted=(await engine.ToolAsync("redactVideo",[oddOrigin],directory,new(){Regions=[new(33,33,30,30)],RedactionMode=oddMode}))[0];
-            foreach(var (oddX,oddY,oddInside) in new[]{(62,40,true),(40,62,true),(63,40,false),(40,63,false)}){var oddPixel=$"{oddRedacted} {oddX}x{oddY}.gray";await ProcessRunner.RunAsync(encoder,["-v","error","-i",oddRedacted,"-frames:v","1","-vf",$"format=gray,crop=1:1:{oddX}:{oddY}","-f","rawvideo",oddPixel]);var oddValue=File.ReadAllBytes(oddPixel)[0];Check(oddInside?oddValue<160:oddValue>220,$"{oddMode} redaction at an odd position {(oddInside?"left":"changed")} pixel {oddX},{oddY} ({oddValue})");}
+            var oddRedacted=(await engine.ToolAsync("redactVideo",[oddOrigin],directory,new(){Regions=[oddRegion],RedactionMode=oddMode}))[0];
+            foreach(var (oddX,oddY,oddInside) in new[]{(62,40,true),(40,62,true),(63,40,false),(40,63,false)}){var oddPixel=$"{oddRedacted} {oddX}x{oddY}.gray";await ProcessRunner.RunAsync(encoder,["-v","error","-i",oddRedacted,"-frames:v","1","-vf",$"format=gray,crop=1:1:{oddX}:{oddY}","-f","rawvideo",oddPixel]);var oddValue=File.ReadAllBytes(oddPixel)[0];Check(oddInside?oddValue<160:oddValue>220,$"{oddMode} redaction from {oddRegion.X} to {oddRegion.X+oddRegion.Width} {(oddInside?"left":"changed")} pixel {oddX},{oddY} ({oddValue})");}
         }
         var speed=await engine.ToolAsync("changeVideoSpeed",[source],directory,new(){Speed=2});Check((await engine.InspectAsync(speed[0])).Duration<1.3,"Speed duration is wrong");
         var crop=await engine.ToolAsync("cropVideo",[source],directory,new(){Regions=[new(0,0,64,40)]});var cropped=await engine.InspectAsync(crop[0]);Check(cropped.Video?.Width==64&&cropped.Video.Height==40,"Crop dimensions wrong");

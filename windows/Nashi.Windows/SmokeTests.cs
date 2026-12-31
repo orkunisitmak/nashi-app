@@ -62,7 +62,7 @@ internal static class SmokeTests
         var window=new MainWindow([source],library,checkForUpdates:false);window.Show();window.UpdateLayout();DesktopInput.Pump();
         LocalizationChecks.Run(root,window,source,Check);
         ToolSetupChecks.Run(root,window,Check);
-        FileArtworkSmoke.Run(root,Check);
+        FileArtworkSmoke.Run(root,Check);RedactionEdgeChecks.Run(root,Check);
         RangeAccessibilityChecks.Run(root,window,Check);
         Button FindButton(string name)=>Descendants(window).OfType<Button>().First(b=>b.Content as string==name);
         var clipboardText="Nashi clipboard · Türkçe ıİşğü 🍐\r\nSecond line";
