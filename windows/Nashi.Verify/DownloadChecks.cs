@@ -121,6 +121,7 @@ internal static class DownloadChecks
         check(remux[^1]=="mp4"&&new[]{"mp3","m4a","opus","ogg","flac","wav","aac"}.All(e=>remux.Contains(e+">"+e))&&remux[..^1].All(rule=>rule.Split('>') is [var from,var to]&&from==to&&from is not ("mp4" or "webm" or "mkv" or "mov" or "flv" or "avi")),"Video downloads would remux audio files into MP4 or leave a video container as it is");
         // HTML printing serves only regular files inside the page's folder.
         var htmlRoot=Path.Combine(root,"Html printing");var site=Path.Combine(htmlRoot,"Html site");Directory.CreateDirectory(Path.Combine(site,"assets"));File.WriteAllText(Path.Combine(site,"assets","style.css"),"p{color:#123}");File.WriteAllText(Path.Combine(htmlRoot,"Outside.txt"),"private");
+        var folderLink=Path.Combine(site,"Folder link");var fileLink=Path.Combine(site,"File link.css");
         try
         {
             check(HtmlPdf.Resolve(site,"/assets/style.css?v=1")==Path.GetFullPath(Path.Combine(site,"assets","style.css"))&&HtmlPdf.Resolve(site,"/../Outside.txt") is null&&HtmlPdf.Resolve(site,"/%2e%2e/Outside.txt") is null&&HtmlPdf.Resolve(site,"/assets") is null&&HtmlPdf.Resolve(site,"/C:/Windows/win.ini") is null&&HtmlPdf.Resolve(site,"assets/style.css") is null,"HTML printing served a file outside the page's folder");
@@ -129,16 +130,18 @@ internal static class DownloadChecks
             // that cannot be served is refused before the browser starts, so its 404 page is never saved as the PDF.
             var linked=Path.Combine(htmlRoot,"Linked");Directory.CreateDirectory(linked);File.WriteAllText(Path.Combine(linked,"Linked.css"),"p{color:#456}");File.WriteAllText(Path.Combine(linked,"Linked page.html"),"<p>Linked</p>");
             Directory.CreateDirectory(Path.Combine(site,"assets","nested"));File.WriteAllText(Path.Combine(site,"assets","nested","deep.css"),"p{}");File.WriteAllText(Path.Combine(site,"Page.html"),"<p>Page</p>");
-            var folderLink=Path.Combine(site,"Folder link");
             if(OperatingSystem.IsWindows())
             {
-                using var mklink=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe",$"/c mklink /J \"{folderLink}\" \"{linked}\""){CreateNoWindow=true,UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true});mklink?.WaitForExit(5000);
+                using var mklink=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe",$"/c mklink /J \"{folderLink}\" \"{linked}\""){CreateNoWindow=true,UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true});
+                var finished=mklink is not null&&mklink.WaitForExit(5000);if(mklink is not null&&!finished)mklink.Kill(true);
+                check(finished,"mklink did not create the HTML printing folder link within 5 seconds");
+                check(mklink!.ExitCode==0,"mklink could not create the HTML printing folder link: "+mklink.StandardError.ReadToEnd().Trim());
             }
             else Directory.CreateSymbolicLink(folderLink,linked);
             check(Directory.Exists(folderLink)&&SafePaths.IsLink(folderLink),"The HTML printing check could not create a folder link");
             check(HtmlPdf.Resolve(site,"/Page.html")==Path.GetFullPath(Path.Combine(site,"Page.html"))&&HtmlPdf.Resolve(site,"/assets/nested/deep.css")==Path.GetFullPath(Path.Combine(site,"assets","nested","deep.css")),"HTML printing refused a regular file in the page's folder");
             check(HtmlPdf.Resolve(site,"/Folder%20link/Linked.css") is null&&HtmlPdf.Resolve(site,"/Folder link/Linked.css") is null,"HTML printing served a file through a folder link");
-            var fileLink=Path.Combine(site,"File link.css");var fileLinked=true;
+            var fileLinked=true;
             try{File.CreateSymbolicLink(fileLink,Path.Combine(linked,"Linked.css"));}catch(Exception e)when(OperatingSystem.IsWindows()&&e is UnauthorizedAccessException or IOException){fileLinked=false;Console.Error.WriteLine("Skipping the HTML printing file link check: this account cannot create symbolic links.");}
             if(fileLinked)check(HtmlPdf.Resolve(site,"/File%20link.css") is null,"HTML printing served a file link");
             foreach(var unservable in new[]{Path.Combine(folderLink,"Linked page.html"),Path.Combine(site,"Missing page.html")})
@@ -185,7 +188,14 @@ internal static class DownloadChecks
                 }
             }
         }
-        finally{Directory.Delete(htmlRoot,true);}
+        finally
+        {
+            // The links go first, on their own: a recursive delete treats a junction as a volume mount point and fails
+            // with "The parameter is incorrect", which would also hide the check that failed above.
+            if(Directory.Exists(folderLink))Directory.Delete(folderLink);
+            File.Delete(fileLink);
+            Directory.Delete(htmlRoot,true);
+        }
         // Like the Mac: servers also send image/jpg, image/pjpeg or upper-case types for JPEG photos.
         try
         {
