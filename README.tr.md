@@ -35,12 +35,12 @@ Windows ekran görüntüsü, [PR #1](https://github.com/orkunisitmak/nashi-app/p
 
 macOS ve Windows, [FeatureCatalog.json](Resources/FeatureCatalog.json) içinde tanımlı aynı 46 formatlık ve 27 araçlık kataloğu paylaşır.
 
-- **Görseller** (`JPG`, `PNG`, `WebP`, `HEIC`, `TIFF`, `SVG`, `AVIF`, `BMP`) — Görsel formatları arasında ve PDF’ye dönüştürme. Tekli araçlar: Sıkıştır, Meta Veriler, Fotoğrafı Düzenle, Fotoğrafı İşaretle, Arka Plan Ekle, Görseli Kırp, Fotoğrafı Sansürle, QR Kodlarını Oku. Çoklu dosya araçları: PDF Oluştur, Kolaj Oluştur; ayrıca toplu sıkıştırma, meta veri temizleme ve kırpma.
-- **Video** (`MP4`, `MOV`, `MKV`, `WebM`, `AVI`, `WMV`, `GIF`) — Video formatları, GIF ve ses formatları (`MP3`, `M4A`, `WAV`, `FLAC`, `OGG`) arasında dönüştürme. Araçlar: Sıkıştır, Meta Veriler, Sesi Kaldır, Videoyu Kısalt, Videoyu Kırp, Video Hızını Değiştir, Videodan Kare Al, Videoyu Böl, Videoyu Sansürle ve çoklu dosyada Videoları Birleştir. GIF için meta veri temizleme ve QR okuma desteklenir.
-- **Ses** (`MP3`, `M4A`, `WAV`, `FLAC`, `OGG`, `OPUS`, `AIFF`, `WMA`) — 8 ses formatı arasında dönüştürme. Araçlar: Sıkıştır, Meta Veriler, Ses Düzeyini Eşitle, Sesi Görselleştir, Sesi Kırp, Ses Kanallarını Dönüştür ve Sese Bip Ekle.
-- **PDF ve belgeler** (`PDF`, `DOCX`, `Pages`, `PPT`, `PPTX`, `TXT`, `MD`, `RTF`, `RTFD`, `textClipping`, `HTML`, `EPUB`) — PDF dosyalarını Office, Pages, görsel, EPUB, TXT veya Markdown’a; belgeleri, sunumları, Markdown, EPUB ve HTML dosyalarını PDF’ye ve desteklenen belge/metin formatlarına dönüştürme. PDF araçları: Sıkıştır, Meta Veriler, PDF’yi Böl, PDF’yi Düzenle, PDF’leri Birleştir ve QR Kodlarını Oku.
-- **E-tablolar** (`XLSX`, `XLS`, `ODS`, `CSV`, `TSV`) — E-tablo formatları arasında ve PDF’ye dönüştürme.
-- **Arşivler ve altyazılar** (`ZIP`, `TAR`, `GZIP`, `RAR`; `SRT`, `VTT`) — `ZIP`, `TAR` ve `GZIP` arasında dönüştürme (`RAR` bu üç formata dönüştürülebilir), Arşivi Aç ve `SRT`, `VTT`, `TXT` arasında altyazı dönüştürme.
+- **Görseller** (`JPG`, `PNG`, `WebP`, `HEIC`, `TIFF`, `AVIF`, `BMP`; `SVG` yalnızca girdi) — Görsel formatları arasında ve PDF’ye dönüştürme. `JPG`, `PNG`, `WebP`, `HEIC` ve `TIFF` için araçlar: Sıkıştır, Meta Veriler, Fotoğrafı Düzenle, Fotoğrafı İşaretle, Arka Plan Ekle, Görseli Kırp ve Fotoğrafı Sansürle; birden çok dosyada PDF Oluştur ve Kolaj Oluştur (bu ikisi `SVG` de kabul eder). QR Kodlarını Oku tüm görsel formatlarında çalışır.
+- **Video** (`MP4`, `MOV`, `MKV`, `WebM`, `AVI`, `WMV`, `GIF`) — Bu formatlar arasında dönüştürme ve `GIF` dışındakilerden ses çıkarma (`MP3`, `M4A`, `WAV`, `FLAC`, `OGG`). `MP4`, `MOV` ve `MKV` için araçlar: Sıkıştır, Meta Veriler, Sesi Kaldır, Videoyu Kısalt, Videoyu Kırp, Video Hızını Değiştir, Videodan Kare Al, Videoyu Böl, Videoyu Sansürle ve birden çok dosyada Videoları Birleştir. `GIF` için meta veri temizleme ve QR okuma desteklenir.
+- **Ses** (`MP3`, `M4A`, `WAV`, `FLAC`, `OGG`, `OPUS`, `AIFF`, `WMA`) — 8 ses formatının tümü arasında dönüştürme. `MP3`, `M4A`, `WAV` ve `FLAC` için araçlar: Sıkıştır, Meta Veriler, Ses Düzeyini Eşitle, Sesi Görselleştir, Sesi Kırp, Ses Kanallarını Dönüştür ve Sese Bip Ekle.
+- **PDF ve belgeler** (`PDF`, `DOCX`, `Pages`, `PPT`, `PPTX`, `TXT`, `MD`, `RTF`, `RTFD`, `textClipping`, `HTML`, `EPUB`) — `PDF` dosyalarını `DOCX`, `Pages`, `PPTX`, `XLSX`, `JPG`, `PNG`, `EPUB`, `TXT` veya `MD` olarak kaydetme. Metin belgelerini ve `EPUB` dosyalarını `PDF`, `DOCX`, `Pages` ve diğer metin formatlarına, sunumları `PDF`, `JPG` veya `PNG`’ye, `HTML` dosyalarını `PDF`’ye dönüştürme. PDF araçları: Sıkıştır, Meta Veriler, PDF’yi Böl, PDF’yi Düzenle, PDF’leri Birleştir ve QR Kodlarını Oku.
+- **E-tablolar** (`XLSX`, `ODS`, `CSV`, `TSV`; `XLS` yalnızca girdi) — E-tablo formatları arasında ve PDF’ye dönüştürme.
+- **Arşivler ve altyazılar** (`ZIP`, `TAR`, `GZIP`; `RAR` yalnızca girdi; `SRT`, `VTT`) — Arşiv formatları arasında dönüştürme, Arşivi Aç, `SRT` ile `VTT` arasında dönüştürme ve ikisini de `TXT` olarak kaydetme.
 - **Masaüstü iş akışları ve web indirmeleri** — Dönüştürme, araçlar ve 6 dosya işlemi (Paylaş / Windows Paylaş, Yüzen Pencere, Kopyala, Taşı, Yolu Kopyala, Terminal) için sürükle-çark menüleri; kopyalanmış herkese açık bağlantıları indirme; 8 düzenli pencere yerleştirme çarkı; son 50 çıktı ve pano aktarımını tutan Kitaplık; Sistem, Açık ve Koyu tema.
 
 ## İndirme ve ilk açılış
@@ -88,7 +88,7 @@ Tam listeler için [Türkçe kısayol rehberi](https://orkunisitmak.github.io/na
 
 ## Komut satırı (`nashi-cli`)
 
-`nashi-cli`, aynı Swift paketindeki bağımsız komut satırı aracıdır. `swift build --product nashi-cli` komutuyla derlenir ve `.build/debug/nashi-cli` yoluna yazılır.
+`nashi-cli`, aynı Swift paketindeki bağımsız komut satırı aracıdır. `swift build --product nashi-cli` komutuyla derlenir ve `.build/debug/nashi-cli` yoluna yazılır. Önce bir kez `scripts/setup-exiftool.sh` çalıştır: görsel meta veri araçları ve meta veriyi koruyan görsel dönüşümler ExifTool gerektirir.
 
 Desteklenen alt komutlar: `convert`, `tool`, `inspect`, `hash`, `catalog`, `capabilities` ve `dependencies`.
 

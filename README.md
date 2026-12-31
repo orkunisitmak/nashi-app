@@ -35,12 +35,12 @@ The Windows screenshot is a native UI test capture from the released 0.7.5 code,
 
 macOS and Windows share the same 46-format, 27-tool catalog defined in [FeatureCatalog.json](Resources/FeatureCatalog.json).
 
-- **Images** (`JPG`, `PNG`, `WebP`, `HEIC`, `TIFF`, `SVG`, `AVIF`, `BMP`) — Convert between image formats and to PDF. Single-file tools: Compress, Metadata, Edit Photo, Annotate Photo, Add BG, Crop Image, Redact Photo, Read QR Codes. Multi-file tools: Create PDF, Create Collage, plus batch compress, metadata removal, and crop.
-- **Video** (`MP4`, `MOV`, `MKV`, `WebM`, `AVI`, `WMV`, `GIF`) — Convert between video formats, GIF, and audio (`MP3`, `M4A`, `WAV`, `FLAC`, `OGG`). Tools: Compress, Metadata, Remove Audio, Trim Video, Crop Video, Change Video Speed, Video Snapshots, Split Video, Redact Video, and Join Videos (multiple files). GIF supports metadata removal and QR reading.
-- **Audio** (`MP3`, `M4A`, `WAV`, `FLAC`, `OGG`, `OPUS`, `AIFF`, `WMA`) — Convert across all 8 audio formats. Tools: Compress, Metadata, Normalize Volume, Audio Visualizer, Trim Audio, Convert Audio Channels, and Bleep Audio.
-- **PDF and documents** (`PDF`, `DOCX`, `Pages`, `PPT`, `PPTX`, `TXT`, `MD`, `RTF`, `RTFD`, `textClipping`, `HTML`, `EPUB`) — Convert PDFs to Office, Pages, images, EPUB, TXT, or Markdown; convert documents, slides, Markdown, EPUB, and HTML to PDF and supported text/document formats. PDF tools: Compress, Metadata, Split PDF, Organize PDF, Merge PDFs, and Read QR Codes.
-- **Spreadsheets** (`XLSX`, `XLS`, `ODS`, `CSV`, `TSV`) — Convert between spreadsheet formats and to PDF.
-- **Archives and subtitles** (`ZIP`, `TAR`, `GZIP`, `RAR`; `SRT`, `VTT`) — Convert between `ZIP`, `TAR`, and `GZIP` (and convert `RAR` to any of the three), Extract Archive, and convert subtitles between `SRT`, `VTT`, and `TXT`.
+- **Images** (`JPG`, `PNG`, `WebP`, `HEIC`, `TIFF`, `AVIF`, `BMP`; `SVG` as input only) — Convert between image formats and to PDF. Tools for `JPG`, `PNG`, `WebP`, `HEIC`, and `TIFF`: Compress, Metadata, Edit Photo, Annotate Photo, Add BG, Crop Image, and Redact Photo, plus Create PDF and Create Collage for several files (these two also accept `SVG`). Read QR Codes works with every image format.
+- **Video** (`MP4`, `MOV`, `MKV`, `WebM`, `AVI`, `WMV`, `GIF`) — Convert between these formats, and extract audio from any of them except `GIF` (`MP3`, `M4A`, `WAV`, `FLAC`, `OGG`). Tools for `MP4`, `MOV`, and `MKV`: Compress, Metadata, Remove Audio, Trim Video, Crop Video, Change Video Speed, Video Snapshots, Split Video, Redact Video, and Join Videos (multiple files). `GIF` supports metadata removal and QR reading.
+- **Audio** (`MP3`, `M4A`, `WAV`, `FLAC`, `OGG`, `OPUS`, `AIFF`, `WMA`) — Convert between all 8 audio formats. Tools for `MP3`, `M4A`, `WAV`, and `FLAC`: Compress, Metadata, Normalize Volume, Audio Visualizer, Trim Audio, Convert Audio Channels, and Bleep Audio.
+- **PDF and documents** (`PDF`, `DOCX`, `Pages`, `PPT`, `PPTX`, `TXT`, `MD`, `RTF`, `RTFD`, `textClipping`, `HTML`, `EPUB`) — Convert `PDF` to `DOCX`, `Pages`, `PPTX`, `XLSX`, `JPG`, `PNG`, `EPUB`, `TXT`, or `MD`. Convert text documents and `EPUB` to `PDF`, `DOCX`, `Pages`, and other text formats, slides to `PDF`, `JPG`, or `PNG`, and `HTML` to `PDF`. PDF tools: Compress, Metadata, Split PDF, Organize PDF, Merge PDFs, and Read QR Codes.
+- **Spreadsheets** (`XLSX`, `ODS`, `CSV`, `TSV`; `XLS` as input only) — Convert between spreadsheet formats and to PDF.
+- **Archives and subtitles** (`ZIP`, `TAR`, `GZIP`; `RAR` as input only; `SRT`, `VTT`) — Convert between archive formats, Extract Archive, convert between `SRT` and `VTT`, and export either one to `TXT`.
 - **Desktop workflows and web downloads** — Drag-and-wheel menus for conversions, tools, and 6 file actions (Share / Windows Share, Float shelf, Copy, Move, Copy Path, Terminal); copied-link public web-media downloads; 8-layout window-arrangement wheel; Home and Library history (last 50 exports and clipboard imports); System, Light, and Dark appearance.
 
 ## Download and first launch
@@ -88,7 +88,7 @@ See the complete [macOS shortcut sheet](https://orkunisitmak.github.io/nashi-app
 
 ## Command line (`nashi-cli`)
 
-`nashi-cli` is a standalone executable in the Swift package. Build it with `swift build --product nashi-cli` (output: `.build/debug/nashi-cli`).
+`nashi-cli` is a standalone executable in the Swift package. Build it with `swift build --product nashi-cli` (output: `.build/debug/nashi-cli`). Run `scripts/setup-exiftool.sh` once first: image metadata tools, and image conversions that keep metadata, need ExifTool.
 
 Available subcommands: `convert`, `tool`, `inspect`, `hash`, `catalog`, `capabilities`, and `dependencies`.
 
