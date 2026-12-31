@@ -94,7 +94,12 @@ internal static class DownloadChecks
         finally{secret.Stop();}
         foreach(var name in new[]{"http://127.1/a","http://2130706433/a","http://0x7f.1/a","http://167772161/a","http://198.18.0.1/a","http://198.19.255.1/a"})try{WebDownload.Validate(name);check(false,"Short or numeric loopback form accepted: "+name);}catch(ArgumentException){check(true,"Short and numeric IPv4 forms of private addresses are refused");}
         check(WebDownload.IsPrivate(IPAddress.Parse("198.18.0.1"))&&WebDownload.IsPrivate(IPAddress.Parse("198.19.255.255"))&&!WebDownload.IsPrivate(IPAddress.Parse("198.17.255.255"))&&!WebDownload.IsPrivate(IPAddress.Parse("198.20.0.1")),"The 198.18.0.0/15 benchmarking range is private and its neighbours are not");
-        foreach(var name in new[]{"http://localhost./a","http://app.localhost./a","http://printer.local./a"})try{WebDownload.Validate(name);check(false,"Trailing-dot local name accepted: "+name);}catch(ArgumentException){check(true,"Trailing-dot local names are refused");}
+        foreach(var ip in new[]{"0.0.0.1","192.0.0.1","192.0.2.1","192.88.99.1","198.51.100.1","203.0.113.1","224.0.0.1","240.0.0.1","255.255.255.255","::ffff:127.0.0.1","::ffff:169.254.169.254","2001::1","2001:0db8::1","2002:7f00:1::1","3fff::1","ff02::1","fc00::1","fe80::1"})
+            check(WebDownload.IsPrivate(IPAddress.Parse(ip)),"Non-public address was treated as public: "+ip);
+        foreach(var ip in new[]{"1.1.1.1","93.184.216.34","192.0.1.1","2001:4860:4860::8888","2606:4700:4700::1111"})
+            check(!WebDownload.IsPrivate(IPAddress.Parse(ip)),"Public address was refused as private: "+ip);
+        foreach(var name in new[]{"http://localhost./a","http://app.localhost./a","http://printer.local./a","http://api.internal/a","http://api.internal./a","http://nas.home/a","http://service.test/a","http://sink.invalid/a"})try{WebDownload.Validate(name);check(false,"Local or reserved name accepted: "+name);}catch(ArgumentException){check(true,"Local and reserved names are refused");}
+        check(WebDownload.Validate("https://example.com/media").Host=="example.com","A valid public URL was refused");
         var culture=System.Globalization.CultureInfo.CurrentCulture;
         try
         {
