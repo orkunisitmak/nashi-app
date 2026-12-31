@@ -2,6 +2,11 @@ import Foundation
 
 public enum ConversionEngine {
     public static func run(_ request: ConversionRequest, token: CancellationToken = .init(), progress: @escaping ProgressHandler = {_,_ in}) throws -> [URL] {
+        try run(request,cores:ProcessInfo.processInfo.activeProcessorCount,token:token,progress:progress)
+    }
+
+    /// Tests pass a fixed core count, so a small machine does not quietly test only the sequential path.
+    static func run(_ request: ConversionRequest, cores: Int, token: CancellationToken = .init(), progress: @escaping ProgressHandler = {_,_ in}) throws -> [URL] {
         guard !request.inputs.isEmpty else { throw NashiError.invalidInput("Choose at least one file.") }
         for url in request.inputs { guard url.isFileURL,FileManager.default.fileExists(atPath:url.path) else { throw NashiError.invalidInput("File not found: \(url.lastPathComponent)") } }
         try token.check()
@@ -11,7 +16,7 @@ public enum ConversionEngine {
         if case .tool(let tool)=request.operation,[ToolKind.createPDF,.mergePDF,.createCollage,.joinVideos,.readQRCode].contains(tool) {
             groups=[request.inputs]
         } else { groups=request.inputs.map{[$0]} }
-        let width=try BatchConcurrency.width(for:request,groups:groups.count,token:token)
+        let width=try BatchConcurrency.width(for:request,groups:groups.count,token:token,cores:cores)
         if width>1 { try runConcurrently(request,groups:groups,width:width,transaction:transaction,token:token,progress:progress) }
         else {
             for (index,inputs) in groups.enumerated() {

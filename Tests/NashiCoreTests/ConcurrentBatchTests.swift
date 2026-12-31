@@ -63,7 +63,7 @@ final class ConcurrentBatchTests:XCTestCase {
         inputs.append(try image("Photo 0.jpg",width:40,artist:"Artist 8",in:other))
         var options=OperationOptions();options.outputDirectory=root.appendingPathComponent("Exports",isDirectory:true)
         let events=Events()
-        let outputs=try ConversionEngine.run(.init(inputs:inputs,operation:.convert("heic"),options:options)) { events.add($0,$1) }
+        let outputs=try ConversionEngine.run(.init(inputs:inputs,operation:.convert("heic"),options:options),cores:10) { events.add($0,$1) }
         XCTAssertEqual(outputs.map(\.lastPathComponent),(0..<8).map{"Photo \($0).heic"}+["Photo 0 2.heic"])
         for (index,output) in outputs.enumerated() {
             XCTAssertEqual(try ImageEngine.load(output).width,index==8 ? 40:20+index)
@@ -77,28 +77,62 @@ final class ConcurrentBatchTests:XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath:options.outputDirectory!.path).count,9)
     }
 
-    func testOneBrokenFileReportsItsOwnErrorAndPublishesNothing() throws {
+    private func tones(_ count:Int) throws -> [URL] {
         let source=root.appendingPathComponent("0.wav")
         try ProcessRunner.run(Dependencies.executable("ffmpeg"),["-v","error","-f","lavfi","-i","sine=duration=2","-c:a","pcm_s16le",source.path])
-        var inputs=[source]
-        for index in 1..<6 { let copy=root.appendingPathComponent("\(index).wav");try FileManager.default.copyItem(at:source,to:copy);inputs.append(copy) }
-        let broken=root.appendingPathComponent("Broken.wav");try Data("not audio".utf8).write(to:broken);inputs.insert(broken,at:3)
-        let request=ConversionRequest(inputs:inputs,operation:.convert("mp3"),options:{ var o=OperationOptions();o.outputDirectory=root.appendingPathComponent("Exports",isDirectory:true);return o }())
-        XCTAssertGreaterThan(try BatchConcurrency.width(for:request,groups:inputs.count,cores:10),1)
+        return try [source]+(1..<count).map { index in
+            let copy=root.appendingPathComponent("\(index).wav");try FileManager.default.copyItem(at:source,to:copy);return copy
+        }
+    }
+
+    func testFilesAreReallyConvertedAtTheSameTime() throws {
+        let inputs=try tones(2),started=root.appendingPathComponent("started",isDirectory:true)
+        try FileManager.default.createDirectory(at:started,withIntermediateDirectories:true)
+        // Each encoder waits for the other one to start, so a sequential batch cannot finish.
+        let ffmpeg=root.appendingPathComponent("ffmpeg")
+        try Data("""
+        #!/bin/sh
+        for last; do :; done
+        : > '\(started.path)'/$$
+        n=0
+        while [ "$(ls '\(started.path)' | wc -l)" -lt 2 ]; do n=$((n+1)); [ $n -gt 100 ] && { echo 'ran alone' >&2; exit 1; }; sleep 0.05; done
+        echo encoded > "$last"
+        """.utf8).write(to:ffmpeg)
+        try FileManager.default.setAttributes([.posixPermissions:0o755],ofItemAtPath:ffmpeg.path)
+        let previous=ProcessInfo.processInfo.environment["NASHI_FFMPEG"]
+        setenv("NASHI_FFMPEG",ffmpeg.path,1)
+        addTeardownBlock { if let previous { setenv("NASHI_FFMPEG",previous,1) } else { unsetenv("NASHI_FFMPEG") } }
+        var options=OperationOptions();options.outputDirectory=root.appendingPathComponent("Exports",isDirectory:true)
+        let request=ConversionRequest(inputs:inputs,operation:.convert("mp3"),options:options)
+        XCTAssertEqual(try ConversionEngine.run(request,cores:10).map(\.lastPathComponent),["0.mp3","1.mp3"])
+        // The same encoders fail when only one file runs at a time.
+        for marker in try FileManager.default.contentsOfDirectory(at:started,includingPropertiesForKeys:nil) { try FileManager.default.removeItem(at:marker) }
+        XCTAssertThrowsError(try ConversionEngine.run(request,cores:1)) { XCTAssertTrue($0.localizedDescription.contains("ran alone"),"\($0)") }
+    }
+
+    func testOneBrokenFileReportsItsOwnErrorAndPublishesNothing() throws {
+        let healthy=try tones(6),exports=root.appendingPathComponent("Exports",isDirectory:true)
+        var options=OperationOptions();options.outputDirectory=exports
+        // The healthy files convert here, so the failure below can only come from the broken one.
+        XCTAssertEqual(try ConversionEngine.run(.init(inputs:healthy,operation:.convert("mp3"),options:options),cores:10).count,6)
+        try FileManager.default.removeItem(at:exports)
+        let broken=root.appendingPathComponent("Broken.wav");try Data("not audio".utf8).write(to:broken)
+        var inputs=healthy;inputs.insert(broken,at:3)
         let token=CancellationToken()
-        XCTAssertThrowsError(try ConversionEngine.run(request,token:token)) { error in
-            if case NashiError.cancelled=error { XCTFail("The cause was hidden by the cancellation of the other files") }
+        XCTAssertThrowsError(try ConversionEngine.run(.init(inputs:inputs,operation:.convert("mp3"),options:options),cores:10,token:token)) { error in
+            guard case NashiError.failed(let message)=error else { return XCTFail("Expected the broken file's error, got \(error)") }
+            XCTAssertTrue(message.contains("Broken.wav") && message.contains("Invalid data"),message)
         }
         // AppState shows no error for a job whose own token is cancelled.
         XCTAssertFalse(token.isCancelled)
-        XCTAssertFalse(FileManager.default.fileExists(atPath:root.appendingPathComponent("Exports").path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath:exports.path))
     }
 
     func testProgressArrivesOnTheCallingThread() throws {
         let inputs=try (0..<4).map { try image("\($0).jpg",width:20) }
         var options=OperationOptions();options.outputDirectory=root.appendingPathComponent("Exports",isDirectory:true);options.preserveMetadata=false
         let caller=Thread.current,events=Events()
-        _=try ConversionEngine.run(.init(inputs:inputs,operation:.convert("png"),options:options)) { value,_ in events.add(value,Thread.current===caller ? "caller":"other") }
+        _=try ConversionEngine.run(.init(inputs:inputs,operation:.convert("png"),options:options),cores:10) { value,_ in events.add(value,Thread.current===caller ? "caller":"other") }
         XCTAssertEqual(Set(events.values.map(\.1)),["caller"])
     }
 
@@ -106,7 +140,7 @@ final class ConcurrentBatchTests:XCTestCase {
         let inputs=try (0..<8).map { try image("\($0).jpg",width:20) }
         var options=OperationOptions();options.outputDirectory=root.appendingPathComponent("Exports",isDirectory:true)
         let token=CancellationToken()
-        XCTAssertThrowsError(try ConversionEngine.run(.init(inputs:inputs,operation:.convert("png"),options:options),token:token) { _,label in
+        XCTAssertThrowsError(try ConversionEngine.run(.init(inputs:inputs,operation:.convert("png"),options:options),cores:10,token:token) { _,label in
             if label.hasPrefix("Prepared") { token.cancel() }
         }) { error in
             guard case NashiError.cancelled=error else { return XCTFail("Expected cancellation, got \(error)") }
