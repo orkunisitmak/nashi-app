@@ -206,8 +206,12 @@ public typealias ProgressHandler = @Sendable (Double, String) -> Void
 public final class CancellationToken: @unchecked Sendable {
     private let lock = NSLock()
     private var cancelled = false
-    public init() {}
+    private let parent: CancellationToken?
+    public init() { parent=nil }
+    /// Cancelled with `parent`, but cancelling it leaves `parent` alone: one failed file can stop
+    /// the rest of its batch without the job looking as if the user had cancelled it.
+    init(parent: CancellationToken) { self.parent=parent }
     public func cancel() { lock.lock(); cancelled=true; lock.unlock() }
-    public var isCancelled: Bool { lock.lock(); defer { lock.unlock() }; return cancelled }
+    public var isCancelled: Bool { lock.lock(); let own=cancelled; lock.unlock(); return own || parent?.isCancelled == true }
     public func check() throws { if isCancelled { throw NashiError.cancelled } }
 }
