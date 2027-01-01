@@ -33,7 +33,7 @@ public static class ArchiveEngine
             var gzip=original.ReadByte()==0x1f&&original.ReadByte()==0x8b;original.Position=0;
             if(gzip)
             {
-                sourcePath=Path.Combine(tx.StagingDirectory,"unpacked.tar");using(var source=new GZipStream(original,CompressionMode.Decompress,true))using(var output=new FileStream(sourcePath,FileMode.CreateNew)){var buffer=new byte[81920];long total=0;int read;while((read=source.Read(buffer))>0){token.ThrowIfCancellationRequested();total+=read;if(total>4L*1024*1024*1024)throw new InvalidDataException("GZIP expands beyond 4 GB.");output.Write(buffer,0,read);}}
+                sourcePath=Path.Combine(tx.StagingDirectory,"unpacked.tar");using(var output=new FileStream(sourcePath,FileMode.CreateNew))Unpack(original,output,token);
                 using var probe=File.OpenRead(sourcePath);var header=new byte[512];var count=probe.Read(header);var tar=count==512&&Encoding.ASCII.GetString(header,257,5)=="ustar";
                 if(!tar){probe.Close();File.Move(sourcePath,SafePaths.ArchiveEntry(folder,Path.GetFileNameWithoutExtension(input)));return tx.Publish([folder],token);}
             }
@@ -51,6 +51,39 @@ public static class ArchiveEngine
         // RAR4 decrypts the headers into garbage and reports an unknown header.
         catch(SharpCompress.Common.CryptographicException error)when(password is not null){throw new InvalidDataException(WrongPassword,error);}
         catch(SharpCompress.Common.InvalidFormatException error)when(password is not null&&Encrypted(sourcePath)){throw new InvalidDataException(WrongPassword,error);}
+    }
+    // GZipStream stops without an error where a cut-off file ends, so half a download looked whole. A complete GZIP member may be
+    // followed by another one, so a short member with known contents is read after the end of the file: it comes out only when
+    // the file's own last member is complete. Padding after that member ends the data earlier, and the file is complete then too.
+    private static void Unpack(Stream input,FileStream output,CancellationToken token)
+    {
+        var mark=Guid.NewGuid().ToByteArray();using var end=new MemoryStream();using(var writer=new GZipStream(end,CompressionLevel.Fastest,true))writer.Write(mark);
+        const long limit=4L*1024*1024*1024;using var marked=new MarkedStream(input,end.ToArray());using var source=new GZipStream(marked,CompressionMode.Decompress);var buffer=new byte[81920];long total=0;int read;
+        try{while((read=source.Read(buffer))>0){token.ThrowIfCancellationRequested();total+=read;if(total>limit+mark.Length)throw new InvalidDataException(TooLarge);output.Write(buffer,0,read);}}
+        catch(InvalidDataException error)when(marked.MarkRead&&total<=limit){throw new InvalidDataException(Truncated,error);}
+        // The allowance above is for the mark, which padding after the data leaves unread.
+        if(!marked.MarkRead){if(total>limit)throw new InvalidDataException(TooLarge);return;}
+        var tail=new byte[mark.Length];if(total<tail.Length)throw new InvalidDataException(Truncated);
+        output.Flush();output.Position=total-tail.Length;output.ReadExactly(tail);if(!tail.AsSpan().SequenceEqual(mark))throw new InvalidDataException(Truncated);
+        output.SetLength(total-tail.Length);
+    }
+    private const string TooLarge="GZIP expands beyond 4 GB.";
+    private const string Truncated="This GZIP file is incomplete. Download or copy it again.";
+    /// Reads a file and then the mark, never both in one read, so it is known whether a reader asked for more than the file holds.
+    private sealed class MarkedStream(Stream file,byte[] mark):Stream
+    {
+        private int given;
+        public bool MarkRead{get;private set;}
+        public override int Read(byte[] buffer,int offset,int count)=>Read(buffer.AsSpan(offset,count));
+        public override int Read(Span<byte> buffer)
+        {
+            if(buffer.Length==0)return 0;var read=MarkRead?0:file.Read(buffer);if(read>0)return read;
+            MarkRead=true;read=Math.Min(buffer.Length,mark.Length-given);mark.AsSpan(given,read).CopyTo(buffer);given+=read;return read;
+        }
+        public override bool CanRead=>true;public override bool CanSeek=>false;public override bool CanWrite=>false;public override long Length=>throw new NotSupportedException();
+        public override long Position{get=>throw new NotSupportedException();set=>throw new NotSupportedException();}
+        public override void Flush(){}
+        public override long Seek(long offset,SeekOrigin origin)=>throw new NotSupportedException();public override void SetLength(long value)=>throw new NotSupportedException();public override void Write(byte[] buffer,int offset,int count)=>throw new NotSupportedException();
     }
     private static bool Encrypted(string path)
     {

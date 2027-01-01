@@ -2627,6 +2627,7 @@
 "THIS FILE IS NOT A GZIP STREAM." = "THIS FILE IS NOT A GZIP STREAM.";
 "THIS FORMAT CAN BE IMPORTED. CHOOSE AN OUTPUT FORMAT IN THE SIDEBAR TO CONFIGURE ITS DEFAULTS." = "THIS FORMAT CAN BE IMPORTED. CHOOSE AN OUTPUT FORMAT IN THE SIDEBAR TO CONFIGURE ITS DEFAULTS.";
 "THIS FORMAT USES ITS ORIGINAL DOCUMENT STRUCTURE. NO EXPORT DEFAULTS ARE NEEDED." = "THIS FORMAT USES ITS ORIGINAL DOCUMENT STRUCTURE. NO EXPORT DEFAULTS ARE NEEDED.";
+"THIS GZIP FILE IS INCOMPLETE. DOWNLOAD OR COPY IT AGAIN." = "THIS GZIP FILE IS INCOMPLETE. DOWNLOAD OR COPY IT AGAIN.";
 "THIS IMAGE COULD NOT BE DECODED." = "THIS IMAGE COULD NOT BE DECODED.";
 "THIS IMAGE EXCEEDS 100 MP." = "THIS IMAGE EXCEEDS 100 MP.";
 "THIS IMAGE EXCEEDS 200 MB." = "THIS IMAGE EXCEEDS 200 MB.";
@@ -2816,6 +2817,7 @@
 "These files have moved or were deleted." = "These files have moved or were deleted.";
 "This FFmpeg build has no %@ encoder. Install the full build with “brew install ffmpeg-full”, then try again." = "This FFmpeg build has no %@ encoder. Install the full build with “brew install ffmpeg-full”, then try again.";
 "This FFmpeg build has no %lld encoder. Install the full build with “brew install ffmpeg-full”, then try again." = "This FFmpeg build has no %lld encoder. Install the full build with “brew install ffmpeg-full”, then try again.";
+"This GZIP file is incomplete. Download or copy it again." = "This GZIP file is incomplete. Download or copy it again.";
 "This PDF contains accessibility tags. Metadata cleanup cannot safely preserve those features. No copy was exported." = "This PDF contains accessibility tags. Metadata cleanup cannot safely preserve those features. No copy was exported.";
 "This PDF contains custom page labels. Metadata cleanup cannot safely preserve those features. No copy was exported." = "This PDF contains custom page labels. Metadata cleanup cannot safely preserve those features. No copy was exported.";
 "This PDF contains digital signatures. Metadata cleanup cannot safely preserve those features. No copy was exported." = "This PDF contains digital signatures. Metadata cleanup cannot safely preserve those features. No copy was exported.";
