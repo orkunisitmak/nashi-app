@@ -18,15 +18,26 @@ public sealed partial class WebDownload(Toolchain tools)
         if(!Uri.TryCreate(input,UriKind.Absolute,out var url)||url.Scheme is not ("http" or "https")||!string.IsNullOrEmpty(url.UserInfo)||url.IsLoopback||IsLocalName(url.Host)||(System.Net.IPAddress.TryParse(url.Host.Trim('[',']'),out var address)&&IsPrivate(address)))throw new ArgumentException("Paste a public http(s) media or page link.");return url;
     }
     // A trailing dot names the same host (`localhost.`), so compare without it. The returned Uri is unchanged.
-    private static bool IsLocalName(string host){var name=host.TrimEnd('.');return name.EndsWith(".local",StringComparison.OrdinalIgnoreCase)||name.Equals("localhost",StringComparison.OrdinalIgnoreCase)||name.EndsWith(".localhost",StringComparison.OrdinalIgnoreCase);}
-    // Literal private, link-local and carrier-grade NAT addresses never name a public media server.
+    private static bool IsLocalName(string host){var name=host.TrimEnd('.');return name.Equals("localhost",StringComparison.OrdinalIgnoreCase)||name.EndsWith(".localhost",StringComparison.OrdinalIgnoreCase)||name.EndsWith(".local",StringComparison.OrdinalIgnoreCase)||name.EndsWith(".internal",StringComparison.OrdinalIgnoreCase)||name.EndsWith(".home",StringComparison.OrdinalIgnoreCase)||name.EndsWith(".test",StringComparison.OrdinalIgnoreCase)||name.EndsWith(".invalid",StringComparison.OrdinalIgnoreCase);}
+    // Literal non-public IPv4/IPv6 addresses (private, loopback, link-local, CGNAT, 0/8,
+    // documentation, benchmarking, multicast, reserved, 6to4, Teredo and non-global IPv6)
+    // never name a public media server.
     internal static bool IsPrivate(System.Net.IPAddress address)
     {
         if(address.IsIPv4MappedToIPv6)address=address.MapToIPv4();
         if(System.Net.IPAddress.IsLoopback(address)||address.Equals(System.Net.IPAddress.Any)||address.Equals(System.Net.IPAddress.IPv6Any))return true;
         var b=address.GetAddressBytes();
-        if(b.Length==4)return b[0]==10||b[0]==127||(b[0]==172&&b[1] is >=16 and <=31)||(b[0]==192&&b[1]==168)||(b[0]==169&&b[1]==254)||(b[0]==100&&b[1] is >=64 and <=127)||(b[0]==198&&b[1] is 18 or 19);
-        return address.IsIPv6LinkLocal||address.IsIPv6SiteLocal||(b[0]&0xFE)==0xFC;
+        if(b.Length==4)
+        {
+            var (a,x,c)=(b[0],b[1],b[2]);
+            return a is 0 or 10 or 127 or >=224||(a==100&&x is >=64 and <=127)||(a==169&&x==254)||(a==172&&x is >=16 and <=31)||(a==192&&(x==168||(x==0&&(c is 0 or 2))||(x==88&&c==99)))||(a==198&&(x is 18 or 19||(x==51&&c==100)))||(a==203&&x==0&&c==113);
+        }
+        if(b.Length==16)
+        {
+            var w0=(b[0]<<8)|b[1];var w1=(b[2]<<8)|b[3];
+            return (w0&0xE000)!=0x2000||(w0==0x2001&&((w1&0xFE00)==0||w1==0x0DB8))||w0==0x2002||(w0==0x3FFF&&(w1&0xF000)==0);
+        }
+        return true;
     }
     /// Handler for requests Nashi makes itself. A name that resolves to this computer or a private network is refused
     /// when the connection is made, so DNS tricks and redirects cannot reach it. Behind a proxy the proxy resolves the
