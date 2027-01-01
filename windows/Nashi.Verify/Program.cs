@@ -275,7 +275,7 @@ if(Environment.GetEnvironmentVariable("NASHI_VERIFY_FFMPEG") is {} encoder && En
             foreach(var (artTool,artOptions,artLength) in new (string,MediaOptions,double)[]{("trimAudio",new(){Start=.25,End=.75},.5),("trimAudio",new(){Start=.25,End=.75,TrimSilence=true},.5),("audioChannels",new(){Channels=1},1),("normalizeAudio",new(),1),("redactAudio",new(){AudioRedactions=[new(.2,.4)]},1)})
             {
                 var artKept=await engine.InspectAsync((await engine.ToolAsync(artTool,[artSource],directory,artOptions))[0]);Check(artKept.HasAudio&&artKept.Streams.Count(s=>s.AttachedPicture&&s.Codec==artCodec)==1&&Math.Abs(artKept.Duration-artLength)<.15,$"{artName} lost its album art or length in {artTool}: {artKept.Duration}");
-                var artOff=await engine.InspectAsync((await engine.ToolAsync(artTool,[artSource],directory,artOptions with{PreserveMetadata=false}))[0]);Check(artOff.HasAudio&&Math.Abs(artOff.Duration-artLength)<.15,$"{artName} lost its sound or length in {artTool} with metadata off: {artOff.Duration}");
+                var artOff=await engine.InspectAsync((await engine.ToolAsync(artTool,[artSource],directory,artOptions with{PreserveMetadata=false}))[0]);Check(artOff.HasAudio&&artOff.Streams.All(s=>s.Kind=="audio")&&Math.Abs(artOff.Duration-artLength)<.15,$"{artName} kept its album art, or lost its sound or length, in {artTool} with metadata off: {artOff.Duration}");
             }
             var artWave=await engine.InspectAsync((await engine.ConvertAsync([artSource],"wav",directory,new()))[0]);Check(artWave.Streams.All(s=>s.Kind=="audio"),"WAV conversion wrote a picture stream");
         }
