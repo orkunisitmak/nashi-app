@@ -2627,6 +2627,7 @@
 "THIS FILE IS NOT A GZIP STREAM." = "BU DOSYA BİR GZIP AKIŞI DEĞİL.";
 "THIS FORMAT CAN BE IMPORTED. CHOOSE AN OUTPUT FORMAT IN THE SIDEBAR TO CONFIGURE ITS DEFAULTS." = "BU BİÇİM İÇE AKTARILABİLİR. VARSAYILANLARI AYARLAMAK İÇİN KENAR ÇUBUĞUNDAN BİR ÇIKTI BİÇİMİ SEÇ.";
 "THIS FORMAT USES ITS ORIGINAL DOCUMENT STRUCTURE. NO EXPORT DEFAULTS ARE NEEDED." = "BU BİÇİM ORİJİNAL BELGE YAPISINI KULLANIR. DIŞA AKTARMA TERCİHİ GEREKMEZ.";
+"THIS GZIP FILE IS INCOMPLETE. DOWNLOAD OR COPY IT AGAIN." = "BU GZIP DOSYASI EKSİK. YENİDEN İNDİR VEYA KOPYALA.";
 "THIS IMAGE COULD NOT BE DECODED." = "BU GÖRSELİN KODU ÇÖZÜLEMEDİ.";
 "THIS IMAGE EXCEEDS 100 MP." = "BU GÖRSEL 100 MP'Yİ AŞIYOR.";
 "THIS IMAGE EXCEEDS 200 MB." = "BU GÖRSEL 200 MB'I AŞIYOR.";
@@ -2816,6 +2817,7 @@
 "These files have moved or were deleted." = "Bu dosyalar taşınmış veya silinmiş.";
 "This FFmpeg build has no %@ encoder. Install the full build with “brew install ffmpeg-full”, then try again." = "Bu FFmpeg sürümünde %@ kodlayıcısı yok. “brew install ffmpeg-full” ile tam sürümü kurup yeniden dene.";
 "This FFmpeg build has no %lld encoder. Install the full build with “brew install ffmpeg-full”, then try again." = "Bu FFmpeg sürümünde %lld kodlayıcısı yok. “brew install ffmpeg-full” ile tam sürümü kurup yeniden dene.";
+"This GZIP file is incomplete. Download or copy it again." = "Bu GZIP dosyası eksik. Yeniden indir veya kopyala.";
 "This PDF contains accessibility tags. Metadata cleanup cannot safely preserve those features. No copy was exported." = "Bu PDF'de erişilebilirlik etiketleri var. Meta veri temizliği bu özellikleri güvenle koruyamaz. Kopya dışa aktarılmadı.";
 "This PDF contains custom page labels. Metadata cleanup cannot safely preserve those features. No copy was exported." = "Bu PDF'de özel sayfa etiketleri var. Meta veri temizliği bu özellikleri güvenle koruyamaz. Kopya dışa aktarılmadı.";
 "This PDF contains digital signatures. Metadata cleanup cannot safely preserve those features. No copy was exported." = "Bu PDF'de dijital imza var. Meta veri temizliği bu özellikleri güvenle koruyamaz. Kopya dışa aktarılmadı.";

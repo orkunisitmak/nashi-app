@@ -1220,6 +1220,7 @@
   "Enter page numbers within this PDF, in the desired order.": "Bu PDF'deki sayfa numaralarını istediğin sırayla gir.",
   "Expanded update is too large.": "Açılan güncelleme çok büyük.",
   "Extract Nashi into its own writable folder first.": "Önce Nashi'yi yazılabilir, kendine ait bir klasöre çıkar.",
+  "This GZIP file is incomplete. Download or copy it again.": "Bu GZIP dosyası eksik. Yeniden indir veya kopyala.",
   "GZIP expands beyond 4 GB.": "GZIP açıldığında 4 GB'ı aşıyor.",
   "Gamma must be positive; contrast and saturation cannot be negative.": "Gama pozitif olmalı; kontrast ve doygunluk negatif olamaz.",
   "Image exceeds 200 MB.": "Görsel 200 MB'ı aşıyor.",

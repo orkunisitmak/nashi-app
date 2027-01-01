@@ -514,6 +514,18 @@ internal static class ParityChecks
         }
         var tarGz=Path.Combine(root,"Bundle.tar.gz");File.Copy(ArchiveEngine.Convert(zip,"gz",root)[0],tarGz);
         check(Path.GetFileName(ArchiveEngine.Extract(tarGz,root)[0])=="Bundle Extracted"&&Path.GetFileName(ArchiveEngine.Convert(tarGz,"zip",root)[0])=="Bundle.zip","TAR.GZ outputs kept the inner .tar in their names");
+        // A cut-off GZIP file was extracted as if it were whole. Several members in one file and padding after the data are complete files.
+        byte[] Packed(byte[] data){using var memory=new MemoryStream();using(var writer=new GZipStream(memory,CompressionLevel.Optimal,true))writer.Write(data);return memory.ToArray();}
+        var gzText=new byte[300_000];new Random(5).NextBytes(gzText);for(var i=0;i<gzText.Length;i+=3)gzText[i]=(byte)'a';var gzWhole=Packed(gzText);var gzPath=Path.Combine(root,"Notes.txt.gz");
+        foreach(var (gzCase,gzBytes,gzExpected) in new (string,byte[],byte[])[]{("one member",gzWhole,gzText),("two members",[..gzWhole,..Packed([1,2,3])],[..gzText,1,2,3]),("padding",[..gzWhole,..new byte[700]],gzText),("long padding",[..gzWhole,..new byte[20_000]],gzText),("other data after it",[..gzWhole,..Encoding.ASCII.GetBytes("not GZIP data")],gzText),("an empty file",[0x1f,0x8b,8,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,0],[])})
+        {File.WriteAllBytes(gzPath,gzBytes);var gzOut=File.ReadAllBytes(Path.Combine(ArchiveEngine.Extract(gzPath,root)[0],"Notes.txt"));check(gzOut.SequenceEqual(gzExpected),"A complete GZIP file with "+gzCase+" came out wrong: "+gzOut.Length);}
+        var gzBundle=File.ReadAllBytes(tarGz);var gzStored=new MemoryStream();using(var writer=new GZipStream(gzStored,CompressionLevel.NoCompression,true))writer.Write(gzText);
+        foreach(var (gzSource,gzName) in new[]{(gzWhole,"Notes.txt.gz"),(gzStored.ToArray(),"Stored.bin.gz"),([..gzWhole,..gzWhole],"Members.txt.gz"),(gzBundle,"Half.tar.gz")})
+            foreach(var gzKept in new[]{5,gzSource.Length/3,gzSource.Length*3/4,gzSource.Length-20,gzSource.Length-8,gzSource.Length-1})
+            {
+                var gzCut=Path.Combine(root,gzName);File.WriteAllBytes(gzCut,gzSource[..gzKept]);string? gzError=null;try{ArchiveEngine.Extract(gzCut,root);}catch(InvalidDataException error){gzError=error.Message;}
+                check(gzError=="This GZIP file is incomplete. Download or copy it again.",$"{gzName} cut to {gzKept} of {gzSource.Length} bytes was not refused as incomplete: {gzError}");
+            }
         var nested=Directory.CreateDirectory(Path.Combine(root,"Zip folder","Nested"));File.WriteAllText(Path.Combine(nested.FullName,"Fruit.txt"),"Pear");var folderZip=DocumentEngine.Zip([nested.Parent!.FullName],root);var folderRestored=ArchiveEngine.Extract(folderZip,root)[0];check(File.ReadAllText(Path.Combine(folderRestored,"Zip folder","Nested","Fruit.txt"))=="Pear","Folder ZIP lost nested files");
         Directory.CreateDirectory(Path.Combine(nested.FullName,"Empty"));var withEmpty=DocumentEngine.Zip([nested.Parent!.FullName],root);foreach(var format in new[]{"tar","gz","zip"}){var restored=ArchiveEngine.Extract(ArchiveEngine.Convert(withEmpty,format,root)[0],root)[0];check(Directory.Exists(Path.Combine(restored,"Zip folder","Nested","Empty")),"Archive conversion lost an empty folder: "+format);}
         var rar=Path.Combine(root,"Stored.rar");StoredRar(rar);var rarOutput=ArchiveEngine.Extract(rar,root)[0];check(File.ReadAllText(Path.Combine(rarOutput,"Fruit.txt"))=="Nashi pear fixture","Stored RAR extraction failed");

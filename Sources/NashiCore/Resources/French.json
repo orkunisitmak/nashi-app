@@ -1214,6 +1214,7 @@
   "Enter page numbers within this PDF, in the desired order.": "Saisissez des numéros de page de ce PDF, dans l’ordre souhaité.",
   "Expanded update is too large.": "La mise à jour décompressée est trop volumineuse.",
   "Extract Nashi into its own writable folder first.": "Extrayez d’abord Nashi dans son propre dossier accessible en écriture.",
+  "This GZIP file is incomplete. Download or copy it again.": "Ce fichier GZIP est incomplet. Téléchargez-le ou copiez-le à nouveau.",
   "GZIP expands beyond 4 GB.": "Le GZIP se décompresse au-delà de 4 Go.",
   "Gamma must be positive; contrast and saturation cannot be negative.": "Le gamma doit être positif ; le contraste et la saturation ne peuvent pas être négatifs.",
   "Image exceeds 200 MB.": "L’image dépasse 200 Mo.",

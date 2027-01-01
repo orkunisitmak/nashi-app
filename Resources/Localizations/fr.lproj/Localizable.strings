@@ -2627,6 +2627,7 @@
 "THIS FILE IS NOT A GZIP STREAM." = "CE FICHIER N’EST PAS UN FLUX GZIP.";
 "THIS FORMAT CAN BE IMPORTED. CHOOSE AN OUTPUT FORMAT IN THE SIDEBAR TO CONFIGURE ITS DEFAULTS." = "CE FORMAT PEUT ÊTRE IMPORTÉ. CHOISISSEZ UN FORMAT DE SORTIE DANS LA BARRE LATÉRALE POUR CONFIGURER SES RÉGLAGES PAR DÉFAUT.";
 "THIS FORMAT USES ITS ORIGINAL DOCUMENT STRUCTURE. NO EXPORT DEFAULTS ARE NEEDED." = "CE FORMAT UTILISE LA STRUCTURE D’ORIGINE DU DOCUMENT. AUCUN RÉGLAGE D’EXPORT PAR DÉFAUT N’EST NÉCESSAIRE.";
+"THIS GZIP FILE IS INCOMPLETE. DOWNLOAD OR COPY IT AGAIN." = "CE FICHIER GZIP EST INCOMPLET. TÉLÉCHARGEZ-LE OU COPIEZ-LE À NOUVEAU.";
 "THIS IMAGE COULD NOT BE DECODED." = "IMPOSSIBLE DE DÉCODER CETTE IMAGE.";
 "THIS IMAGE EXCEEDS 100 MP." = "CETTE IMAGE DÉPASSE 100 MPX.";
 "THIS IMAGE EXCEEDS 200 MB." = "CETTE IMAGE DÉPASSE 200 MO.";
@@ -2816,6 +2817,7 @@
 "These files have moved or were deleted." = "Ces fichiers ont été déplacés ou supprimés.";
 "This FFmpeg build has no %@ encoder. Install the full build with “brew install ffmpeg-full”, then try again." = "Cette version de FFmpeg n’a pas l’encodeur %@. Installez la version complète avec « brew install ffmpeg-full », puis réessayez.";
 "This FFmpeg build has no %lld encoder. Install the full build with “brew install ffmpeg-full”, then try again." = "Cette version de FFmpeg n’a pas l’encodeur %lld. Installez la version complète avec « brew install ffmpeg-full », puis réessayez.";
+"This GZIP file is incomplete. Download or copy it again." = "Ce fichier GZIP est incomplet. Téléchargez-le ou copiez-le à nouveau.";
 "This PDF contains accessibility tags. Metadata cleanup cannot safely preserve those features. No copy was exported." = "Ce PDF contient des balises d’accessibilité. Le nettoyage des métadonnées ne peut pas conserver ces éléments en toute sécurité. Aucune copie n’a été exportée.";
 "This PDF contains custom page labels. Metadata cleanup cannot safely preserve those features. No copy was exported." = "Ce PDF contient des étiquettes de page personnalisées. Le nettoyage des métadonnées ne peut pas conserver ces éléments en toute sécurité. Aucune copie n’a été exportée.";
 "This PDF contains digital signatures. Metadata cleanup cannot safely preserve those features. No copy was exported." = "Ce PDF contient des signatures numériques. Le nettoyage des métadonnées ne peut pas conserver ces éléments en toute sécurité. Aucune copie n’a été exportée.";
