@@ -141,9 +141,7 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
             if (AudioFormats.Contains(format))
             {
                 RequireAudio(info);
-                // Album art is an attached picture stream, not a tag; keep it where the container stores JPEG/PNG art (as on macOS).
-                var art=options.PreserveMetadata&&format is "mp3" or "m4a" or "flac"?info.Streams.FirstOrDefault(s=>s.AttachedPicture&&s.Codec is "mjpeg" or "png"):null;
-                arguments.AddRange(["-map","0:a:0",..(art is null?["-vn"]:new[]{"-map","0:"+art.Index.ToString(CultureInfo.InvariantCulture),"-c:v","copy"})]);arguments.AddRange(AudioEncoding(format,SourceDepth(options,info)));
+                arguments.AddRange(["-map","0:a:0",..AlbumArt(info,format,options)??["-vn"]]);arguments.AddRange(AudioEncoding(format,SourceDepth(options,info)));
             }
             else
             {
@@ -231,10 +229,12 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
                 if(tool=="trimAudio")RequireAudio(info);else RequireVideo(info);
                 var range=TimeRange(options.Start,options.End,info.Duration);duration=range.End-range.Start;
                 // Output -ss/-t cut after -af, so silence removal would search the whole file; read only the selection instead (as on macOS).
-                string[] span=["-ss",Number(range.Start),"-t",Number(duration.Value)];if(tool=="trimAudio"&&options.TrimSilence)args.InsertRange(0,span);else args.AddRange(span);
+                // An output -ss also drops the cover's only packet, so a cover comes from a second, unseeked input (as on macOS).
+                var cover=tool=="trimAudio"?AlbumArt(info,ext,options,1):null;
+                string[] span=["-ss",Number(range.Start),"-t",Number(duration.Value)];if(cover is not null||tool=="trimAudio"&&options.TrimSilence)args.InsertRange(0,span);else args.AddRange(span);
                 if(tool=="trimAudio")
                 {
-                    args.AddRange(["-map","0:a:0","-vn"]);
+                    if(cover is not null)args.AddRange(["-i",input]);args.AddRange(["-map","0:a:0",..cover??["-vn"]]);
                     if(options.TrimSilence){args.AddRange(["-af","silenceremove=start_periods=1:start_duration=0.02:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_duration=0.02:start_threshold=-50dB,areverse"]);duration=null;}
                     args.AddRange(AudioEncoding(ext,options));
                 }
@@ -253,7 +253,7 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
                 RequireAudio(info);
                 // Mix a mono source directly, as macOS does: aformat=stereo would first upmix it 3 dB quieter per channel.
                 var filter=info.Audio?.Channels==1?(options.Channels==1?$"volume={Number((options.LeftVolume+options.RightVolume)/2)}":$"pan=stereo|c0={Number(options.LeftVolume)}*c0|c1={Number(options.RightVolume)}*c0"):options.Channels==1?$"aformat=channel_layouts=stereo,pan=mono|c0={Number(options.LeftVolume/2)}*c0+{Number(options.RightVolume/2)}*c1":$"aformat=channel_layouts=stereo,pan=stereo|c0={Number(options.LeftVolume)}*c0|c1={Number(options.RightVolume)}*c1";
-                args.AddRange(["-map","0:a:0","-vn","-af",filter,"-ac",options.Channels.ToString(CultureInfo.InvariantCulture),..AudioEncoding(ext,options)]);break;
+                args.AddRange(["-map","0:a:0",..AlbumArt(info,ext,options)??["-vn"],"-af",filter,"-ac",options.Channels.ToString(CultureInfo.InvariantCulture),..AudioEncoding(ext,options)]);break;
             case "normalizeAudio":return [await NormalizeAsync(input,info,directory,ext,options,progress,token)];
             case "compress":return [await CompressAsync(input,info,directory,options,progress,token)];
             case "videoSnapshots":
@@ -299,7 +299,7 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
                 // One channel-independent expression; c=same keeps the input layout,
                 // otherwise aeval derives a mono layout from the single expression.
                 var replacement=options.RedactionMode=="mute"?"0":"0.18*sin(2*PI*1000*t)";
-                args.AddRange(["-map","0:a:0","-af",$"aeval=exprs='if({expression},{replacement},val(ch))':c=same",..AudioEncoding(ext,options)]);break;
+                args.AddRange(["-map","0:a:0",..AlbumArt(info,ext,options)??[],"-af",$"aeval=exprs='if({expression},{replacement},val(ch))':c=same",..AudioEncoding(ext,options)]);break;
             case "redactVideo":
                 RequireVideo(info);if(options.Regions.Length==0)throw new ArgumentException("Draw a region to redact.");
                 var graph=new List<string>();var previous="0:v:0";
@@ -321,6 +321,9 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
                 args.AddRange(["-filter_complex",string.Join(';',graph),"-map","[even]","-map","0:a:0?",..VideoEncoding(ext,options)]);break;
             default:throw new ArgumentException("Unsupported media tool.");
         }
+        // FFmpeg copies an iPhone video's location, camera and capture date, but the MP4 and MOV muxer writes them only when asked
+        // to. As on macOS, Redact leaves them out: a redacted copy is made to be shared safely.
+        if(tool is "muteVideo" or "trimVideo" or "cropVideo" or "changeVideoSpeed"&&options.PreserveMetadata&&info.QuickTimeKeys&&ext is "mp4" or "mov" or "m4v")args.AddRange(["-movflags","+use_metadata_tags"]);
         args.AddRange(WmaChannels(Path.GetExtension(output).TrimStart('.').ToLowerInvariant(),options));await RenderAsync(args,output,duration,progress,token);return [output];
     }
 
@@ -338,7 +341,7 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
             if(numbers.All(x=>double.IsFinite(x.Item2)))filter+=string.Concat(numbers.Select(x=>":"+x.Item1+"="+Number(x.Item2)))+":linear=true";
         }
         var output=Output(directory,input,ext," Normalized");
-        await RenderAsync(["-i",input,"-map","0:a:0","-af",filter,..NormalizedRate(ext,info),..AudioEncoding(ext,options)],output,info.Duration,p=>progress(p with{Fraction=.45+p.Fraction*.55}),token);return output;
+        await RenderAsync(["-i",input,"-map","0:a:0",..AlbumArt(info,ext,options)??[],"-af",filter,..NormalizedRate(ext,info),..AudioEncoding(ext,options)],output,info.Duration,p=>progress(p with{Fraction=.45+p.Fraction*.55}),token);return output;
     }
     // loudnorm resamples to 192 kHz internally. Lossless and Vorbis outputs keep the source rate (as on macOS);
     // MP3/AAC/WMA encoders top out at 48 kHz, and Opus is always 48 kHz, so FFmpeg picks the rate for Opus.
@@ -448,6 +451,8 @@ public sealed class MediaEngine(string ffmpeg, string ffprobe)
     private static Action<OperationProgress> Scoped(IProgress<OperationProgress>? progress,int index,int count)=>p=>progress?.Report(p with{Fraction=p.Fraction is null?null:(index+p.Fraction)/count*.98,Label=count>1?$"File {index+1} of {count} · {p.Label}":p.Label});
     private static string Output(string directory,string input,string ext,string suffix)=>SafePaths.Unique(directory,Path.GetFileNameWithoutExtension(input)+suffix+"."+ext);
     private static string ToolSuffix(string tool)=>tool switch{"muteVideo"=>"Muted","removeMetadata"=>"Metadata","trimAudio" or "trimVideo"=>"Trimmed","cropVideo"=>"Cropped","changeVideoSpeed"=>"Speed","audioChannels"=>"Channels","redactVideo" or "redactAudio"=>"Redacted",_=>tool};
+    // Album art is an attached picture stream, not a tag; keep it where the container stores JPEG/PNG art (as on macOS).
+    private static string[]? AlbumArt(MediaInfo info,string ext,MediaOptions options,int input=0)=>options.PreserveMetadata&&ext is "mp3" or "m4a" or "flac"&&info.Streams.FirstOrDefault(s=>s.AttachedPicture&&s.Codec is "mjpeg" or "png") is {} art?["-map",input+":"+art.Index.ToString(CultureInfo.InvariantCulture),"-c:v","copy"]:null;
     internal static MediaOptions SourceDepth(MediaOptions options,MediaInfo info)
     {
         var audio=info.Streams.FirstOrDefault(s=>s.Kind=="audio");options=options with{SourceChannels=audio?.Channels??0};if(options.SampleDepth!="matchSource")return options;
