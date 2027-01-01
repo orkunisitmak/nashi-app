@@ -88,7 +88,7 @@ See the complete [macOS shortcut sheet](https://orkunisitmak.github.io/nashi-app
 
 ## Command line (`nashi-cli`)
 
-`nashi-cli` is a standalone executable in the Swift package. Build it with `swift build --product nashi-cli` (output: `.build/debug/nashi-cli`). Run `scripts/setup-exiftool.sh` once first: image metadata tools, and image conversions that keep metadata, need ExifTool.
+`nashi-cli` is a standalone executable in the Swift package. It builds and runs on macOS only, because the shared engine uses AppKit. Build it with `swift build --product nashi-cli` (output: `.build/debug/nashi-cli`). Run `scripts/setup-exiftool.sh` once first: image metadata tools, and image conversions that keep metadata, need ExifTool.
 
 Available subcommands: `convert`, `tool`, `inspect`, `hash`, `catalog`, `capabilities`, and `dependencies`.
 

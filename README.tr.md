@@ -88,7 +88,7 @@ Tam listeler için [Türkçe kısayol rehberi](https://orkunisitmak.github.io/na
 
 ## Komut satırı (`nashi-cli`)
 
-`nashi-cli`, aynı Swift paketindeki bağımsız komut satırı aracıdır. `swift build --product nashi-cli` komutuyla derlenir ve `.build/debug/nashi-cli` yoluna yazılır. Önce bir kez `scripts/setup-exiftool.sh` çalıştır: görsel meta veri araçları ve meta veriyi koruyan görsel dönüşümler ExifTool gerektirir.
+`nashi-cli`, aynı Swift paketindeki bağımsız komut satırı aracıdır. Ortak motor AppKit kullandığı için yalnızca macOS'ta derlenir ve çalışır. `swift build --product nashi-cli` komutuyla derlenir ve `.build/debug/nashi-cli` yoluna yazılır. Önce bir kez `scripts/setup-exiftool.sh` çalıştır: görsel meta veri araçları ve meta veriyi koruyan görsel dönüşümler ExifTool gerektirir.
 
 Desteklenen alt komutlar: `convert`, `tool`, `inspect`, `hash`, `catalog`, `capabilities` ve `dependencies`.
 
