@@ -58,14 +58,16 @@ public static class ArchiveEngine
     private static void Unpack(Stream input,FileStream output,CancellationToken token)
     {
         var mark=Guid.NewGuid().ToByteArray();using var end=new MemoryStream();using(var writer=new GZipStream(end,CompressionLevel.Fastest,true))writer.Write(mark);
-        using var marked=new MarkedStream(input,end.ToArray());using var source=new GZipStream(marked,CompressionMode.Decompress);var buffer=new byte[81920];long total=0;int read;
-        try{while((read=source.Read(buffer))>0){token.ThrowIfCancellationRequested();total+=read;if(total>4L*1024*1024*1024+mark.Length)throw new InvalidDataException("GZIP expands beyond 4 GB.");output.Write(buffer,0,read);}}
-        catch(InvalidDataException error)when(marked.MarkRead&&total<=4L*1024*1024*1024){throw new InvalidDataException(Truncated,error);}
-        if(!marked.MarkRead)return;
+        const long limit=4L*1024*1024*1024;using var marked=new MarkedStream(input,end.ToArray());using var source=new GZipStream(marked,CompressionMode.Decompress);var buffer=new byte[81920];long total=0;int read;
+        try{while((read=source.Read(buffer))>0){token.ThrowIfCancellationRequested();total+=read;if(total>limit+mark.Length)throw new InvalidDataException(TooLarge);output.Write(buffer,0,read);}}
+        catch(InvalidDataException error)when(marked.MarkRead&&total<=limit){throw new InvalidDataException(Truncated,error);}
+        // The allowance above is for the mark, which padding after the data leaves unread.
+        if(!marked.MarkRead){if(total>limit)throw new InvalidDataException(TooLarge);return;}
         var tail=new byte[mark.Length];if(total<tail.Length)throw new InvalidDataException(Truncated);
         output.Flush();output.Position=total-tail.Length;output.ReadExactly(tail);if(!tail.AsSpan().SequenceEqual(mark))throw new InvalidDataException(Truncated);
         output.SetLength(total-tail.Length);
     }
+    private const string TooLarge="GZIP expands beyond 4 GB.";
     private const string Truncated="This GZIP file is incomplete. Download or copy it again.";
     /// Reads a file and then the mark, never both in one read, so it is known whether a reader asked for more than the file holds.
     private sealed class MarkedStream(Stream file,byte[] mark):Stream
