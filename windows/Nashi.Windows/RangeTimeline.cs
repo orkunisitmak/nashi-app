@@ -13,10 +13,18 @@ public sealed class RangeTimeline:FrameworkElement
     public event Action<double,double>? Changed;
     private bool dragging,startHandle,moveRange;private double originalStart,originalEnd,originX,laneWidth;
     private BitmapSource[] artwork=[];
+    // The strip starts right under the endpoint handles, so the two never share a pixel.
+    private const double StripTop=51,StripHeight=19;
+    private double playhead;
+    /// The current preview position in seconds. The strip under the range reports seeks; it never changes the range.
+    internal double Playhead{get=>playhead;set{if(!double.IsFinite(value)||value==playhead)return;playhead=value;InvalidateVisual();}}
+    internal bool Scrubbing{get;private set;}
+    internal event Action? ScrubStarted,ScrubCompleted;
+    internal event Action<double>? Scrubbed;
     public void SetArtwork(BitmapSource[] images){artwork=images;InvalidateVisual();}
     public RangeTimeline()
     {
-        Height=54;MinWidth=160;Cursor=Cursors.SizeWE;Focusable=true;AutomationProperties.SetAutomationId(this,"media.range.timeline");
+        Height=StripTop+StripHeight;MinWidth=160;Cursor=Cursors.SizeWE;Focusable=true;AutomationProperties.SetAutomationId(this,"media.range.timeline");
         IsEnabledChanged+=(_,args)=>{if(UIElementAutomationPeer.FromElement(this) is RangeTimelineAutomationPeer peer)peer.EnabledChanged((bool)args.OldValue,(bool)args.NewValue);};
     }
     public void Set(double duration,double start,double end)
@@ -58,20 +66,29 @@ public sealed class RangeTimeline:FrameworkElement
         var left=12+w*Start/Duration;var right=12+w*End/Duration;
         dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb(artwork.Length>0?(byte)70:(byte)255,229,189,80)),new Pen(Brushes.Gold,1),new Rect(left,8,Math.Max(4,right-left),38),6,6);
         foreach(var x in new[]{left,right}){dc.DrawRoundedRectangle(Brushes.DarkOliveGreen,null,new Rect(x-7,3,14,48),5,5);dc.DrawLine(new Pen(Brushes.White,2),new Point(x,19),new Point(x,35));}
+        // Only the strip gets an invisible background, so the range keeps its hit targets.
+        dc.DrawRectangle(Brushes.Transparent,null,new Rect(0,StripTop,ActualWidth,StripHeight));
+        var at=12+w*Math.Clamp(playhead,0,Duration)/Duration;var outline=new SolidColorBrush(Color.FromArgb(160,0,0,0));
+        dc.DrawLine(new Pen(outline,4),new Point(at,8),new Point(at,StripTop+9));dc.DrawLine(new Pen(Brushes.White,2),new Point(at,8),new Point(at,StripTop+9));
+        dc.DrawEllipse(Brushes.White,new Pen(outline,2),new Point(at,StripTop+10),6,6);
     }
+    private void ScrubTo(double x)=>Scrubbed?.Invoke(Math.Clamp((x-12)/Math.Max(1,ActualWidth-24),0,1)*Duration);
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
-        Focus();var x=e.GetPosition(this).X;laneWidth=Math.Max(1,ActualWidth-24);var a=12+laneWidth*Start/Duration;var b=12+laneWidth*End/Duration;
+        Focus();var x=e.GetPosition(this).X;
+        if(e.GetPosition(this).Y>=StripTop){e.Handled=true;if(!CaptureMouse())return;Scrubbing=true;ScrubStarted?.Invoke();ScrubTo(x);return;}
+        laneWidth=Math.Max(1,ActualWidth-24);var a=12+laneWidth*Start/Duration;var b=12+laneWidth*End/Duration;
         moveRange=x>a+14&&x<b-14;startHandle=Math.Abs(x-a)<=Math.Abs(x-b);originalStart=Start;originalEnd=End;originX=x;dragging=CaptureMouse();e.Handled=true;
     }
     protected override void OnMouseMove(MouseEventArgs e)
     {
-        if(!dragging)return;var delta=(e.GetPosition(this).X-originX)/laneWidth*Duration;var oldStart=Start;var oldEnd=End;
+        if(Scrubbing){ScrubTo(e.GetPosition(this).X);e.Handled=true;return;}
+        if(!dragging){Cursor=e.GetPosition(this).Y>=StripTop?Cursors.Hand:Cursors.SizeWE;return;}var delta=(e.GetPosition(this).X-originX)/laneWidth*Duration;var oldStart=Start;var oldEnd=End;
         if(moveRange){var length=originalEnd-originalStart;Start=Math.Clamp(originalStart+delta,0,Duration-length);End=Start+length;}else if(startHandle)Start=Math.Clamp(originalStart+delta,0,originalEnd-.05);else End=Math.Clamp(originalEnd+delta,originalStart+.05,Duration);
         InvalidateVisual();NotifyAccessibility(oldStart,oldEnd,Duration);Changed?.Invoke(Start,End);e.Handled=true;
     }
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e){dragging=false;ReleaseMouseCapture();e.Handled=true;}
-    protected override void OnLostMouseCapture(MouseEventArgs e){dragging=false;base.OnLostMouseCapture(e);}
+    protected override void OnLostMouseCapture(MouseEventArgs e){dragging=false;if(Scrubbing){Scrubbing=false;ScrubCompleted?.Invoke();}base.OnLostMouseCapture(e);}
 }
 
 /// The painted lane keeps its existing hit targets; stable virtual child peers
