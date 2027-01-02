@@ -7,6 +7,9 @@ import CoreText
 import Vision
 
 public enum ImageEngine {
+    private static let maximumImagePixels:Int64=256_000_000
+    private static let maximumImageSide=32_000
+    private static let previewImageSide=2_048
     private static let imageColorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
     /// Keeps a Display P3 or Adobe RGB source's own color space so renders do not clip it to sRGB.
     /// Everything else, including linear, PQ, HLG and unnamed spaces, renders in sRGB: the canvases are
@@ -16,43 +19,119 @@ public enum ImageEngine {
         return space
     }
     private static let imageContext = CIContext(options: [.cacheIntermediates: false])
-    private static func rasterize(_ image:NSImage) throws -> CGImage? {
-        guard image.size.width.isFinite,image.size.height.isFinite,image.size.width<=32000,image.size.height<=32000,image.size.width*image.size.height<=100_000_000 else { throw NashiError.invalidInput("This image is too large to convert.") }
-        let width=Int(image.size.width.rounded()),height=Int(image.size.height.rounded())
-        guard width>0,height>0,let rep=NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:width,pixelsHigh:height,bitsPerSample:8,samplesPerPixel:4,hasAlpha:true,isPlanar:false,colorSpaceName:.deviceRGB,bytesPerRow:0,bitsPerPixel:0),let context=NSGraphicsContext(bitmapImageRep:rep) else { return nil }
+    private static func rasterize(_ image:NSImage,maxPixelSize:Int?=nil) throws -> CGImage? {
+        let size=image.size
+        try validateDimensions(Double(size.width),height:Double(size.height))
+        let scale=maxPixelSize.map { min(1,CGFloat($0)/max(size.width,size.height)) } ?? 1
+        let width=max(1,Int((size.width*scale).rounded())),height=max(1,Int((size.height*scale).rounded()))
+        guard let rep=NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:width,pixelsHigh:height,bitsPerSample:8,samplesPerPixel:4,hasAlpha:true,isPlanar:false,colorSpaceName:.deviceRGB,bytesPerRow:0,bitsPerPixel:0),let context=NSGraphicsContext(bitmapImageRep:rep) else { return nil }
         NSGraphicsContext.saveGraphicsState();defer { NSGraphicsContext.restoreGraphicsState() }
         NSGraphicsContext.current=context
         image.draw(in:NSRect(x:0,y:0,width:width,height:height))
         return rep.cgImage
     }
     public static func load(_ url: URL) throws -> CGImage { try load(url,page:0) }
-    /// Later pages only come from ImageIO: the AppKit and FFmpeg fallbacks below decode the first frame.
+    /// Later pages only come from ImageIO: the AppKit and FFmpeg fallbacks decode the first frame.
     public static func load(_ url: URL, page: Int) throws -> CGImage {
-        if let source = CGImageSourceCreateWithURL(url as CFURL, nil) {
-            // The thumbnail transform also applies the pixel aspect ratio implied by unequal
-            // horizontal and vertical DPI, which resamples the stored pixels. Orient those files here.
+        guard page >= 0 else { throw NashiError.invalidInput("This image could not be decoded.") }
+        if let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache:false] as CFDictionary) {
+            try validateSourceDimensions(source,page:page)
+            // Avoid resampling non-square DPI images when applying the EXIF orientation.
             let properties = CGImageSourceCopyPropertiesAtIndex(source, page, nil) as? [CFString:Any]
             let squarePixels = (properties?[kCGImagePropertyDPIWidth] as? Double) == (properties?[kCGImagePropertyDPIHeight] as? Double)
-            if let image = CGImageSourceCreateThumbnailAtIndex(source, page, [kCGImageSourceCreateThumbnailFromImageAlways:true, kCGImageSourceCreateThumbnailWithTransform:squarePixels, kCGImageSourceThumbnailMaxPixelSize:32000] as CFDictionary) {
+            if let image = CGImageSourceCreateThumbnailAtIndex(source, page, [kCGImageSourceCreateThumbnailFromImageAlways:true, kCGImageSourceCreateThumbnailWithTransform:squarePixels, kCGImageSourceThumbnailMaxPixelSize:maximumImageSide] as CFDictionary) {
+                try validateDimensions(image.width,height:image.height)
                 let orientation = (properties?[kCGImagePropertyOrientation] as? NSNumber)?.int32Value ?? 1
                 if squarePixels || !(2...8).contains(orientation) { return image }
                 let oriented = CIImage(cgImage: image).oriented(forExifOrientation: orientation)
                 guard let result = imageContext.createCGImage(oriented, from: oriented.extent, format: .RGBA8, colorSpace: outputColorSpace(image)) else { throw NashiError.failed("Could not orient image.") }
+                try validateDimensions(result.width,height:result.height)
                 return result
             }
         }
         guard page == 0 else { throw NashiError.invalidInput("This image could not be decoded.") }
         if let image = NSImage(contentsOf: url) {
-            // A vector image drawn without a context takes the display's scale, so size it from its own width and height.
+            // Rasterize vectors at their declared size, after checking the pixel budget.
             if image.representations.allSatisfy({ !($0 is NSBitmapImageRep) }), let cg = try rasterize(image) { return cg }
-            if let cg = image.cgImage(forProposedRect:nil,context:nil,hints:nil) { return cg }
+            if let cg = image.cgImage(forProposedRect:nil,context:nil,hints:nil) {
+                try validateDimensions(cg.width,height:cg.height)
+                return cg
+            }
         }
         // FFmpeg handles additional decoders (including animated inputs' first frame).
-        let temp = try OutputFiles.temporaryDirectory(); defer { try? FileManager.default.removeItem(at:temp) }
-        let png = temp.appendingPathComponent("decoded.png")
-        try ProcessRunner.run(Dependencies.executable("ffmpeg"), ["-v","error","-i",url.path,"-frames:v","1",png.path])
-        guard let source=CGImageSourceCreateWithURL(png as CFURL,nil),let cg=CGImageSourceCreateImageAtIndex(source,0,nil) else { throw NashiError.invalidInput("This image could not be decoded.") }
-        return cg
+        return try decodeWithFFmpeg(url,maxPixelSize:maximumImageSide)
+    }
+
+    /// Loads a bounded display-sized image for editors that only need a preview.
+    public static func loadThumbnail(_ url:URL,maxPixelSize:Int=2_048) throws -> CGImage {
+        guard maxPixelSize>0,maxPixelSize<=previewImageSide else {
+            throw NashiError.invalidInput("This image could not be decoded.")
+        }
+        if let source=CGImageSourceCreateWithURL(url as CFURL,[kCGImageSourceShouldCache:false] as CFDictionary) {
+            try validateSourceDimensions(source)
+            if let image=CGImageSourceCreateThumbnailAtIndex(source,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceCreateThumbnailWithTransform:true,kCGImageSourceThumbnailMaxPixelSize:maxPixelSize] as CFDictionary) {
+                try validateDimensions(image.width,height:image.height)
+                return image
+            }
+        }
+        if let image=NSImage(contentsOf:url),
+           image.representations.allSatisfy({ !($0 is NSBitmapImageRep) }),
+           let cg=try rasterize(image,maxPixelSize:maxPixelSize) {
+            try validateDimensions(cg.width,height:cg.height)
+            return cg
+        }
+        return try decodeWithFFmpeg(url,maxPixelSize:maxPixelSize)
+    }
+
+    private static func decodeWithFFmpeg(_ url:URL,maxPixelSize:Int) throws -> CGImage {
+        // Scaling the output does not limit FFmpeg's source frame allocation.
+        try validateFFmpegSourceDimensions(url)
+        let temp=try OutputFiles.temporaryDirectory();defer { try? FileManager.default.removeItem(at:temp) }
+        let png=temp.appendingPathComponent("decoded.png")
+        let scale="scale=w='min(\(maxPixelSize),min(iw,sqrt(\(maximumImagePixels)*iw/ih)))':h='min(\(maxPixelSize),min(ih,sqrt(\(maximumImagePixels)*ih/iw)))':force_original_aspect_ratio=decrease"
+        try ProcessRunner.run(Dependencies.executable("ffmpeg"),["-v","error","-max_alloc","536870912","-i",url.path,"-map","0:v:0","-frames:v","1","-vf",scale,png.path])
+        guard let source=CGImageSourceCreateWithURL(png as CFURL,nil),let image=CGImageSourceCreateImageAtIndex(source,0,nil) else {
+            throw NashiError.invalidInput("This image could not be decoded.")
+        }
+        try validateDimensions(image.width,height:image.height)
+        return image
+    }
+
+    private static func validateFFmpegSourceDimensions(_ url:URL) throws {
+        let probe=try ProcessRunner.run(Dependencies.executable("ffprobe"),
+            ["-v","error","-select_streams","v:0","-show_entries","stream=width,height","-of","json",url.path])
+        let json=try? JSONSerialization.jsonObject(with:probe.output)
+        guard let data=json as? [String:Any],
+              let stream=(data["streams"] as? [[String:Any]])?.first,
+              let width=(stream["width"] as? NSNumber)?.intValue,
+              let height=(stream["height"] as? NSNumber)?.intValue else {
+            throw NashiError.invalidInput("The image dimensions could not be read.")
+        }
+        try validateDimensions(width,height:height)
+    }
+
+    private static func validateSourceDimensions(_ source:CGImageSource,page:Int=0) throws {
+        // An ImageIO source can exist without a decodable frame (e.g. SVG).
+        // Missing dimensions must leave NSImage/FFmpeg fallback reachable.
+        guard let properties=CGImageSourceCopyPropertiesAtIndex(source,page,nil) as? [CFString:Any],
+              let width=(properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
+              let height=(properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue else { return }
+        try validateDimensions(width,height:height)
+    }
+
+    private static func validateDimensions(_ width:Int,height:Int) throws {
+        guard width>0,height>0,width<=maximumImageSide,height<=maximumImageSide,
+              Int64(width)*Int64(height)<=maximumImagePixels else {
+            throw NashiError.invalidInput("Images must be no larger than \(maximumImagePixels / 1_000_000) megapixels or 32,000 pixels on either side.")
+        }
+    }
+
+    private static func validateDimensions(_ width:Double,height:Double) throws {
+        guard width.isFinite,height.isFinite,width>0,height>0,
+              width<=Double(maximumImageSide),height<=Double(maximumImageSide),
+              width*height<=Double(maximumImagePixels) else {
+            throw NashiError.invalidInput("Images must be no larger than \(maximumImagePixels / 1_000_000) megapixels or 32,000 pixels on either side.")
+        }
     }
 
     /// Pages of a multi-page TIFF (scanned or faxed documents). Every other image, including animations, is one page.
@@ -171,7 +250,8 @@ public enum ImageEngine {
     }
 
     public static func resized(_ image: CGImage, width: Int, height: Int) throws -> CGImage {
-        guard width>0,height>0,width<=32000,height<=32000,let ctx=CGContext(data:nil,width:width,height:height,bitsPerComponent:8,bytesPerRow:0,space:outputColorSpace(image),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else { throw NashiError.invalidInput("Image dimensions must be between 1 and 32,000 pixels.") }
+        try validateDimensions(width,height:height)
+        guard let ctx=CGContext(data:nil,width:width,height:height,bitsPerComponent:8,bytesPerRow:0,space:outputColorSpace(image),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else { throw NashiError.invalidInput("Could not allocate image.") }
         ctx.interpolationQuality = .high
         ctx.draw(image,in:CGRect(x:0,y:0,width:width,height:height))
         guard let result=ctx.makeImage() else { throw NashiError.failed("Could not resize image.") }; return result
@@ -207,11 +287,12 @@ public enum ImageEngine {
 
     private static func resizeUsingOptions(_ image: CGImage, options: OperationOptions) throws -> CGImage {
         guard options.width != nil || options.height != nil else { return image }
-        for value in [options.width,options.height].compactMap({$0}) { guard value>0,value<=32000 else { throw NashiError.invalidInput("Image dimensions must be between 1 and 32,000 pixels.") } }
+        for value in [options.width,options.height].compactMap({$0}) { guard value>0,value<=maximumImageSide else { throw NashiError.invalidInput("Image dimensions must be between 1 and 32,000 pixels.") } }
         let ratio = Double(image.height) / Double(image.width)
         // Round the derived side and keep at least one pixel for very thin images.
         let width = options.width ?? max(1, Int((Double(options.height!) / ratio).rounded()))
         let height = options.height ?? max(1, Int((Double(width) * ratio).rounded()))
+        try validateDimensions(width,height:height)
         return try resized(image, width: width, height: height)
     }
 
@@ -280,12 +361,15 @@ public enum ImageEngine {
         case 270: ci=ci.oriented(.left)
         default: ci=ci.transformed(by:CGAffineTransform(rotationAngle:-CGFloat(rotation) * .pi / 180))
         }
-        guard let output=imageContext.createCGImage(ci,from:ci.extent.integral,format:.RGBA8,colorSpace:outputColorSpace(image)) else { throw NashiError.failed("Could not edit image.") }
+        let outputExtent=ci.extent.integral
+        try validateDimensions(Double(outputExtent.width),height:Double(outputExtent.height))
+        guard let output=imageContext.createCGImage(ci,from:outputExtent,format:.RGBA8,colorSpace:outputColorSpace(image)) else { throw NashiError.failed("Could not edit image.") }
         return try resizeUsingOptions(output,options:options)
     }
 
     private static func canvas(_ width:Int,_ height:Int,space:CGColorSpace=imageColorSpace) throws -> CGContext {
-        guard width>0,height>0,width<=32000,height<=32000,let ctx=CGContext(data:nil,width:width,height:height,bitsPerComponent:8,bytesPerRow:0,space:space,bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else { throw NashiError.failed("Could not allocate image canvas.") }; return ctx
+        try validateDimensions(width,height:height)
+        guard let ctx=CGContext(data:nil,width:width,height:height,bitsPerComponent:8,bytesPerRow:0,space:space,bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else { throw NashiError.failed("Could not allocate image canvas.") }; return ctx
     }
     /// Reads #RGB, #RGBA, #RRGGBB or #RRGGBBAA (the "#" is optional); nil for anything else.
     public static func parsedColor(_ hex: String) -> CGColor? {
@@ -555,7 +639,8 @@ public enum ImageEngine {
             ctx.draw(image,in:CGRect(x:x,y:y,width:w,height:h))
         }
         let output=OutputFiles.unique(for:first,extension:"png",suffix:" - Collage",directory:options.outputDirectory)
-        try write(ctx.makeImage()!,to:output);return [output]
+        guard let image=ctx.makeImage() else { throw NashiError.failed("Could not render the collage.") }
+        try write(image,to:output);return [output]
     }
 
     /// Whole-pixel cell edges for `count` cells sharing `total` pixels. Neighbours read the same edge value, so

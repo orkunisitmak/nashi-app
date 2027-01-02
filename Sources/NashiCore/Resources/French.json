@@ -1,9 +1,13 @@
 {
+  "A collage preview image could not be loaded.": "Impossible de charger une image pour l’aperçu du collage.",
+  "Images must be no larger than {0} megapixels or 32,000 pixels on either side.": "Les images ne doivent pas dépasser {0} mégapixels ni 32 000 pixels de chaque côté.",
   "Language": "Langue",
   "General": "Général",
   "Formats": "Formats",
   "Compatibility": "Compatibilité",
   "Folders": "Dossiers",
+  "The image dimensions could not be read.": "Impossible de lire les dimensions de l’image.",
+  "This Word document contains too much embedded image data to convert safely.": "Ce document Word contient trop de données d’images intégrées pour être converti en toute sécurité.",
   "Updates": "Mises à jour",
   "About": "À propos",
   "Home": "Accueil",
