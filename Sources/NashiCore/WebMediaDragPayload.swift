@@ -7,6 +7,8 @@ public struct WebMediaDragPayload:Equatable,Sendable {
     public let videoURL:URL?
     public let imageURL:URL?
     public var isInstagramPhotoPost:Bool { Self.isInstagramPhotoPost(primaryURL) }
+    /// YouTube videos carry captions yt-dlp can read without downloading the video.
+    public var hasTranscript:Bool { videoURL != nil && primaryURL.host?.lowercased()=="www.youtube.com" && primaryURL.path=="/watch" }
     public static func isInstagramPhotoPost(_ url:URL)->Bool {
         guard let page=videoPage(url) else { return false }
         return page.host=="www.instagram.com" && page.path.hasPrefix("/p/")
