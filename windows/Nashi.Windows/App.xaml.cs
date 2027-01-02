@@ -72,7 +72,7 @@ public partial class App:Application
             new Window{Title=minimum>620?"Nashi Constrained Layout Fixture":"Nashi Window Layout Fixture",Width=Math.Max(620,minimum),MinWidth=minimum,Height=420,Left=80,Top=90,WindowStartupLocation=WindowStartupLocation.Manual,
                 Content=new System.Windows.Controls.TextBlock{Text="Nashi window arrangement test fixture",Margin=new Thickness(30),FontSize=22}}.Show();return;
         }
-        if(e.Args.Length==2&&e.Args[0]=="--apply-update"){try{Shutdown(UpdateInstaller.Apply(e.Args[1]));}catch(Exception error){UseSavedLanguage();MessageBox.Show(L10n.Text(error.Message),L10n.Text("Nashi update could not finish"));Shutdown(1);}return;}
+        if(e.Args.Length==2&&e.Args[0]=="--apply-update"){if(PreviewLaunch.Enabled){Shutdown(0);return;}try{Shutdown(UpdateInstaller.Apply(e.Args[1]));}catch(Exception error){UseSavedLanguage();MessageBox.Show(L10n.Text(error.Message),L10n.Text("Nashi update could not finish"));Shutdown(1);}return;}
         if(e.Args.Contains("--verify-update-state")){try{ShutdownMode=ShutdownMode.OnExplicitShutdown;SmokeTests.VerifyUpdateState();Shutdown(0);}catch(Exception error){Console.Error.WriteLine(error);Shutdown(1);}return;}
         if(e.Args.Contains("--smoke-test-file-actions"))
         {
@@ -121,26 +121,27 @@ public partial class App:Application
             return;
         }
         if(e.Args.Contains("--smoke-test")){IsSmokeTest=true;try{NativeExceptionTrace.Install();SmokeTests.Run();Shutdown(0);}catch(Exception error){Console.Error.WriteLine(error);var directory=Environment.GetEnvironmentVariable("NASHI_SMOKE_DIRECTORY");if(directory is not null){Directory.CreateDirectory(directory);File.WriteAllText(Path.Combine(directory,"error.txt"),error.ToString());}Shutdown(1);}return;}
-        if(e.Args.Length==1&&e.Args[0]=="--install-update"){ShutdownMode=ShutdownMode.OnExplicitShutdown;_ = InstallUpdateAsync();return;}
-        instance=new SingleInstance();Exit+=(_,_)=>instance.Dispose();var paths=e.Args.Where(p=>File.Exists(p)||Directory.Exists(p)).Select(Path.GetFullPath).ToArray();
+        if(e.Args.Length==1&&e.Args[0]=="--install-update"){if(PreviewLaunch.Enabled){Shutdown(0);return;}ShutdownMode=ShutdownMode.OnExplicitShutdown;_ = InstallUpdateAsync();return;}
+        instance=new SingleInstance(PreviewLaunch.Enabled?PreviewLaunch.InstanceName:null);Exit+=(_,_)=>instance.Dispose();var paths=e.Args.Where(p=>File.Exists(p)||Directory.Exists(p)).Select(Path.GetFullPath).ToArray();
         if(!instance.Primary){ShutdownMode=ShutdownMode.OnExplicitShutdown;_ = ForwardAndExit(paths);return;}
         // Float shelves have no owner. Closing Nashi (not hiding it to the tray) must end the
         // process instead of leaving it behind a shelf with a closed main window.
-        var window=new MainWindow(paths,offerToolSetup:!e.Args.Contains("--background"));MainWindow=window;ShutdownMode=ShutdownMode.OnMainWindowClose;instance.Start(incoming=>Dispatcher.BeginInvoke(()=>window.AcceptLaunch(incoming)));window.Show();
-        windowManagement=new WindowManagement(notice:message=>MessageBox.Show(L10n.Text(message),L10n.Text("Window arrangement"),MessageBoxButton.OK,MessageBoxImage.Information),isEnabled:()=>window.WindowManagementEnabled&&!window.ShortcutForegroundExcluded);
+        var previewLibrary=PreviewLaunch.Enabled?new Nashi.Core.LibraryStore(PreviewLaunch.DataDirectory):null;
+        var window=new MainWindow(paths,library:previewLibrary,checkForUpdates:!PreviewLaunch.Enabled,offerToolSetup:!PreviewLaunch.Enabled&&!e.Args.Contains("--background"));if(PreviewLaunch.Enabled)window.Title="Nashi — Fluent Preview";MainWindow=window;ShutdownMode=ShutdownMode.OnMainWindowClose;instance.Start(incoming=>Dispatcher.BeginInvoke(()=>window.AcceptLaunch(incoming)));window.Show();
+        if(!PreviewLaunch.Enabled)windowManagement=new WindowManagement(notice:message=>MessageBox.Show(L10n.Text(message),L10n.Text("Window arrangement"),MessageBoxButton.OK,MessageBoxImage.Information),isEnabled:()=>window.WindowManagementEnabled&&!window.ShortcutForegroundExcluded);
     }
     private static bool reporting;
     // Keeps the app alive after an unexpected UI error: append it to a local log and tell the user once at a time.
     private static void Report(Exception error)
     {
-        try{var directory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Nashi");Directory.CreateDirectory(directory);File.AppendAllText(Path.Combine(directory,"ui-error.txt"),$"{DateTime.Now:O}{Environment.NewLine}{error}{Environment.NewLine}{Environment.NewLine}");}
+        try{var directory=PreviewLaunch.ApplicationDataDirectory;Directory.CreateDirectory(directory);File.AppendAllText(Path.Combine(directory,"ui-error.txt"),$"{DateTime.Now:O}{Environment.NewLine}{error}{Environment.NewLine}{Environment.NewLine}");}
         catch(Exception log)when(log is IOException or UnauthorizedAccessException or System.Security.SecurityException){}
         if(reporting)return;reporting=true;try{MessageBox.Show(L10n.Text(error.Message),"Nashi",MessageBoxButton.OK,MessageBoxImage.Warning);}finally{reporting=false;}
     }
     internal static void UseSavedLanguage(Func<string>? readLanguage=null)
     {
         L10n.Language="en";
-        try{L10n.Language=readLanguage is null?new Nashi.Core.PreferencesStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Nashi")).Value.Language:readLanguage();}
+        try{L10n.Language=readLanguage is null?new Nashi.Core.PreferencesStore(PreviewLaunch.ApplicationDataDirectory).Value.Language:readLanguage();}
         catch(Exception error)when(error is IOException or UnauthorizedAccessException or System.Security.SecurityException){/* Preserve the original error dialog in English. */}
     }
     private async Task ForwardAndExit(string[] paths)
@@ -158,7 +159,7 @@ public partial class App:Application
         }
         catch(Exception error)
         {
-            var directory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Nashi");Directory.CreateDirectory(directory);File.WriteAllText(Path.Combine(directory,"update-error.txt"),error.ToString());Shutdown(1);
+            var directory=PreviewLaunch.ApplicationDataDirectory;Directory.CreateDirectory(directory);File.WriteAllText(Path.Combine(directory,"update-error.txt"),error.ToString());Shutdown(1);
         }
     }
 }

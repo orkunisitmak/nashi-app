@@ -1301,6 +1301,7 @@
 "GITHUB TOKEN" = "GITHUB TOKENI";
 "GIVE IT A LITTLE BREATHING ROOM." = "BİRAZ NEFES ALACAK ALAN AÇ.";
 "GLASS" = "CAM";
+"GLOBAL DESKTOP SHORTCUTS AND TRAY INTEGRATION ARE DISABLED IN FLUENT PREVIEW." = "FLUENT ÖNİZLEME’DE GENEL MASAÜSTÜ KISAYOLLARI VE SİSTEM TEPSİSİ ENTEGRASYONU DEVRE DIŞIDIR.";
 "GRADIENT" = "GEÇİŞ";
 "GRADIENT END" = "GEÇİŞİN BİTİŞ RENGİ";
 "GRAIN" = "GREN";
@@ -1316,6 +1317,7 @@
 "GitHub token" = "GitHub tokenı";
 "Give it a little breathing room." = "Biraz nefes alacak alan aç.";
 "Glass" = "Cam";
+"Global desktop shortcuts and tray integration are disabled in Fluent Preview." = "Fluent Önizleme’de genel masaüstü kısayolları ve sistem tepsisi entegrasyonu devre dışıdır.";
 "Gradient" = "Geçiş";
 "Gradient end" = "Geçişin bitiş rengi";
 "Grain" = "Gren";
@@ -2236,6 +2238,7 @@
 "SEARCH FORMATS" = "BİÇİMLERDE ARA";
 "SEARCH METADATA" = "META VERİLERDE ARA";
 "SECONDS" = "SANİYE";
+"SEE ALL" = "TÜMÜNÜ GÖR";
 "SEE ALL  ↗" = "TÜMÜNÜ GÖR  ↗";
 "SEE ALL RECENT FILES" = "SON DOSYALARIN TÜMÜNÜ GÖR";
 "SELECT / MOVE" = "SEÇ / TAŞI";
@@ -2416,6 +2419,7 @@
 "Search formats" = "Biçimlerde ara";
 "Search metadata" = "Meta verilerde ara";
 "Seconds" = "Saniye";
+"See all" = "Tümünü gör";
 "See all  ↗" = "Tümünü gör  ↗";
 "See all recent files" = "Son dosyaların tümünü gör";
 "Select / Move" = "Seç / Taşı";

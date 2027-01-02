@@ -1301,6 +1301,7 @@
 "GITHUB TOKEN" = "GITHUB TOKEN";
 "GIVE IT A LITTLE BREATHING ROOM." = "GIVE IT A LITTLE BREATHING ROOM.";
 "GLASS" = "GLASS";
+"GLOBAL DESKTOP SHORTCUTS AND TRAY INTEGRATION ARE DISABLED IN FLUENT PREVIEW." = "GLOBAL DESKTOP SHORTCUTS AND TRAY INTEGRATION ARE DISABLED IN FLUENT PREVIEW.";
 "GRADIENT" = "GRADIENT";
 "GRADIENT END" = "GRADIENT END";
 "GRAIN" = "GRAIN";
@@ -1316,6 +1317,7 @@
 "GitHub token" = "GitHub token";
 "Give it a little breathing room." = "Give it a little breathing room.";
 "Glass" = "Glass";
+"Global desktop shortcuts and tray integration are disabled in Fluent Preview." = "Global desktop shortcuts and tray integration are disabled in Fluent Preview.";
 "Gradient" = "Gradient";
 "Gradient end" = "Gradient end";
 "Grain" = "Grain";
@@ -2236,6 +2238,7 @@
 "SEARCH FORMATS" = "SEARCH FORMATS";
 "SEARCH METADATA" = "SEARCH METADATA";
 "SECONDS" = "SECONDS";
+"SEE ALL" = "SEE ALL";
 "SEE ALL  ↗" = "SEE ALL  ↗";
 "SEE ALL RECENT FILES" = "SEE ALL RECENT FILES";
 "SELECT / MOVE" = "SELECT / MOVE";
@@ -2416,6 +2419,7 @@
 "Search formats" = "Search formats";
 "Search metadata" = "Search metadata";
 "Seconds" = "Seconds";
+"See all" = "See all";
 "See all  ↗" = "See all  ↗";
 "See all recent files" = "See all recent files";
 "Select / Move" = "Select / Move";
